@@ -145,6 +145,8 @@ class ContextAgentReadinessWorkflow:
                 return row
         return row
 
+    VALID_POLICIES = ("HEALTHY_ONLY", "INSTALLED_ANY", "PRESERVE", "DISABLED")
+
     @staticmethod
     def _pick_healthy_instance(
         healthy_instances: List[Dict[str, Any]],
@@ -164,16 +166,61 @@ class ContextAgentReadinessWorkflow:
                     return inst
         return None
 
+    @staticmethod
+    def _pick_any_instance(
+        all_instances: List[Dict[str, Any]],
+        env: str,
+        include_system_default: bool,
+    ) -> Optional[Dict[str, Any]]:
+        """Picks best installed instance for env (or *), preferring healthy > configured > unconfigured."""
+        env_tiers = [(env, False), ("*", False)]
+        if include_system_default:
+            env_tiers.extend([(env, True), ("*", True)])
+        for target_env, is_def in env_tiers:
+            candidates = [
+                inst for inst in all_instances
+                if inst["environment"] == target_env and bool(inst["system_default"]) == is_def
+            ]
+            if not candidates:
+                continue
+            candidates.sort(
+                key=lambda x: (
+                    0 if x.get("status") == "ACTIVE_HEALTHY" else 1,
+                    0 if x.get("configured") else 1,
+                    x.get("display_name", ""),
+                )
+            )
+            return candidates[0]
+        return None
+
     def execute(
         self,
         environments: str = "*",
         apply: bool = False,
         ai_only: bool = True,
+        context_policy: Optional[str] = None,
+        response_policy: Optional[str] = None,
         enable_remediation_for_healthy: bool = True,
+        preserve_existing_remediation: bool = False,
         include_system_default: bool = True,
         workers: int = 4,
     ) -> Dict[str, Any]:
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        ctx_policy = (context_policy or "HEALTHY_ONLY").strip().upper()
+        if response_policy is not None and str(response_policy).strip():
+            resp_policy = str(response_policy).strip().upper()
+        elif preserve_existing_remediation:
+            resp_policy = "PRESERVE"
+        elif enable_remediation_for_healthy:
+            resp_policy = "HEALTHY_ONLY"
+        else:
+            resp_policy = "DISABLED"
+
+        if ctx_policy not in self.VALID_POLICIES:
+            raise ValueError(f"Invalid context_policy {ctx_policy!r}; expected one of {self.VALID_POLICIES}")
+        if resp_policy not in self.VALID_POLICIES:
+            raise ValueError(f"Invalid response_policy {resp_policy!r}; expected one of {self.VALID_POLICIES}")
 
         actions_map = self._fetch_all_actions()
         instances = self._fetch_all_instances()
@@ -204,9 +251,11 @@ class ContextAgentReadinessWorkflow:
         tested.sort(key=lambda r: (r["status"], r["integration"], r["environment"]))
 
         status_counts = Counter(r["status"] for r in tested)
+        all_by_integ: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
         healthy_by_integ: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
         test_error_by_integ: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
         for r in tested:
+            all_by_integ[r["integration"]].append(r)
             if r["status"] == "ACTIVE_HEALTHY":
                 healthy_by_integ[r["integration"]].append(r)
             elif r["status"] == "TEST_ERROR":
@@ -225,42 +274,92 @@ class ContextAgentReadinessWorkflow:
 
         changes: List[Dict[str, Any]] = []
         enabled_integrations: List[str] = []
+        context_enabled_integrations: List[str] = []
+        response_enabled_integrations: List[str] = []
         disabled_integrations: List[str] = []
         preserved_on_test_error: List[str] = []
 
         for ig in sorted(managed_integrations):
             ai_cats = actions_map.get(ig, {}).get("ai_categories", [])
             has_remediation = "Remediation" in ai_cats
+            ig_all = all_by_integ.get(ig, [])
             ig_healthy = healthy_by_integ.get(ig, [])
             ig_errors = test_error_by_integ.get(ig, [])
             if ig not in proposed_env_cfg:
                 proposed_env_cfg[ig] = {}
 
-            any_enabled_for_ig = False
+            any_ctx_for_ig = False
+            any_resp_for_ig = False
             any_preserved_for_ig = False
             for env in target_envs:
-                chosen = self._pick_healthy_instance(ig_healthy, env, include_system_default)
+                healthy_inst = self._pick_healthy_instance(ig_healthy, env, include_system_default)
+                any_inst = self._pick_any_instance(ig_all, env, include_system_default)
                 prev_entry = proposed_env_cfg[ig].get(env)
+
+                # 1. Context Agent enablement (executionEnable)
+                ctx_inst: Optional[Dict[str, Any]] = None
+                if ctx_policy == "HEALTHY_ONLY":
+                    if healthy_inst is not None:
+                        ctx_enabled = True
+                        ctx_inst = healthy_inst
+                    elif ig_errors and prev_entry and prev_entry.get("executionEnable"):
+                        ctx_enabled = True
+                        any_preserved_for_ig = True
+                    else:
+                        ctx_enabled = False
+                elif ctx_policy == "INSTALLED_ANY":
+                    ctx_enabled = any_inst is not None
+                    ctx_inst = any_inst
+                elif ctx_policy == "PRESERVE":
+                    ctx_enabled = bool(prev_entry.get("executionEnable")) if prev_entry else False
+                else:  # DISABLED
+                    ctx_enabled = False
+
+                # 2. Response / Remediation Agent enablement (remediationExecutionEnable)
+                resp_inst: Optional[Dict[str, Any]] = None
+                if resp_policy == "HEALTHY_ONLY":
+                    if has_remediation and healthy_inst is not None:
+                        resp_enabled = True
+                        resp_inst = healthy_inst
+                    elif ig_errors and prev_entry and prev_entry.get("remediationExecutionEnable"):
+                        resp_enabled = True
+                        any_preserved_for_ig = True
+                    else:
+                        resp_enabled = False
+                elif resp_policy == "INSTALLED_ANY":
+                    if has_remediation and any_inst is not None:
+                        resp_enabled = True
+                        resp_inst = any_inst
+                    else:
+                        resp_enabled = False
+                elif resp_policy == "PRESERVE":
+                    resp_enabled = bool(prev_entry.get("remediationExecutionEnable")) if prev_entry else False
+                else:  # DISABLED
+                    resp_enabled = False
+
+                # 3. Resolve selectedInstance & automaticSelection
+                chosen = ctx_inst or resp_inst
                 if chosen is not None:
-                    any_enabled_for_ig = True
-                    desired_entry = {
-                        "selectedInstance": chosen["instance_id"],
-                        "automaticSelection": False,
-                        "executionEnable": True,
-                        "remediationExecutionEnable": bool(has_remediation and enable_remediation_for_healthy),
-                    }
-                elif ig_errors and prev_entry and prev_entry.get("executionEnable"):
-                    # Fail-safe: never disable an already-enabled integration on a transient TEST_ERROR
-                    any_enabled_for_ig = True
-                    any_preserved_for_ig = True
-                    desired_entry = prev_entry
+                    selected_id = chosen["instance_id"]
+                    auto_sel = False
+                elif (ctx_enabled or resp_enabled) and prev_entry:
+                    selected_id = prev_entry.get("selectedInstance")
+                    auto_sel = bool(prev_entry.get("automaticSelection", False))
                 else:
-                    desired_entry = {
-                        "selectedInstance": None,
-                        "automaticSelection": False,
-                        "executionEnable": False,
-                        "remediationExecutionEnable": False,
-                    }
+                    selected_id = None
+                    auto_sel = False
+
+                if ctx_enabled:
+                    any_ctx_for_ig = True
+                if resp_enabled:
+                    any_resp_for_ig = True
+
+                desired_entry = {
+                    "selectedInstance": selected_id,
+                    "automaticSelection": auto_sel,
+                    "executionEnable": ctx_enabled,
+                    "remediationExecutionEnable": resp_enabled,
+                }
 
                 if prev_entry != desired_entry:
                     changes.append(
@@ -276,7 +375,11 @@ class ContextAgentReadinessWorkflow:
 
             if any_preserved_for_ig:
                 preserved_on_test_error.append(ig)
-            if any_enabled_for_ig:
+            if any_ctx_for_ig:
+                context_enabled_integrations.append(ig)
+            if any_resp_for_ig:
+                response_enabled_integrations.append(ig)
+            if any_ctx_for_ig or any_resp_for_ig:
                 enabled_integrations.append(ig)
             else:
                 disabled_integrations.append(ig)
@@ -298,11 +401,15 @@ class ContextAgentReadinessWorkflow:
             "status": "APPLIED" if applied else ("DRY_RUN" if not apply else "NO_CHANGES"),
             "checked_at_utc": now_str,
             "context_agent_enabled": current_props.get("Enabled"),
+            "context_policy": ctx_policy,
+            "response_policy": resp_policy,
             "target_environments": target_envs,
             "total_instances": len(tested),
             "status_counts": dict(status_counts),
             "managed_integrations_count": len(managed_integrations),
             "enabled_integrations": enabled_integrations,
+            "context_enabled_integrations": context_enabled_integrations,
+            "response_enabled_integrations": response_enabled_integrations,
             "disabled_integrations": disabled_integrations,
             "preserved_on_test_error": preserved_on_test_error,
             "changes_count": len(changes),

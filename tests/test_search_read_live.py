@@ -8,6 +8,7 @@ by tests/live_guard.py without SECOPS_ALLOW_LIVE_WRITES.
 """
 
 from __future__ import annotations
+import pytest
 
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -17,6 +18,7 @@ from engine.workflows.udm_aggregate import UdmFilterError
 from tests.test_helpers import get_live_engine
 
 
+@pytest.mark.live
 class TestSearchReadLive(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

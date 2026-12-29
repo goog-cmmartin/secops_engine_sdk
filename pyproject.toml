@@ -82,18 +82,41 @@ exclude = ["tests*", "discovery*", "examples*"]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-ra --strict-markers"
+markers = [
+    "live: calls a real SecOps tenant or Gemini; needs SECOPS_LIVE_TESTS=1 (CI runs -m \"not live\")",
+]
 asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
-target-version = "py310"
+# Existing violations of the ratchet rules below live in ruff-baseline.toml (may only shrink).
+extend = "ruff-baseline.toml"
+target-version = "py311"
 line-length = 120
 extend-exclude = ["protos/secops_protos", ".venv"]
 
 [tool.ruff.lint]
-select = ["E9", "F63", "F7", "F82", "F811", "B023"]
+select = ["E9", "F63", "F7", "F82", "F811", "B023", "F401", "F841", "B", "BLE001", "S110"]
 
 [tool.mypy]
-python_version = "3.10"
+# Phase 1 type-check scope; widen as later phases touch more modules.
+python_version = "3.11"
+files = ["adapters", "engine/registry.py", "engine/taxonomy.py", "agents/core"]
+explicit_package_bases = true
 ignore_missing_imports = true
-check_untyped_defs = false
+check_untyped_defs = true
+follow_imports = "silent"
 exclude = ["^protos/", "^discovery/", "^tests/"]
+
+# Baseline: modules in scope that still have type errors. This list may only shrink;
+# remove a module once `mypy` passes for it without this override.
+[[tool.mypy.overrides]]
+module = [
+    "agents.core.base_adk_agent",
+    "agents.core.communication_router",
+    "agents.core.evidence_store",
+    "agents.core.fleet_scheduler",
+]
+ignore_errors = true
+
+[tool.bandit]
+exclude_dirs = ["tests", "protos", "discovery", "examples", "scripts", ".venv"]

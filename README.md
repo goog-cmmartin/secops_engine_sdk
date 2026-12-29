@@ -207,30 +207,26 @@ secops-web
 
 ## 🧪 Testing & Verification
 
-Run the full automated test suite:
+Run the offline suite (what CI runs; live tests are deselected):
 ```bash
-python3 -m unittest discover tests -v
+pytest -m "not live"
 ```
 
-Run the anti-mock static audit:
+Run the live tests against a tenant (read-only unless `SECOPS_ALLOW_LIVE_WRITES=1`):
 ```bash
-python3 -c "
-import os, sys
-BANNED = ['mock', 'Mock', 'MOCK', 'fixture', 'Fixture', 'dummy', 'Dummy', 'fake', 'Fake', 'sampleData', 'sample_data', 'placeholderData', 'placeholder_data', 'testData', 'test_data']
-DIRS = ['engine', 'adapters', 'clients']
-for d in DIRS:
-    for root, _, files in os.walk(d):
-        for f in files:
-            if f.endswith('.py'):
-                p = os.path.join(root, f)
-                with open(p, 'r', encoding='utf-8') as fh:
-                    for idx, line in enumerate(fh, 1):
-                        for b in BANNED:
-                            if b in line:
-                                print(f'VIOLATION: {p}:{idx}: {line.strip()}')
-                                sys.exit(1)
-print('PASS: Zero mock violations found.')
-"
+SECOPS_LIVE_TESTS=1 pytest -m live
+```
+
+Lint, type and security checks (also in CI):
+```bash
+ruff check . && python scripts/ruff_baseline.py --check
+mypy
+bandit -q -c pyproject.toml -r adapters engine agents clients runbooks -ll
+```
+
+Run the repository invariant gates (anti-mock, tenant-ID scrub, layer boundaries, generated-file freshness):
+```bash
+python scripts/ci_checks.py
 ```
 
 ---

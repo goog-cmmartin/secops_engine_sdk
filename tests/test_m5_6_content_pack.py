@@ -4,6 +4,7 @@ Validates discovery, search, multi-facet filtering, category hierarchy inspectio
 and component bundle deep-inspection for Google SecOps Content Hub Content Packs.
 Invariants: Strict live API provenance, zero synthetic data, explicit error visibility.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
@@ -20,6 +21,7 @@ from engine.facade import SecOpsEngine
 from engine.registry import registry
 
 
+@pytest.mark.live
 class TestMilestone56ContentPack(unittest.TestCase):
     """Authoritative test suite for Content Hub Marketplace Content Packs."""
 
@@ -128,6 +130,11 @@ class TestMilestone56ContentPack(unittest.TestCase):
         # All counts should be positive integers
         for c in cats:
             self.assertGreater(c["pack_count"], 0)
+
+
+
+class TestMilestone56ContentPackOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestMilestone56ContentPack so they run in CI."""
 
     def test_07_content_pack_capabilities_registered(self):
         """Verify engine registry exposes content pack capabilities."""

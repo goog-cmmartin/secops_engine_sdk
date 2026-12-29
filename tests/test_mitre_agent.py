@@ -1,4 +1,5 @@
 """Unit and behavioral tests for MitreAttackAgent (@mitre-attack-agent) and standalone mitre_agent module."""
+import pytest
 
 import json
 import tempfile
@@ -74,6 +75,7 @@ class TestMitreAttackAgentManifest(unittest.TestCase):
 class TestMitreAttackAgentLive(unittest.TestCase):
     """Live-tenant checks; skipped when SecOps credentials are not configured."""
 
+    @pytest.mark.live
     def test_mitre_coverage_card_widget_generation(self):
         """Verifies that invoking audit_mitre_coverage generates a mitre_coverage_card widget."""
         engine = get_live_engine()
@@ -139,6 +141,7 @@ class TestStandaloneMitreAgentToolsLive(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    @pytest.mark.live
     def test_live_audit_mitre_coverage(self):
         """Verifies live MITRE coverage analysis using get_live_engine."""
         _ = get_live_engine()  # Skips test if credentials not available
@@ -150,6 +153,7 @@ class TestStandaloneMitreAgentToolsLive(unittest.TestCase):
         self.assertIn("fragile_techniques_count", assessment)
         self.assertGreater(assessment["total_rules_evaluated"], 0)
 
+    @pytest.mark.live
     def test_live_generate_mitre_report(self):
         """Verifies live Markdown executive report generation."""
         _ = get_live_engine()  # Skips test if credentials not available

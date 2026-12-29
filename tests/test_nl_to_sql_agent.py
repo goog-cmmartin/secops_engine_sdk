@@ -1,4 +1,5 @@
 """Tests for Google ADK 2 Natural Language to GoogleSQL Agent (@sql-analyst)."""
+import pytest
 
 import os
 import unittest
@@ -43,6 +44,7 @@ class TestSecOpsNL2SQLAgent(unittest.TestCase):
         self.assertIn("COUNTIF", explanation)
         self.assertIn("GROUP BY", explanation)
 
+    @pytest.mark.live
     def test_validate_sql_with_live_compiler(self):
         if not self.engine:
             self.skipTest("Live SecOpsEngine not configured")
@@ -59,6 +61,7 @@ class TestSecOpsNL2SQLAgent(unittest.TestCase):
         self.assertFalse(inv_res.get("valid"))
         self.assertIsNotNone(inv_res.get("error_message"))
 
+    @pytest.mark.live
     def test_execute_sql_with_live_secops(self):
         if not self.engine:
             self.skipTest("Live SecOpsEngine not configured")

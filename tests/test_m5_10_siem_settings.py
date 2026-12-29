@@ -8,6 +8,7 @@ Verifies:
 5. Feed Log Type Schemas discovery with lean payload optimization.
 6. Engine capability registration and strict anti-mock compliance.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
@@ -31,6 +32,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestM510SiemSettingsLive(unittest.TestCase):
     """Live acceptance tests for Milestone 5.10 SIEM Settings, Feeds & Pipelines."""
 

@@ -10,6 +10,7 @@ is enforced in CI. All endpoint-backed tests use live provenance with graceful
 SkipTest on unconfigured environments. Invariants: zero mocks, strict error
 visibility, live API provenance.
 """
+import pytest
 
 from tests.test_helpers import get_live_engine
 import os
@@ -169,6 +170,7 @@ class TestPlaybookInstanceParser(unittest.TestCase):
         self.assertIsNotNone(dt.tzinfo)
 
 
+@pytest.mark.live
 class TestPlaybookInstanceLiveCapabilities(unittest.TestCase):
     """Endpoint-backed suite; skips gracefully when tenant is unconfigured."""
 

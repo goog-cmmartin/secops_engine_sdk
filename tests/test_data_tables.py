@@ -1,4 +1,5 @@
 """Tests for Chronicle SIEM Data Tables engine workflows and capabilities."""
+import pytest
 
 import unittest
 from engine.facade import SecOpsEngine
@@ -6,6 +7,7 @@ from engine.domain import DataTable, DataTableListResult, DataTableRowListResult
 from tests.test_helpers import get_live_engine
 
 
+@pytest.mark.live
 class TestDataTablesWorkflows(unittest.TestCase):
     """Test suite for Chronicle SIEM Data Tables workflows."""
 

@@ -420,7 +420,7 @@ def get_knowledge_store(
         project_id = os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("GCP_PROJECT")
         use_firestore = not force_local and bool(project_id)
 
-        if use_firestore:
+        if use_firestore and project_id:
             try:
                 store = FirestoreKnowledgeStore(project_id=project_id)
                 store.snapshots_col.limit(1).get()

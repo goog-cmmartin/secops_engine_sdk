@@ -1,4 +1,5 @@
 """Unit and behavioral tests for Tenant Telemetry Cartography and Profiling workflows."""
+import pytest
 
 import unittest
 from engine.domain import (
@@ -112,6 +113,7 @@ class TestTenantProfilingDomainModels(unittest.TestCase):
         self.assertIn("durability_hash", md)
 
 
+@pytest.mark.live
 class TestTenantProfilingLiveQueries(unittest.TestCase):
     """Verifies execution of GoogleSQL pipe syntax queries against live SecOps tenant."""
 

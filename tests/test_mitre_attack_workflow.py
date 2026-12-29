@@ -1,4 +1,5 @@
 """Comprehensive Unit & Behavioral Test Suite for MITRE ATT&CK Strategic Mapping Agent."""
+import pytest
 
 import json
 from pathlib import Path
@@ -188,6 +189,7 @@ class LocalEvidenceStoreMitreTest(unittest.TestCase):
         self.assertEqual(len(assessments), 1)
 
 
+@pytest.mark.live
 class LiveMitreWorkflowTest(unittest.TestCase):
     """End-to-end behavioral test running against live Google SecOps tenant."""
 

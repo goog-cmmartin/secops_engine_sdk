@@ -23,7 +23,7 @@ domain:
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Iterable, Optional
 
 # The only legal kinds. Kept in sync with the contract suite's KINDS set.
 VALID_KINDS = frozenset({"primitive", "query", "workflow"})
@@ -89,11 +89,9 @@ LOCAL_CACHE_SIDE_EFFECTS = frozenset({
 })
 
 
-def has_tenant_side_effects(capability_or_effects: object) -> bool:
+def has_tenant_side_effects(capability_or_effects: Any) -> bool:
     """Return True if a capability (or side_effects iterable) mutates live tenant state."""
-    effects = getattr(capability_or_effects, "side_effects", capability_or_effects)
-    if not effects:
-        return False
+    effects: Iterable[Any] = getattr(capability_or_effects, "side_effects", capability_or_effects) or ()
     return any(str(eff) not in LOCAL_CACHE_SIDE_EFFECTS for eff in effects)
 
 

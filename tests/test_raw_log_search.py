@@ -7,6 +7,7 @@ Validates:
 4. Raw log search execution, streaming match collation, snippet extraction, and aggregations.
 5. Graceful SkipTest behavior on unconfigured environments via get_live_engine().
 """
+import pytest
 
 import unittest
 from engine.domain import (
@@ -51,6 +52,7 @@ class RawLogSearchContractTest(unittest.TestCase):
         self.assertTrue(c_search.agent.get("require_filter_for_unbounded_query"))
 
 
+@pytest.mark.live
 class RawLogSearchLiveIntegrationTest(unittest.TestCase):
     """Verifies live Google SecOps API interactions for raw logs."""
 

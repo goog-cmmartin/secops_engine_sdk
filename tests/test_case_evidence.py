@@ -1,4 +1,5 @@
 """Acceptance and unit tests for Case Evidence Attachment and Silent Detection Correlation (`case.evidence.attach`, `case.evidence.detach`, `case.detection.correlate`)."""
+import pytest
 
 import unittest
 from engine.domain import (
@@ -55,6 +56,7 @@ class TestCaseEvidenceUnit(unittest.TestCase):
             wf_detach.execute(case_id="108339", evidence_items=[])
 
 
+@pytest.mark.live
 class TestCaseEvidenceLive(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

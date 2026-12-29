@@ -762,6 +762,8 @@ class ProposalManager:
         api_response: Dict[str, Any],
     ) -> None:
         from engine.domain import ChangeRecord
+        if not proposal.issue_id:
+            raise ValueError(f"Proposal {proposal.id} has no linked issue to record the change against.")
         change_record = ChangeRecord(
             change_id=proposal.id,
             issue_id=proposal.issue_id,

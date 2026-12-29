@@ -9,6 +9,7 @@ Verifies:
 6. High-level composite tuning diagnosis (`tune_detection`).
 7. Strict anti-mock audit compliance.
 """
+import pytest
 
 import os
 import unittest
@@ -31,6 +32,7 @@ from engine import (
 from tests.test_helpers import get_live_engine
 
 
+@pytest.mark.live
 class TestDetectionTuningLive(unittest.TestCase):
     """Live acceptance tests for Detection Tuning and Findings Refinements workflows."""
 
@@ -165,6 +167,11 @@ class TestDetectionTuningLive(unittest.TestCase):
         self.assertEqual(report.is_curated, self.target_rule.is_curated)
         if report.is_curated and report.proposed_refinement_query and report.dry_run_impact is not None:
             self.assertGreaterEqual(report.dry_run_impact.total_detections, 0)
+
+
+
+class TestDetectionTuningLiveOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestDetectionTuningLive so they run in CI."""
 
     def test_07_no_mock_data_audit(self):
         """CI Invariant: Ensure zero banned mock/synthetic terms in production files."""

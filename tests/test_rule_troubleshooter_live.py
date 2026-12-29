@@ -6,6 +6,7 @@ Verifies:
 - Live autonomous agent reasoning and tool invocation against Google SecOps.
 - Strict compliance with no-mock rules and explicit error reporting.
 """
+import pytest
 
 import asyncio
 import os
@@ -21,6 +22,7 @@ from tests.live_guard import require_gemini
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 
+@pytest.mark.live
 class TestRuleTroubleshooterLive(unittest.TestCase):
     """Test suite for the live Rule Troubleshooter Google ADK 2 agent."""
 

@@ -1,4 +1,5 @@
 """Acceptance and unit tests for SOAR Case Orchestrated Triage Workflow (`case.orchestrate_triage` & `case.triage`)."""
+import pytest
 
 import ast
 import os
@@ -23,6 +24,7 @@ from engine.workflows.case_triage import (
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 
+@pytest.mark.live
 class TestCaseTriageWorkflow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -47,6 +49,85 @@ class TestCaseTriageWorkflow(unittest.TestCase):
             self.assertTrue(len(first.suggested_agent_prompt) > 0)
             self.assertIn("You are a SecOps Tier-2 SOC Analyst", first.suggested_agent_prompt)
             self.assertIn(first.case_id, first.suggested_agent_prompt)
+
+    def test_case_triage_004_capability_contract_and_taxonomy(self):
+        """Validates registration, metadata, and DAG taxonomy for case.orchestrate_triage & case.triage."""
+        cap = self.engine.registry.get("case.orchestrate_triage")
+        self.assertIsNotNone(cap)
+        self.assertEqual(cap.capability_id, "case.orchestrate_triage")
+        self.assertEqual(cap.category, "case")
+        self.assertTrue(cap.composed)
+        self.assertEqual(cap.uses, ("case.search", "case.investigate", "case.get_summary"))
+        self.assertEqual(cap.mcp_tool_name, "orchestrate_case_triage")
+        self.assertTrue(os.path.exists(cap.evidence_path))
+
+        self.assertEqual(cap.kind, "workflow")
+        self.assertEqual(cap.domain, "case")
+        self.assertIsNone(cap.cardinality)
+
+        cap_single = self.engine.registry.get("case.triage")
+        self.assertIsNotNone(cap_single)
+        self.assertEqual(cap_single.capability_id, "case.triage")
+        self.assertEqual(cap_single.category, "case")
+        self.assertTrue(cap_single.composed)
+        self.assertEqual(cap_single.uses, ("case.investigate", "case.get_summary", "case.search"))
+        self.assertEqual(cap_single.mcp_tool_name, "triage_case")
+
+    def test_case_triage_006_single_case_triage_live(self):
+        """Validates single case triage against live SecOps tenant."""
+        # Find a real case id from search
+        search_res = self.engine.search_cases(page_size=1)
+        if not search_res.results:
+            self.skipTest("No cases available in live tenant.")
+
+        target_case_id = search_res.results[0].case_id
+        assessment = self.engine.triage_case(
+            case_id=target_case_id,
+            fetch_summary=False,  # Keep unit test fast
+            search_precedents=True,
+            apply_stage_update=False,
+            post_comment=False,
+        )
+        self.assertIsInstance(assessment, CaseTriageAssessment)
+        self.assertEqual(assessment.case_id, target_case_id)
+        self.assertIsInstance(assessment.triage_verdict, TriageVerdict)
+        self.assertIsNotNone(assessment.precedent_summary)
+        self.assertTrue(assessment.is_novel or assessment.is_repeat)
+        self.assertIsNotNone(assessment.timeline)
+        self.assertGreaterEqual(assessment.timeline.event_count, 0)
+        self.assertIsInstance(assessment.alert_playbook_statuses, list)
+
+    def test_case_triage_008_timeline_generation_live(self):
+        """Validates case timeline retrieval and chronological ordering against live SecOps tenant."""
+        search_res = self.engine.search_cases(page_size=1)
+        if not search_res.results:
+            self.skipTest("No cases available in live tenant.")
+
+        target_case_id = search_res.results[0].case_id
+        timeline = self.engine.get_case_timeline(case_id=target_case_id)
+        from engine.domain import CaseTimeline
+        self.assertIsInstance(timeline, CaseTimeline)
+        self.assertEqual(timeline.case_id, target_case_id)
+        self.assertGreaterEqual(timeline.event_count, 1)
+
+        # Verify chronological order
+        timestamps = [e.timestamp for e in timeline.events if e.timestamp is not None]
+        for i in range(len(timestamps) - 1):
+            self.assertLessEqual(timestamps[i], timestamps[i + 1])
+
+    def test_case_triage_009_timeline_capability_contract(self):
+        """Validates capability registration for case.timeline."""
+        cap = self.engine.registry.get("case.timeline")
+        self.assertIsNotNone(cap)
+        self.assertEqual(cap.capability_id, "case.timeline")
+        self.assertEqual(cap.category, "case")
+        self.assertTrue(cap.composed)
+        self.assertEqual(cap.uses, ("case.investigate",))
+        self.assertEqual(cap.mcp_tool_name, "get_case_timeline")
+
+
+class TestCaseTriageWorkflowOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestCaseTriageWorkflow so they run in CI."""
 
     def test_case_triage_002_triage_verdict_heuristics(self):
         """Validates deterministic scoring and prompt synthesis heuristics."""
@@ -173,29 +254,6 @@ class TestCaseTriageWorkflow(unittest.TestCase):
         self.assertIn("10.0.0.5", prompt)
         self.assertIn("MISSION OBJECTIVES", prompt)
 
-    def test_case_triage_004_capability_contract_and_taxonomy(self):
-        """Validates registration, metadata, and DAG taxonomy for case.orchestrate_triage & case.triage."""
-        cap = self.engine.registry.get("case.orchestrate_triage")
-        self.assertIsNotNone(cap)
-        self.assertEqual(cap.capability_id, "case.orchestrate_triage")
-        self.assertEqual(cap.category, "case")
-        self.assertTrue(cap.composed)
-        self.assertEqual(cap.uses, ("case.search", "case.investigate", "case.get_summary"))
-        self.assertEqual(cap.mcp_tool_name, "orchestrate_case_triage")
-        self.assertTrue(os.path.exists(cap.evidence_path))
-
-        self.assertEqual(cap.kind, "workflow")
-        self.assertEqual(cap.domain, "case")
-        self.assertIsNone(cap.cardinality)
-
-        cap_single = self.engine.registry.get("case.triage")
-        self.assertIsNotNone(cap_single)
-        self.assertEqual(cap_single.capability_id, "case.triage")
-        self.assertEqual(cap_single.category, "case")
-        self.assertTrue(cap_single.composed)
-        self.assertEqual(cap_single.uses, ("case.investigate", "case.get_summary", "case.search"))
-        self.assertEqual(cap_single.mcp_tool_name, "triage_case")
-
     def test_case_triage_005_anti_mock_compliance(self):
         """Audits case_triage.py to guarantee strict zero-mock compliance."""
         module_path = os.path.join(
@@ -217,30 +275,6 @@ class TestCaseTriageWorkflow(unittest.TestCase):
 
         # Parse AST to ensure valid Python syntax
         ast.parse(content)
-
-    def test_case_triage_006_single_case_triage_live(self):
-        """Validates single case triage against live SecOps tenant."""
-        # Find a real case id from search
-        search_res = self.engine.search_cases(page_size=1)
-        if not search_res.results:
-            self.skipTest("No cases available in live tenant.")
-
-        target_case_id = search_res.results[0].case_id
-        assessment = self.engine.triage_case(
-            case_id=target_case_id,
-            fetch_summary=False,  # Keep unit test fast
-            search_precedents=True,
-            apply_stage_update=False,
-            post_comment=False,
-        )
-        self.assertIsInstance(assessment, CaseTriageAssessment)
-        self.assertEqual(assessment.case_id, target_case_id)
-        self.assertIsInstance(assessment.triage_verdict, TriageVerdict)
-        self.assertIsNotNone(assessment.precedent_summary)
-        self.assertTrue(assessment.is_novel or assessment.is_repeat)
-        self.assertIsNotNone(assessment.timeline)
-        self.assertGreaterEqual(assessment.timeline.event_count, 0)
-        self.assertIsInstance(assessment.alert_playbook_statuses, list)
 
     def test_case_triage_007_playbook_recommendation_heuristics(self):
         """Validates playbook status surfacing in analyst recommendations."""
@@ -308,32 +342,4 @@ class TestCaseTriageWorkflow(unittest.TestCase):
             alert_playbook_statuses=pb_none,
         )
         self.assertTrue(any("[Playbook Missing]" in r for r in recs))
-
-    def test_case_triage_008_timeline_generation_live(self):
-        """Validates case timeline retrieval and chronological ordering against live SecOps tenant."""
-        search_res = self.engine.search_cases(page_size=1)
-        if not search_res.results:
-            self.skipTest("No cases available in live tenant.")
-
-        target_case_id = search_res.results[0].case_id
-        timeline = self.engine.get_case_timeline(case_id=target_case_id)
-        from engine.domain import CaseTimeline
-        self.assertIsInstance(timeline, CaseTimeline)
-        self.assertEqual(timeline.case_id, target_case_id)
-        self.assertGreaterEqual(timeline.event_count, 1)
-
-        # Verify chronological order
-        timestamps = [e.timestamp for e in timeline.events if e.timestamp is not None]
-        for i in range(len(timestamps) - 1):
-            self.assertLessEqual(timestamps[i], timestamps[i + 1])
-
-    def test_case_triage_009_timeline_capability_contract(self):
-        """Validates capability registration for case.timeline."""
-        cap = self.engine.registry.get("case.timeline")
-        self.assertIsNotNone(cap)
-        self.assertEqual(cap.capability_id, "case.timeline")
-        self.assertEqual(cap.category, "case")
-        self.assertTrue(cap.composed)
-        self.assertEqual(cap.uses, ("case.investigate",))
-        self.assertEqual(cap.mcp_tool_name, "get_case_timeline")
 

@@ -36,8 +36,17 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
-      - name: Run Ruff syntax and undefined-name checks
+      - name: Run Ruff (baselined ratchet rules apply to new code)
         run: ruff check .
+
+      - name: Check the Ruff baseline only shrinks
+        run: python scripts/ruff_baseline.py --check
+
+      - name: Type-check core modules (mypy)
+        run: mypy
+
+      - name: Security lint (bandit, medium severity and above)
+        run: bandit -q -c pyproject.toml -r adapters engine agents clients runbooks -ll
 
       - name: Run repository invariant gates (symtable, anti-mock, tenant scrub, doc & agent freshness)
         run: python scripts/ci_checks.py
@@ -63,5 +72,5 @@ jobs:
                       assert req in names, f'Missing wheel asset: {req}'
           "
 
-      - name: Run hermetic offline test suite
-        run: pytest
+      - name: Run hermetic offline test suite (live tests deselected)
+        run: pytest -m "not live"

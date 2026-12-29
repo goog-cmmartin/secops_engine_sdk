@@ -163,7 +163,7 @@ class OKFDocument:
 
         fm_text = "\n".join(lines[1:end_idx])
         try:
-            fm = yaml.load(fm_text, Loader=_Loader) or {}
+            fm = yaml.load(fm_text, Loader=_Loader) or {}  # nosec B506 - _Loader subclasses yaml.SafeLoader
         except yaml.YAMLError as e:
             raise OKFDocumentError(f"Invalid YAML in frontmatter: {e}") from e
 

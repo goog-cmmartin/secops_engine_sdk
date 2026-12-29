@@ -3,6 +3,7 @@
 Validates the Event Investigation & Raw Log Workflow against live Google SecOps endpoints.
 Zero mocks. Complete error visibility. Provenance tracking.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
@@ -20,6 +21,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestEventInvestigationLive(unittest.TestCase):
     """Behavioral tests for Milestone 2: Event Details & Raw Log."""
 
@@ -155,6 +157,11 @@ class TestEventInvestigationLive(unittest.TestCase):
         retrieved_at = investigation.provenance.retrieved_at
         self.assertIsNotNone(retrieved_at.tzinfo)
         self.assertEqual(retrieved_at.tzinfo, timezone.utc)
+
+
+
+class TestEventInvestigationLiveOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestEventInvestigationLive so they run in CI."""
 
     def test_ev_inv_008_static_anti_mock_audit(self):
         """[EV-INV-008] Anti-mock static audit: zero mock data in production source directories."""

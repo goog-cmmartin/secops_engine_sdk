@@ -1,4 +1,5 @@
 """Tests for Google SecOps AI-Driven Agentic Response / Remediation Plans."""
+import pytest
 
 import json
 import os
@@ -82,6 +83,7 @@ class TestRemediationPlanParsing(unittest.TestCase):
         self.assertEqual(action.type, "ACTION_ORIGIN_TYPE_EXISTING")
 
 
+@pytest.mark.live
 class TestRemediationPlanLive(unittest.TestCase):
     """Executes live queries against Google SecOps for remediation plans."""
 

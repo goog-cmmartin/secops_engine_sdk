@@ -322,7 +322,7 @@ def _cmp_sql(node: _Cmp) -> str:
     if f.kind == "repeated":
         return f"{lit} IN UNNEST({f.path})" if node.op == "=" else f"{lit} NOT IN UNNEST({f.path})"
     if f.kind == "nested_repeated":
-        exists = f"EXISTS(SELECT 1 FROM UNNEST({f.parent}) AS _fp, UNNEST(_fp.{f.leaf}) AS _fl WHERE _fl = {lit})"
+        exists = f"EXISTS(SELECT 1 FROM UNNEST({f.parent}) AS _fp, UNNEST(_fp.{f.leaf}) AS _fl WHERE _fl = {lit})"  # nosec B608 - values escaped by sql_string_literal; field paths come from an allow-list
         return exists if node.op == "=" else f"NOT {exists}"
     if node.op == "!=":
         return f"({f.path} IS NULL OR {f.path} != {lit})"

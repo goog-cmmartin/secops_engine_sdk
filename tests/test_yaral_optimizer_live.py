@@ -7,6 +7,7 @@ Verifies:
 - Automatic creation of Gas Town HITL change proposals and Evidence Fabric state synchronization.
 - Strict compliance with no-mock rules and explicit error reporting.
 """
+import pytest
 
 import asyncio
 import os
@@ -22,6 +23,7 @@ from engine.facade import SecOpsEngine
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 
+@pytest.mark.live
 class TestYaralOptimizerLive(unittest.TestCase):
     """Test suite for the live YARA-L Optimizer Google ADK 2 agent."""
 

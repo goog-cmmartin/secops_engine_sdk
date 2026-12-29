@@ -8,6 +8,7 @@ Validates end-to-end live API execution for:
 - UEBA Entity Risk Scoring Configuration
 - Root Tenant Instance Details and Feature Flags
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
@@ -23,6 +24,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestMilestone513SiemSettingsRemaining(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

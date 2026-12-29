@@ -142,7 +142,7 @@ Example: metadata.event_type = 'USER_LOGIN'
          detection.rule_name = 'Suspicious Login'"""
     
     else:  # dashboard_query
-        return f"""Dashboard Query Supported Protos:
+        return """Dashboard Query Supported Protos:
   All Chronicle data model protos:
   • udm, case, collections - Core event/case/alert data
   • rule, ruleset - Detection rule metadata

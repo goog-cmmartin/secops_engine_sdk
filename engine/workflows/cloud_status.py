@@ -53,7 +53,7 @@ def fetch_security_incidents(
         headers={"User-Agent": DEFAULT_USER_AGENT, "Accept": "application/json"},
     )
 
-    with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+    with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:  # nosec B310 - fixed https status.cloud.google.com endpoint
         raw_bytes = resp.read()
         raw_data = json.loads(raw_bytes.decode("utf-8"))
 

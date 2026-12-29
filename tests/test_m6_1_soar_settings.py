@@ -11,6 +11,7 @@ Validates end-to-end live API execution for:
 - Case Close Dynamic Form Parameters (custom field schemas for case closure)
 - Case Title Setting Properties (priority rules for case title generation)
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
@@ -29,6 +30,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestMilestone61SoarSettings(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

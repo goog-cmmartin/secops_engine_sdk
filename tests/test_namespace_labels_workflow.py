@@ -1,4 +1,5 @@
 """Unit and behavioral tests for Ingestion Labels, UDM Namespaces, and Data RBAC hygiene workflows."""
+import pytest
 
 import unittest
 from datetime import datetime, timezone
@@ -145,6 +146,7 @@ class TestNamespaceLabelQueries(unittest.TestCase):
         self.assertIn("events", UNLABELLED_INGESTION_QUERY)
 
 
+@pytest.mark.live
 class TestNamespaceLabelsLiveBehavioral(unittest.TestCase):
     """Behavioral live tests run against live Google SecOps tenant when configured."""
 

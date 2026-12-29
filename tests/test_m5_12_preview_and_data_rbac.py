@@ -7,6 +7,7 @@ Ensures complete compliance with AGENTS.md:
 3. Explicit error visibility on unexpected responses or schema breaks.
 4. Complete provenance and typed domain model encapsulation.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
@@ -29,6 +30,7 @@ from engine.domain import (
 from engine.facade import SecOpsEngine
 
 
+@pytest.mark.live
 class TestPreviewFeaturesAndDataRBAC(unittest.TestCase):
     """Live acceptance test suite for Preview Features and Data Access RBAC."""
 
@@ -133,6 +135,11 @@ class TestPreviewFeaturesAndDataRBAC(unittest.TestCase):
             cap = capabilities[cap_id]
             self.assertIsNotNone(cap.handler)
             self.assertTrue(cap.evidence_path.startswith("evidence/"))
+
+
+
+class TestPreviewFeaturesAndDataRBACOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestPreviewFeaturesAndDataRBAC so they run in CI."""
 
     def test_06_anti_mock_compliance(self):
         """Scans new source files for banned synthetic data markers per AGENTS.md."""

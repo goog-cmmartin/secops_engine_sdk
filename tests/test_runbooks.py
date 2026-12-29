@@ -1,3 +1,4 @@
+import pytest
 import unittest
 from engine.facade import SecOpsEngine
 from tests.live_guard import require_live_writes
@@ -26,6 +27,7 @@ from runbooks.operations.soar_playbook_health import (
 )
 
 
+@pytest.mark.live
 class TestAutonomousRunbooks(unittest.TestCase):
     """Test suite for autonomous incident response, threat hunting, and operations runbooks."""
 

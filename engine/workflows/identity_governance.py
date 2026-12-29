@@ -186,7 +186,7 @@ class IdentityGovernanceWorkflow:
         if not target_tenant.isdigit():
             try:
                 t_req = urllib.request.Request(f"{inventory_base_url}/api/tenants", headers={"Accept": "application/json"})
-                with urllib.request.urlopen(t_req, timeout=5.0) as t_resp:
+                with urllib.request.urlopen(t_req, timeout=5.0) as t_resp:  # nosec B310 - inventory base URL validated to http(s) by resolve_inventory_base_url
                     tenants_data = json.loads(t_resp.read().decode("utf-8"))
                     for t in tenants_data:
                         if t.get("project_name") == target_tenant or t.get("project_id") == target_tenant:
@@ -200,7 +200,7 @@ class IdentityGovernanceWorkflow:
 
         try:
             req = urllib.request.Request(audit_url, headers={"Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=10.0) as resp:
+            with urllib.request.urlopen(req, timeout=10.0) as resp:  # nosec B310 - inventory base URL validated to http(s) by resolve_inventory_base_url
                 data = json.loads(resp.read().decode("utf-8"))
                 return {
                     "source": "secops_inventory",

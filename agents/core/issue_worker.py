@@ -130,12 +130,12 @@ def failed_attempt_count(issue: SOCIssue) -> int:
 def in_cooldown(issue: SOCIssue, cooldown_seconds: float, now: Optional[datetime] = None) -> bool:
     """True if the most recent failed attempt is younger than the cooldown."""
     now = now or datetime.now(timezone.utc)
-    stamps = [
-        _parse_ts(a.get("timestamp"))
-        for a in _attempts_since_requeue(issue)
-        if a.get("outcome") in FAILED_OUTCOMES
-    ]
-    stamps = [s for s in stamps if s]
+    stamps: List[datetime] = []
+    for a in _attempts_since_requeue(issue):
+        if a.get("outcome") in FAILED_OUTCOMES:
+            ts = _parse_ts(a.get("timestamp"))
+            if ts is not None:
+                stamps.append(ts)
     return bool(stamps) and (now - max(stamps)).total_seconds() < cooldown_seconds
 
 

@@ -592,7 +592,7 @@ class SearchBatchResult(UniversalBatchMixin):
     returned_start_index: int = 1
     returned_end_index: int = 1
     retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    raw_response: Optional[Dict[str, Any]] = None
+    raw_response: Optional[Union[Dict[str, Any], List[Any]]] = None  # stream responses may be arrays
     # Non-event part of the final streamSearch chunk (totals, timelines, field
     # aggregations). Parsed into UdmSearchStats by the search workflow, which
     # knows the request window needed to place timeline buckets.
@@ -866,7 +866,7 @@ class StatsSearchResult(UniversalBatchMixin):
     progress: float = 1.0
     complete: bool = True
     operation_id: Optional[str] = None
-    raw_response: Optional[Dict[str, Any]] = None
+    raw_response: Optional[Union[Dict[str, Any], List[Any]]] = None  # stream responses may be arrays
     retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     @property

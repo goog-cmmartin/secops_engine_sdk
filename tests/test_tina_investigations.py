@@ -1,4 +1,5 @@
 """Tests for Google SecOps Gemini Triage & Investigation Agent (TINA) Investigations."""
+import pytest
 
 import json
 import os
@@ -101,6 +102,7 @@ class TestTinaInvestigationParsing(unittest.TestCase):
             self.assertIn(ns.step_type, ("SEARCHABLE", "MANUAL"))
 
 
+@pytest.mark.live
 class TestLiveTinaWorkflow(unittest.TestCase):
     """Live smoke test against real SecOps tenant (skipped if unconfigured)."""
 

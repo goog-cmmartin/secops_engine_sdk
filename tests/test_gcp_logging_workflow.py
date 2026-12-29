@@ -1,4 +1,5 @@
 """Unit and contract tests for GCP Cloud Logging query workflow."""
+import pytest
 
 import unittest
 
@@ -121,6 +122,7 @@ class GcpLoggingWorkflowUnitTest(unittest.TestCase):
 
 
 class GcpLoggingLiveIntegrationTest(unittest.TestCase):
+    @pytest.mark.live
     def test_live_logging_query(self):
         """Optional live test against real tenant project, skips gracefully if unconfigured."""
         engine = get_live_engine()

@@ -1,4 +1,5 @@
 """Unit and behavioral tests for DetectionTuningAgent (@detection-tuning-agent)."""
+import pytest
 
 import os
 import tempfile
@@ -164,6 +165,7 @@ class TestDetectionTuningAgent(unittest.TestCase):
         self.assertEqual(prop.subsystem, "detections")
         self.assertIn("Wmic Process Call Create", prop.title)
 
+    @pytest.mark.live
     def test_live_agent_operations(self):
         """Verifies live agent tools against Google SecOps (Chronicle) if live engine configured."""
         try:

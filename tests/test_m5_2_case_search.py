@@ -9,6 +9,7 @@ Verifies:
 6. Capability Registration in WorkflowRegistry.
 7. Anti-mock compliance across production paths.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
@@ -18,6 +19,7 @@ from engine import CasePriority, CaseSearchQuery, SecOpsEngine
 from engine.domain import CaseSearchPrefix
 
 
+@pytest.mark.live
 class TestMilestone52CaseSearch(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -132,6 +134,11 @@ class TestMilestone52CaseSearch(unittest.TestCase):
             CaseSearchPrefix.ENTITY.apply("X"), "Entity:X",
             "Prefix rendering contract changed.",
         )
+
+
+
+class TestMilestone52CaseSearchOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestMilestone52CaseSearch so they run in CI."""
 
     def test_case_search_010_prefix_vocabulary_closed_set(self):
         """The prefix enum must remain the exact closed, UX-sourced vocabulary."""

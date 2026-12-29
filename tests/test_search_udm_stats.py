@@ -9,6 +9,7 @@ Verifies:
 6. Engine capability registration and facade integration.
 7. Optional live tenant integration using get_live_engine().
 """
+import pytest
 
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -307,6 +308,7 @@ class TestUDMStatsSearchUnit(unittest.TestCase):
         self.assertEqual(session_det.result.rows[0]["rn"], "Suspicious PowerShell Execution")
 
 
+@pytest.mark.live
 class TestUDMStatsSearchLive(unittest.TestCase):
     """Live acceptance test against Google SecOps endpoint if configured."""
 

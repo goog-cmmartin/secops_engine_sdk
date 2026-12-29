@@ -12,6 +12,7 @@ Verifies against the live tenant:
 
 Skips unless SECOPS_LIVE_TESTS=1 and a tenant is configured (tests/test_helpers.py).
 """
+import pytest
 
 import unittest
 
@@ -21,6 +22,7 @@ from engine.taxonomy import REQUIRE_FILTER_POLICY_KEY
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 
+@pytest.mark.live
 class TestCaseListLive(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

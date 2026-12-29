@@ -6,6 +6,7 @@ Invariants Verified:
 3. Explicit error propagation on invalid parameters.
 4. Complete provenance linking: Job -> Job Instances -> Execution Logs.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
@@ -22,6 +23,7 @@ from engine.domain import (
 from engine.facade import SecOpsEngine
 
 
+@pytest.mark.live
 class TestSOARJobsEngine(unittest.TestCase):
     """Authoritative test suite for SOAR Scheduled Jobs, Instances & Logs."""
 
@@ -127,6 +129,11 @@ class TestSOARJobsEngine(unittest.TestCase):
         self.assertIn("job.get", cap_ids)
         self.assertIn("job.instances", cap_ids)
         self.assertIn("job.logs", cap_ids)
+
+
+
+class TestSOARJobsEngineOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestSOARJobsEngine so they run in CI."""
 
     def test_08_anti_mock_audit_for_jobs(self):
         """Strict invariant check: Ensure zero banned mock terms in job code & specs."""

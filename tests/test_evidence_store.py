@@ -7,6 +7,7 @@ Tests:
 - Live FirestoreEvidenceStore integration
 - BaseSecOpsAdkAgent evidence recording
 """
+import pytest
 
 import os
 import shutil
@@ -254,6 +255,7 @@ class TestLocalFileEvidenceStore(unittest.TestCase):
         self.assertEqual(all_playbooks[0]["workflow_identifier"], "pb-test-123")
 
 
+@pytest.mark.live
 class TestLiveFirestoreEvidenceStore(unittest.TestCase):
     """Tests live Firestore connectivity against the configured GCP project."""
 

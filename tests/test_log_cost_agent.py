@@ -1,4 +1,5 @@
 """Unit and behavioral tests for LogCostAgent (@log-cost-agent) and log cost workflows."""
+import pytest
 
 import os
 import tempfile
@@ -189,6 +190,7 @@ class TestLogCostAgent(unittest.TestCase):
         total_savings = sum(r.potential_monthly_savings_usd for r in recs)
         self.assertGreater(total_savings, 900.0)
 
+    @pytest.mark.live
     def test_live_analysis_workflow_if_configured(self):
         """Executes log cost analysis against engine if configured, or tests workflow fallback."""
         engine = get_live_engine()

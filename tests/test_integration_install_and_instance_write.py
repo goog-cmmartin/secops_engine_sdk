@@ -9,6 +9,7 @@ Verifies:
 The live class performs reads only. Installing integrations, creating instances and attaching
 playbooks change shared tenant state, so they are not exercised live by this suite.
 """
+import pytest
 
 import unittest
 from typing import Any, Dict, List, Optional
@@ -238,6 +239,7 @@ class TestWriteCapabilitiesRegistered(unittest.TestCase):
         self.assertEqual(len(self.adapter.attach_calls), 1)
 
 
+@pytest.mark.live
 class TestIntegrationInstanceParameterShapeLive(unittest.TestCase):
     """Live, read-only: the instance parameter shape the update workflow merges against."""
 

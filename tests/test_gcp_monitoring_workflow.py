@@ -1,4 +1,5 @@
 """Unit and contract tests for GCP Cloud Monitoring time series workflow."""
+import pytest
 
 import unittest
 
@@ -188,6 +189,7 @@ class GcpMonitoringWorkflowUnitTest(unittest.TestCase):
 
 
 class GcpMonitoringLiveDecoupledIntegrationTest(unittest.TestCase):
+    @pytest.mark.live
     def test_live_cloud_monitoring_if_configured(self):
         engine = get_live_engine()
         try:

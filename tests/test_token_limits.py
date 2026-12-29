@@ -1,4 +1,5 @@
 """Unit and behavioral tests for Gemini token limit discovery, counting, payload budgeting, and error recovery."""
+import pytest
 
 import json
 import unittest
@@ -91,6 +92,7 @@ class TestTokenLimitsAndBudgeting(unittest.TestCase):
         sanitized = _sanitize_tool_payload(compact, max_bytes=MAX_TOOL_OUTPUT_BYTES)
         self.assertEqual(sanitized, compact)
 
+    @pytest.mark.live
     def test_live_cs_edr_budgeting(self):
         """Verifies live CS_EDR parser retrieval stays well within context token budgets."""
         engine = get_live_engine()

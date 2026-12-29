@@ -1,4 +1,5 @@
 """Tests for the live-tenant guard (tests/live_guard.py)."""
+import pytest
 
 import os
 import unittest

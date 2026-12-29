@@ -1,4 +1,5 @@
 """Unit and behavioral tests for RawLogAgent (@raw-log-agent)."""
+import pytest
 
 import unittest
 from engine.facade import SecOpsEngine
@@ -95,6 +96,7 @@ class TestRawLogAgent(unittest.TestCase):
         self.assertEqual(widget["matches"][0]["log_type"], "GCP_CLOUDAUDIT")
 
 
+@pytest.mark.live
 class TestRawLogAgentLive(unittest.TestCase):
     """Live verification against live Google SecOps endpoint if credentials configured."""
 

@@ -84,7 +84,7 @@ def fetch_security_products(timeout_seconds: int = 15) -> List[Dict[str, str]]:
             STATUS_PRODUCTS_URL,
             headers={"User-Agent": DEFAULT_USER_AGENT, "Accept": "application/json"},
         )
-        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:  # nosec B310 - fixed https Google endpoint
             payload = json.loads(resp.read().decode("utf-8"))
     except Exception as exc:
         raise RuntimeError(
@@ -107,10 +107,10 @@ def fetch_secops_release_notes(
         RELEASE_NOTES_FEED_URL,
         headers={"User-Agent": DEFAULT_USER_AGENT, "Accept": "application/atom+xml, application/xml, text/xml"},
     )
-    with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+    with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:  # nosec B310 - fixed https Google endpoint
         xml_bytes = resp.read()
 
-    root = ET.fromstring(xml_bytes)
+    root = ET.fromstring(xml_bytes)  # nosec B314 - Google-hosted feed over https; stdlib expat does not resolve external entities
     ns = {"atom": "http://www.w3.org/2005/Atom"}
     entries = root.findall("atom:entry", ns)
 
@@ -189,10 +189,10 @@ def fetch_security_community_topics(
         COMMUNITY_FEED_URL,
         headers={"User-Agent": DEFAULT_USER_AGENT, "Accept": "application/rss+xml, application/xml, text/xml"},
     )
-    with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+    with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:  # nosec B310 - fixed https Google endpoint
         xml_bytes = resp.read()
 
-    root = ET.fromstring(xml_bytes)
+    root = ET.fromstring(xml_bytes)  # nosec B314 - Google-hosted feed over https; stdlib expat does not resolve external entities
     items = root.findall("./channel/item")
 
     matched_items: List[Dict[str, str]] = []

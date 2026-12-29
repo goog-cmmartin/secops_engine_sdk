@@ -6,6 +6,7 @@ Invariants:
 - Verifies integration search, filtering, instance binding per environment, remote agent mapping,
   and deep inspection with marketplace documentation.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
@@ -23,6 +24,7 @@ from engine import (
 from engine.registry import registry
 
 
+@pytest.mark.live
 class TestM54IntegrationLiveAcceptance(unittest.TestCase):
     """Authoritative behavioral test suite for Milestone 5.4 against live Google SecOps."""
 
@@ -138,6 +140,11 @@ class TestM54IntegrationLiveAcceptance(unittest.TestCase):
         self.assertTrue(bool(first_agent.id))
         self.assertTrue(bool(first_agent.display_name))
         self.assertIsInstance(first_agent.environments, list)
+
+
+
+class TestM54IntegrationLiveAcceptanceOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestM54IntegrationLiveAcceptance so they run in CI."""
 
     def test_integration_facade_capability_registration(self):
         """9. Verify integration capabilities are registered in WorkflowRegistry."""

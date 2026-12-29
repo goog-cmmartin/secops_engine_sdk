@@ -3,6 +3,7 @@
 Verifies live Google SecOps API interactions, entity graph streaming, enterprise IoC matching,
 entity profile summarization, and unified cross-engine entity investigation.
 """
+import pytest
 
 import unittest
 from engine.domain import (
@@ -18,6 +19,7 @@ from engine.entity_detector import EntityCategory, detect_entity
 from tests.test_helpers import get_live_engine
 
 
+@pytest.mark.live
 class TestMilestone71EntityAndIocSearch(unittest.TestCase):
     """Live acceptance tests for Milestone 7.1 Entity and IoC Search."""
 

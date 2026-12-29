@@ -681,10 +681,10 @@ class GoogleSecOpsAdapter:
                 urlopen_kwargs: Dict[str, Any] = {"timeout": effective_timeout}
                 if not getattr(self, "verify_ssl", True):
                     import ssl
-                    urlopen_kwargs["context"] = ssl._create_unverified_context()
+                    urlopen_kwargs["context"] = ssl._create_unverified_context()  # nosec B323 - only when the caller explicitly sets verify_ssl=False
                 req = urllib.request.Request(url, data=data, headers=headers, method=method)
                 try:
-                    with urllib.request.urlopen(req, **urlopen_kwargs) as resp:
+                    with urllib.request.urlopen(req, **urlopen_kwargs) as resp:  # nosec B310 - URL is built from the validated https API base
                         body_text = resp.read().decode("utf-8")
                         resp_hdrs = dict(getattr(resp, "headers", None) or {})
                         return 200, body_text, resp_hdrs

@@ -1,4 +1,5 @@
 """Acceptance and unit tests for Autonomous AI Case Investigation (`case.ai_investigate`)."""
+import pytest
 
 import os
 import unittest
@@ -14,30 +15,12 @@ from tests.live_guard import require_live_writes
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 
+@pytest.mark.live
 class TestCaseAiInvestigationWorkflow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.adapter = get_live_adapter()
         cls.engine = get_live_engine(adapter=cls.adapter)
-
-    def test_extract_indicators_heuristic(self):
-        """Validates indicator extraction across IP addresses, user emails, and entity bracket tags."""
-        sample_text = (
-            "Detected suspicious activity from [[[10.0.4.15|ADDRESS|12345]]] targeting user "
-            "[[[victim_user@corp.example.com|USERUNIQNAME|67890]]]. Additional inbound connections "
-            "from 198.51.100.24 and 2001:db8::1. Excluded broadcast 0.0.0.0 and 255.255.255.255. "
-            "File hash was 44d88612fea8a8f36de82e1278abb02f."
-        )
-        ips, users, hashes = extract_indicators(sample_text)
-
-        self.assertIn("10.0.4.15", ips)
-        self.assertIn("198.51.100.24", ips)
-        self.assertIn("2001:db8::1", ips)
-        self.assertNotIn("0.0.0.0", ips)
-        self.assertNotIn("255.255.255.255", ips)
-
-        self.assertIn("victim_user@corp.example.com", users)
-        self.assertIn("44d88612fea8a8f36de82e1278abb02f", hashes)
 
     def test_capability_contract_and_taxonomy(self):
         """Validates registry entry, DAG dependencies, and taxonomy derivation for case.ai_investigate."""
@@ -89,6 +72,30 @@ class TestCaseAiInvestigationWorkflow(unittest.TestCase):
         self.assertTrue(bool(res.audit_comment))
         self.assertIn("workflow", res.provenance)
         self.assertEqual(res.provenance["workflow"], "case.ai_investigate")
+
+
+
+class TestCaseAiInvestigationWorkflowOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestCaseAiInvestigationWorkflow so they run in CI."""
+
+    def test_extract_indicators_heuristic(self):
+        """Validates indicator extraction across IP addresses, user emails, and entity bracket tags."""
+        sample_text = (
+            "Detected suspicious activity from [[[10.0.4.15|ADDRESS|12345]]] targeting user "
+            "[[[victim_user@corp.example.com|USERUNIQNAME|67890]]]. Additional inbound connections "
+            "from 198.51.100.24 and 2001:db8::1. Excluded broadcast 0.0.0.0 and 255.255.255.255. "
+            "File hash was 44d88612fea8a8f36de82e1278abb02f."
+        )
+        ips, users, hashes = extract_indicators(sample_text)
+
+        self.assertIn("10.0.4.15", ips)
+        self.assertIn("198.51.100.24", ips)
+        self.assertIn("2001:db8::1", ips)
+        self.assertNotIn("0.0.0.0", ips)
+        self.assertNotIn("255.255.255.255", ips)
+
+        self.assertIn("victim_user@corp.example.com", users)
+        self.assertIn("44d88612fea8a8f36de82e1278abb02f", hashes)
 
     def test_anti_mock_compliance_production_code(self):
         """CI invariant audit: ensures case_ai_investigation.py has zero banned terms."""

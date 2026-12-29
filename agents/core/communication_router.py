@@ -195,6 +195,9 @@ class CommunicationRouter:
                 },
             ],
         }
+        if not str(self.slack_webhook_url).lower().startswith("https://"):
+            logger.error("Refusing to send Slack alert: SLACK_WEBHOOK_URL must use https://.")
+            return
         try:
             req = urllib.request.Request(
                 self.slack_webhook_url,
@@ -202,7 +205,7 @@ class CommunicationRouter:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=5) as resp:
+            with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310 - https scheme enforced above
                 logger.info("Sent urgent alert to Slack (status: %d)", resp.status)
         except Exception as e:
             logger.error("Failed to post urgent alert to Slack webhook: %s", e)

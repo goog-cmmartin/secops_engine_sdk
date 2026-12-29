@@ -6,6 +6,7 @@ Verifies:
 3. Deterministic log type display name resolution.
 4. Strict anti-mock audit compliance.
 """
+import pytest
 
 import os
 import unittest
@@ -21,6 +22,7 @@ from engine import (
 from tests.test_helpers import get_live_engine
 
 
+@pytest.mark.live
 class TestRunParserLive(unittest.TestCase):
     """Live acceptance tests for Parser Run and Unparsed Log Diagnostics."""
 
@@ -73,6 +75,11 @@ class TestRunParserLive(unittest.TestCase):
                 "PARSER_FAILURE",
                 "NO_REPRO_IN_TEST",
             ])
+
+
+
+class TestRunParserLiveOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestRunParserLive so they run in CI."""
 
     def test_03_no_mock_data_audit(self):
         """CI Invariant: Ensure zero banned mock/synthetic terms in production files."""

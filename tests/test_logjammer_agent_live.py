@@ -8,6 +8,7 @@ Verifies:
 4. Gas Town change proposal preflight proof stamping (PreflightProof.replay_verified).
 5. Live autonomous reasoning and verification loop powered by Gemini 3.8 Flash.
 """
+import pytest
 
 import asyncio
 import unittest
@@ -30,6 +31,7 @@ def _require_logjammer(test_case: unittest.TestCase) -> None:
         test_case.skipTest("logjammer SDK not installed in active environment")
 
 
+@pytest.mark.live
 class LogjammerAgentLiveTest(unittest.TestCase):
     """Test suite for @logjammer-agent empirical replay and preflight verification."""
 

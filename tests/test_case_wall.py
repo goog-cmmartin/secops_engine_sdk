@@ -1,4 +1,5 @@
 """Acceptance and unit tests for Case Comments and Case Activity Wall (`case.list_comments` and `case.get_wall`)."""
+import pytest
 
 import ast
 import os
@@ -20,6 +21,7 @@ from engine.workflows.case_wall import (
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 
+@pytest.mark.live
 class TestCaseWallWorkflow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -55,6 +57,11 @@ class TestCaseWallWorkflow(unittest.TestCase):
             self.assertTrue(len(first.description) > 0)
             if first.create_time:
                 self.assertIsInstance(first.create_time, datetime)
+
+
+
+class TestCaseWallWorkflowOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestCaseWallWorkflow so they run in CI."""
 
     def test_case_wall_002_parsing_heuristics(self):
         """Validates human-readable description parsing across various wall activity types."""
@@ -108,14 +115,16 @@ class TestCaseWallWorkflow(unittest.TestCase):
 
     def test_case_wall_004_capability_contract(self):
         """Verifies capability registration and taxonomy for case.list_comments and case.get_wall."""
-        engine = SecOpsEngine()
-        cap_comments = engine.registry.get("case.list_comments")
+        # Metadata-only catalog: no tenant configuration needed.
+        from engine.registry import registry
+
+        cap_comments = registry.get("case.list_comments")
         self.assertIsNotNone(cap_comments)
         self.assertEqual(cap_comments.category, "case")
         self.assertEqual(cap_comments.mcp_tool_name, "list_case_comments")
         self.assertFalse(cap_comments.composed)
 
-        cap_wall = engine.registry.get("case.get_wall")
+        cap_wall = registry.get("case.get_wall")
         self.assertIsNotNone(cap_wall)
         self.assertEqual(cap_wall.category, "case")
         self.assertEqual(cap_wall.mcp_tool_name, "get_case_wall")

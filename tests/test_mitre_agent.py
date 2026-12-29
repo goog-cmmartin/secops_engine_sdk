@@ -125,7 +125,7 @@ class TestStandaloneMitreAgentTools(unittest.TestCase):
         """Verifies that create_mitre_agent instantiates a valid Google ADK Agent or handles environment gracefully."""
         agent = create_mitre_agent()
         if agent is not None:
-            self.assertEqual(agent.name, "MitreAttackAgent")
+            self.assertEqual(agent.name, "secops_mitre_attack_agent")
             self.assertIsNotNone(agent.instruction)
             self.assertTrue(len(agent.tools) >= 5)
 

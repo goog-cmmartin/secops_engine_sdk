@@ -17,6 +17,7 @@ from agents.core.base_adk_agent import _serialize_for_llm
 from agents.core.evidence_store import get_evidence_store
 from agents.generated.rule_troubleshooter import RuleTroubleshooterAgent
 from engine.facade import SecOpsEngine
+from tests.live_guard import require_gemini
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 
@@ -95,16 +96,17 @@ class TestRuleTroubleshooterLive(unittest.TestCase):
         if not self.engine:
             self.skipTest("Live SecOps engine not available.")
 
-        api_key = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
-        if not api_key:
-            self.skipTest("GOOGLE_API_KEY not set in environment.")
+        require_gemini(self)
+
+        rules_batch = self.engine.list_rules(page_size=5)
+        if not rules_batch.rules:
+            self.skipTest("No YARA-L rules available in live tenant.")
+        rule_id = rules_batch.rules[0].rule_id
 
         evidence_store = get_evidence_store()
         agent = RuleTroubleshooterAgent(engine=self.engine, evidence_store=evidence_store)
 
-        prompt = (
-            "Please inspect rule ru_6cb096c8-2270-4d03-860b-3c3db443a7e4 and verify its deployment state."
-        )
+        prompt = f"Please inspect rule {rule_id} and verify its deployment state."
 
         msg = asyncio.run(agent.chat(prompt, stream="detections", topic="rule-health"))
 
@@ -112,14 +114,14 @@ class TestRuleTroubleshooterLive(unittest.TestCase):
         self.assertTrue(len(msg.content) > 50)
         # Content should reflect real rule analysis
         self.assertTrue(
-            any(k in msg.content.lower() for k in ["latency", "ingestion", "ru_6cb096c8", "deployment", "rule"])
+            any(k in msg.content.lower() for k in ["latency", "ingestion", rule_id.lower(), "deployment", "rule"])
         )
         # Provenance trace must show live tools were executed
         self.assertIn("Live SecOps Tools Executed", msg.content)
         self.assertTrue("rule.get" in msg.content or "rule.deployment.get" in msg.content)
 
         # Verify state persistence into Evidence Fabric Blackboard
-        state = evidence_store.get_rule_state("ru_6cb096c8-2270-4d03-860b-3c3db443a7e4")
+        state = evidence_store.get_rule_state(rule_id)
         self.assertIsNotNone(state)
         self.assertEqual(state.get("last_inspected_by"), "@rule-troubleshooter")
         self.assertIn("last_rule_get", state)

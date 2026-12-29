@@ -78,6 +78,10 @@ class TestRuleTroubleshooterLive(unittest.TestCase):
         if not self.engine:
             self.skipTest("Live SecOps engine not available.")
 
+        try:
+            from google import genai  # noqa: F401
+        except ImportError:
+            self.skipTest("google-genai not installed (agents extra).")
         agent = RuleTroubleshooterAgent(engine=self.engine)
 
         with patch.dict(os.environ, {"GOOGLE_API_KEY": "", "GEMINI_API_KEY": ""}, clear=True), \

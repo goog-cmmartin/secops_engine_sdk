@@ -10,7 +10,6 @@ Verifies:
 """
 
 from tests.test_helpers import get_live_adapter, get_live_engine
-import os
 import unittest
 from datetime import datetime
 
@@ -135,22 +134,9 @@ class TestM511ParsersLive(unittest.TestCase):
 
     def test_06_anti_mock_compliance(self):
         """Strict verification that no forbidden mock identifiers exist in production paths."""
-        banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
-        production_dirs = ["engine", "adapters", "clients"]
+        import scripts.ci_checks as ci_checks
 
-        for prod_dir in production_dirs:
-            for root, _, files in os.walk(prod_dir):
-                for file in files:
-                    if file.endswith(".py"):
-                        path = os.path.join(root, file)
-                        with open(path, "r", encoding="utf-8") as f:
-                            content = f.read().lower()
-                            for term in banned_terms:
-                                self.assertNotIn(
-                                    term,
-                                    content,
-                                    f"Banned term '{term}' found in production file '{path}'",
-                                )
+        self.assertEqual(ci_checks.check_anti_mock_terms(), [])
 
 
 if __name__ == "__main__":

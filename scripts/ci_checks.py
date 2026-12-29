@@ -181,29 +181,36 @@ def check_hardcoded_tenant_ids() -> list[str]:
     return errors
 
 
+PRODUCTION_PACKAGES = ("engine/", "adapters/", "agents/", "clients/", "runbooks/", "secops_engine_sdk/")
+
+
 def check_layer_boundaries() -> list[str]:
-    """Ensures engine/ and adapters/ never directly import upper layers (agents, runbooks, clients)."""
+    """Ensures engine/ and adapters/ never import upper layers (agents, runbooks, clients), and no
+    production package imports the test package (importing `tests` installs the offline network
+    guard, which once blocked every live call made by the CLI)."""
     import ast
 
     errors: list[str] = []
-    forbidden_roots = {"agents", "runbooks", "clients"}
     for path in _iter_repo_files():
         if path.suffix != ".py":
             continue
         rel = path.relative_to(REPO_ROOT).as_posix()
-        if not rel.startswith(("engine/", "adapters/")):
+        if not rel.startswith(PRODUCTION_PACKAGES):
             continue
+        forbidden_roots = {"tests"}
+        if rel.startswith(("engine/", "adapters/")):
+            forbidden_roots |= {"agents", "runbooks", "clients"}
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     top_pkg = alias.name.split(".")[0]
                     if top_pkg in forbidden_roots:
-                        errors.append(f"{rel}:{node.lineno}: upward import 'import {alias.name}'")
+                        errors.append(f"{rel}:{node.lineno}: forbidden import 'import {alias.name}'")
             elif isinstance(node, ast.ImportFrom) and node.module:
                 top_pkg = node.module.split(".")[0]
                 if top_pkg in forbidden_roots:
-                    errors.append(f"{rel}:{node.lineno}: upward import 'from {node.module} import ...'")
+                    errors.append(f"{rel}:{node.lineno}: forbidden import 'from {node.module} import ...'")
     return errors
 
 

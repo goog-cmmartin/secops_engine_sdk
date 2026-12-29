@@ -10,7 +10,6 @@ Verifies:
 """
 
 import asyncio
-import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,6 +21,13 @@ from engine.facade import SecOpsEngine
 from engine.registry import WorkflowRegistry
 from tests.test_helpers import get_live_engine
 from tests.live_guard import require_gemini, require_live_writes
+
+
+def _require_logjammer(test_case: unittest.TestCase) -> None:
+    import importlib.util
+
+    if importlib.util.find_spec("logjammer") is None:
+        test_case.skipTest("logjammer SDK not installed in active environment")
 
 
 class LogjammerAgentLiveTest(unittest.TestCase):
@@ -73,6 +79,7 @@ class LogjammerAgentLiveTest(unittest.TestCase):
     def test_generate_scenario_logs(self):
         """Verifies scenario generation produces authentic structured logs."""
         require_gemini(self)
+        _require_logjammer(self)
         result = self.agent.generate_scenario_logs(
             scenario="SSH brute force attack followed by privilege escalation to root via /bin/su",
             log_types=["AUDITD"],
@@ -86,6 +93,7 @@ class LogjammerAgentLiveTest(unittest.TestCase):
     def test_verify_proposal_with_replay_stamps_preflight_proof(self):
         """Verifies that verify_proposal_with_replay updates PreflightProof on an open proposal."""
         require_gemini(self)
+        _require_logjammer(self)
         require_live_writes(self)
         # 1. Create candidate proposal
         initial_proposal = ChangeProposal(
@@ -123,9 +131,8 @@ class LogjammerAgentLiveTest(unittest.TestCase):
 
     def test_live_autonomous_chat_reasoning(self):
         """Verifies that Gemini 3.8 Flash autonomously uses tools during chat."""
-        api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-        if not api_key:
-            self.skipTest("No GEMINI_API_KEY / GOOGLE_API_KEY set.")
+        require_gemini(self)
+        _require_logjammer(self)
 
         async def _run_chat():
             prompt = (

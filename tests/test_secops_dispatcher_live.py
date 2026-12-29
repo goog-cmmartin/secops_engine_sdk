@@ -8,7 +8,6 @@ Verifies:
 """
 
 import asyncio
-import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -100,11 +99,9 @@ class SecopsDispatcherLiveTest(unittest.TestCase):
 
     def test_live_autonomous_triage_and_delegation(self):
         """Verifies live Gemini 3.8 Flash autonomous reasoning loop and task delegation."""
-        from tests.live_guard import require_live
+        from tests.live_guard import require_gemini, require_live
         require_live(self)
-        has_creds = bool(os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY"))
-        if not has_creds:
-            self.skipTest("No Google credentials available for live Gemini 3.8 Flash test.")
+        require_gemini(self)
 
         prompt = (
             "We have an operational alert: rule ru_6cb096c8-2270-4d03-860b-3c3db443a7e4 is running slow "

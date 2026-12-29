@@ -67,10 +67,45 @@ def require_live(test_case: unittest.TestCase) -> None:
         test_case.skipTest(f"Calls a live tenant; set {LIVE_TESTS_ENV}=1 to run.")
 
 
+def gemini_available() -> bool:
+    """True if agents can reach Gemini: an API key, or Vertex AI through ADC.
+
+    Vertex AI is what the agents use when a GCP project is configured
+    (``genai.Client(vertexai=True, project=..., location="global")``), so ADC plus a
+    project is enough; no API key is needed. Because that is a live call it also
+    requires the SECOPS_LIVE_TESTS opt-in.
+    """
+    if os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"):
+        return True
+    if not live_tests_enabled():
+        return False
+    try:
+        from google import genai  # noqa: F401
+    except ImportError:
+        return False
+    project = (
+        os.environ.get("GCP_PROJECT_ID")
+        or os.environ.get("SECOPS_PROJECT_ID")
+        or os.environ.get("GOOGLE_CLOUD_PROJECT")
+    )
+    if not project:
+        return False
+    try:
+        import google.auth
+
+        google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+    except Exception:
+        return False
+    return True
+
+
 def require_gemini(test_case: unittest.TestCase) -> None:
-    """Skip a test that needs a real Gemini API key."""
-    if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
-        test_case.skipTest("No GEMINI_API_KEY / GOOGLE_API_KEY set.")
+    """Skip a test that needs Gemini (API key, or Vertex AI via ADC with a GCP project)."""
+    if not gemini_available():
+        test_case.skipTest(
+            "Gemini unavailable: set GEMINI_API_KEY / GOOGLE_API_KEY, or install google-genai, set "
+            f"GCP_PROJECT_ID, configure ADC, and set {LIVE_TESTS_ENV}=1 to use Vertex AI."
+        )
 
 
 def require_live_writes(test_case: unittest.TestCase) -> None:

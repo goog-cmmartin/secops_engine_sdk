@@ -90,6 +90,20 @@ ALLOWED_SCHEDULE_ACTIONS = frozenset({
     "audit_cloud_service_status",
 })
 
+# Operator-editable schedule fields and their types (int means positive int).
+# Runtime bookkeeping (last_run_at, next_run_at, ...) is written by the scheduler
+# itself and is not accepted from callers.
+SCHEDULE_UPDATE_FIELDS: Dict[str, type] = {
+    "enabled": bool,
+    "interval_hours": int,
+    "lookback_days": int,
+    "stream": str,
+    "topic": str,
+    "action": str,
+    "include_curated": bool,
+    "sync_embeddings": bool,
+}
+
 
 DEFAULT_AGENT_SCHEDULES: Dict[str, Dict[str, Any]] = {
     "@feed-agent": {
@@ -273,7 +287,32 @@ class FleetScheduler:
         return list(self._schedules.values())
 
     def update_schedule(self, agent_handle: str, updates: Dict[str, Any]) -> Dict[str, Any]:
-        """Updates and persists the schedule configuration for an agent."""
+        """Updates and persists the schedule configuration for an agent.
+
+        Only schedule fields in ``SCHEDULE_UPDATE_FIELDS`` are accepted, with type checks.
+        The schedule shares the agent's config document in the evidence store, so any
+        other key (for example ``system_instruction`` or ``model``) is rejected here
+        rather than being persisted alongside the schedule.
+        """
+        if not isinstance(updates, dict):
+            raise ValueError("Schedule update must be a JSON object.")
+        unknown = sorted(str(k) for k in updates if k not in SCHEDULE_UPDATE_FIELDS)
+        if unknown:
+            raise ValueError(
+                f"Unsupported schedule fields {unknown}; allowed: {sorted(SCHEDULE_UPDATE_FIELDS)}."
+            )
+        for key, value in updates.items():
+            if value is None:
+                continue
+            expected = SCHEDULE_UPDATE_FIELDS[key]
+            if expected is bool:
+                ok = isinstance(value, bool)
+            elif expected is int:
+                ok = isinstance(value, int) and not isinstance(value, bool) and value > 0
+            else:
+                ok = isinstance(value, str) and len(value) <= 200
+            if not ok:
+                raise ValueError(f"Invalid value for schedule field '{key}': {value!r}.")
         if "action" in updates and updates["action"] is not None:
             cand_action = str(updates["action"]).strip()
             if cand_action and cand_action not in ALLOWED_SCHEDULE_ACTIONS:

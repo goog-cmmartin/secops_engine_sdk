@@ -39,6 +39,12 @@ def _strip_env_value(raw_val: str) -> str:
     return val
 
 
+# Keys that must come from the real process environment, never from a `.env`
+# file. A `.env` in the working directory is attacker-plantable, so it must not
+# be able to disable the API host check and redirect the bearer token.
+_DOTENV_FORBIDDEN_KEYS = frozenset({"SECOPS_ALLOW_UNSAFE_API_BASE"})
+
+
 def _load_env_file(env_path: Optional[Path] = None) -> None:
     """Lightweight .env file parser that populates os.environ without external dependencies."""
     if env_path is None:
@@ -67,6 +73,13 @@ def _load_env_file(env_path: Optional[Path] = None) -> None:
                 if not key:
                     continue
                 val = _strip_env_value(val)
+                if key in _DOTENV_FORBIDDEN_KEYS:
+                    logger.warning(
+                        "Ignoring %s from .env file %s; it may only be set in the process environment.",
+                        key,
+                        env_path,
+                    )
+                    continue
                 # Do not overwrite already exported environment variables
                 if key not in os.environ:
                     os.environ[key] = val
@@ -99,15 +112,20 @@ def resolve_inventory_base_url(explicit_url: Optional[str] = None) -> str:
 
 
 _LOCATION_RE_PATTERN = r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+# Chronicle API hosts: global `chronicle.googleapis.com` or a regional
+# `<location>-chronicle.googleapis.com` (e.g. us-, europe-west2-).
+_CHRONICLE_HOST_RE_PATTERN = r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?-)?chronicle\.googleapis\.com$"
 ALLOW_UNSAFE_API_BASE_ENV_VAR = "SECOPS_ALLOW_UNSAFE_API_BASE"
 
 
 def validate_secops_api_base(api_base: str) -> str:
-    """Validates that a SecOps API base URL uses HTTPS and targets googleapis.com.
+    """Validates that a SecOps API base URL uses HTTPS and targets a Chronicle API host.
 
     Prevents bearer tokens from being exfiltrated via untrusted SECOPS_API_BASE
-    or SECOPS_REGION environment / .env overrides unless explicitly opted out via
-    SECOPS_ALLOW_UNSAFE_API_BASE=1 for controlled local proxy testing.
+    or SECOPS_REGION environment / .env overrides. Only `chronicle.googleapis.com`
+    and `<location>-chronicle.googleapis.com` are accepted, with no path. The
+    opt-out SECOPS_ALLOW_UNSAFE_API_BASE=1 (for controlled local proxy testing) is
+    honored only from the real process environment; `.env` files cannot set it.
     """
     import re
     import urllib.parse
@@ -134,14 +152,15 @@ def validate_secops_api_base(api_base: str) -> str:
                 f"(set {ALLOW_UNSAFE_API_BASE_ENV_VAR}=1 only for local test proxies)."
             )
         host = parsed.hostname.lower()
-        if not (
-            host == "googleapis.com"
-            or host.endswith(".googleapis.com")
-            and re.match(r"^[a-z0-9.-]+$", host)
-        ):
+        if not re.match(_CHRONICLE_HOST_RE_PATTERN, host) or parsed.port not in (None, 443):
             raise SecOpsConfigurationError(
-                f"Untrusted SECOPS_API_BASE host '{host}'; must match '*.googleapis.com' "
-                f"(set {ALLOW_UNSAFE_API_BASE_ENV_VAR}=1 only for local test proxies)."
+                f"Untrusted SECOPS_API_BASE host '{host}'; must be 'chronicle.googleapis.com' or "
+                f"'<location>-chronicle.googleapis.com' "
+                f"(set {ALLOW_UNSAFE_API_BASE_ENV_VAR}=1 in the process environment only for local test proxies)."
+            )
+        if parsed.path not in ("", "/"):
+            raise SecOpsConfigurationError(
+                f"Invalid SECOPS_API_BASE '{api_base}'; a path is not permitted (API paths are added per request)."
             )
     elif parsed.scheme not in ("http", "https"):
         raise SecOpsConfigurationError(

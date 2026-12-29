@@ -31,7 +31,8 @@ class RawLogSearchContractTest(unittest.TestCase):
         self.assertIsNotNone(c_stats)
         self.assertEqual(c_stats.category, "log")
         self.assertEqual(c_stats.kind, "query")
-        self.assertEqual(c_stats.cardinality, "unbounded")
+        # One row per product source (aggregate), so bounded; time bounds alone are not filters.
+        self.assertEqual(c_stats.cardinality, "bounded")
         self.assertEqual(c_stats.mcp_tool_name, "query_product_source_stats")
 
         c_val = self.engine.registry.get("log.query.validate_query")

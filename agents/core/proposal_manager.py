@@ -608,8 +608,11 @@ class ProposalManager:
 
                 elif action == "GENERIC_CAPABILITY":
                     cap_id = proposal.mutation_payload.get("capability_id")
-                    kwargs = proposal.mutation_payload.get("kwargs", {})
-                    execution_res = engine.execute(cap_id, **kwargs)
+                    kwargs = dict(proposal.mutation_payload.get("kwargs") or {})
+                    # The payload is agent-authored: never let it switch off the
+                    # require-filter policy (Invariant #9) through **kwargs.
+                    kwargs.pop("enforce_agent_policy", None)
+                    execution_res = engine.execute(cap_id, enforce_agent_policy=True, **kwargs)
 
                 elif action == "CREATE_FINDINGS_REFINEMENT":
                     query = _refinement_query(proposal.mutation_payload)

@@ -1,7 +1,7 @@
 """Unit tests for SecOps MCP response evaluator and patcher."""
 
 import unittest
-from engine.mcp_response_patcher import (
+from secops_engine_sdk.engine.mcp_response_patcher import (
     patch_secops_tool_response,
     prune_deep_object,
 )

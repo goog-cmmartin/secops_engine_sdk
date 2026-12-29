@@ -16,7 +16,7 @@ class CliRunbookSafetyTest(unittest.TestCase):
     def _run_cli(self, *args: str) -> subprocess.CompletedProcess:
         env = {**os.environ, "SECOPS_IGNORE_DOTENV": "1", "SECOPS_DISABLE_FIRESTORE": "1"}
         return subprocess.run(
-            [sys.executable, "-m", "clients.cli.secops", "runbook", "run", "case-ai-triage", *args],
+            [sys.executable, "-m", "secops_engine_sdk.clients.cli.secops", "runbook", "run", "case-ai-triage", *args],
             cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=120,
         )
 
@@ -31,7 +31,7 @@ class CliRunbookSafetyTest(unittest.TestCase):
         self.assertIn("--force-escalate requires --apply", proc.stderr)
 
     def test_defaults_to_dry_run_and_apply_opts_in(self):
-        import clients.cli.secops as cli
+        import secops_engine_sdk.clients.cli.secops as cli
 
         calls = []
 
@@ -39,7 +39,7 @@ class CliRunbookSafetyTest(unittest.TestCase):
             calls.append(kwargs)
 
         with mock.patch(
-            "runbooks.incident_response.autonomous_case_ai_triage.run_autonomous_case_ai_triage",
+            "secops_engine_sdk.runbooks.incident_response.autonomous_case_ai_triage.run_autonomous_case_ai_triage",
             side_effect=_capture,
         ):
             for argv in (["runbook", "run", "case-ai-triage", "--case-id", "123"],

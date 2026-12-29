@@ -10,15 +10,15 @@ from tests.test_helpers import get_live_adapter, get_live_engine
 import os
 import unittest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     ContentPackBatch,
     ContentPackDetail,
     ContentPackSearchQuery,
     ContentPackSummary,
     ContentPackType,
 )
-from engine.facade import SecOpsEngine
-from engine.registry import registry
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import registry
 
 
 @pytest.mark.live
@@ -151,7 +151,7 @@ class TestMilestone56ContentPackOffline(unittest.TestCase):
         """Verify production code for content packs complies with no-mock invariant."""
         banned_terms = ["mock", "Mock", "MOCK", "fixture", "Fixture", "dummy", "Dummy", "fake", "Fake", "sampleData", "sample_data"]
         target_files = [
-            os.path.join(os.path.dirname(__file__), "..", "engine", "workflows", "content_pack.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "content_pack.py"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "content_pack", "content-pack-search-001.yaml"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "content_pack", "content-pack-get-001.yaml"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "content_pack", "content-pack-categories-001.yaml"),

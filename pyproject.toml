@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "secops-engine-sdk"
-version = "0.2.0"
+version = "0.3.0"
 description = "Typed workflow engine, capability registry, and autonomous agent framework for Google SecOps (SIEM & SOAR)."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -43,8 +43,8 @@ dev = [
 ]
 
 [project.scripts]
-secops = "clients.cli.secops:main"
-secops-web = "clients.web.cli:main"
+secops = "secops_engine_sdk.clients.cli.secops:main"
+secops-web = "secops_engine_sdk.clients.web.cli:main"
 
 [tool.setuptools]
 include-package-data = true
@@ -52,16 +52,7 @@ include-package-data = true
 [tool.setuptools.packages.find]
 where = ["."]
 namespaces = true
-include = [
-    "secops_engine_sdk*",
-    "adapters*",
-    "agents*",
-    "clients*",
-    "engine*",
-    "runbooks*",
-    "knowledge*",
-    "schemas*",
-]
+include = ["secops_engine_sdk*"]
 exclude = ["tests*", "discovery*", "examples*"]
 
 [tool.setuptools.package-data]
@@ -100,7 +91,12 @@ select = ["E9", "F63", "F7", "F82", "F811", "B023", "F401", "F841", "B", "BLE001
 [tool.mypy]
 # Phase 1 type-check scope; widen as later phases touch more modules.
 python_version = "3.11"
-files = ["adapters", "engine/registry.py", "engine/taxonomy.py", "agents/core"]
+files = [
+    "secops_engine_sdk/adapters",
+    "secops_engine_sdk/engine/registry.py",
+    "secops_engine_sdk/engine/taxonomy.py",
+    "secops_engine_sdk/agents/core",
+]
 explicit_package_bases = true
 ignore_missing_imports = true
 check_untyped_defs = true
@@ -111,10 +107,10 @@ exclude = ["^protos/", "^discovery/", "^tests/"]
 # remove a module once `mypy` passes for it without this override.
 [[tool.mypy.overrides]]
 module = [
-    "agents.core.base_adk_agent",
-    "agents.core.communication_router",
-    "agents.core.evidence_store",
-    "agents.core.fleet_scheduler",
+    "secops_engine_sdk.agents.core.base_adk_agent",
+    "secops_engine_sdk.agents.core.communication_router",
+    "secops_engine_sdk.agents.core.evidence_store",
+    "secops_engine_sdk.agents.core.fleet_scheduler",
 ]
 ignore_errors = true
 

@@ -19,13 +19,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from unittest import mock
 
-from adapters.google_secops import (
+from secops_engine_sdk.adapters.google_secops import (
     GoogleSecOpsAdapter,
     QueryValidationUnavailableError,
     SecOpsApiError,
     parse_validate_query_response,
 )
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CompletenessState,
     DashboardQueryResult,
     LifecycleState,
@@ -34,12 +34,12 @@ from engine.domain import (
     StatsSearchRequest,
     ValidationResult,
 )
-from engine.entity_detector import detect_entity
-from engine.workflows.entity_search import SearchEnterpriseIocsWorkflow, SummarizeEntityWorkflow
-from engine.workflows.raw_log_search import ValidateRawLogQueryWorkflow
-from engine.workflows.search_udm import SearchUDMWorkflow, parse_udm_search_stats
-from engine.workflows.search_udm_stats import SearchUDMStatsWorkflow
-from engine.workflows.udm_aggregate import (
+from secops_engine_sdk.engine.entity_detector import detect_entity
+from secops_engine_sdk.engine.workflows.entity_search import SearchEnterpriseIocsWorkflow, SummarizeEntityWorkflow
+from secops_engine_sdk.engine.workflows.raw_log_search import ValidateRawLogQueryWorkflow
+from secops_engine_sdk.engine.workflows.search_udm import SearchUDMWorkflow, parse_udm_search_stats
+from secops_engine_sdk.engine.workflows.search_udm_stats import SearchUDMStatsWorkflow
+from secops_engine_sdk.engine.workflows.udm_aggregate import (
     MAX_FILTER_COMPARISONS,
     UDM_AGGREGATE_FIELDS,
     AggregateUdmWorkflow,
@@ -50,7 +50,7 @@ from engine.workflows.udm_aggregate import (
     sql_string_literal,
     translate_udm_filter,
 )
-from engine.workflows.udm_query_assist import FindUdmFieldValuesWorkflow, TranslateUdmQueryWorkflow
+from secops_engine_sdk.engine.workflows.udm_query_assist import FindUdmFieldValuesWorkflow, TranslateUdmQueryWorkflow
 
 BASE = "projects/1/locations/us/instances/abc"
 
@@ -564,7 +564,7 @@ class TestSearchWorkflow(unittest.TestCase):
 
     def test_running_operation_is_polled_not_empty(self):
         ad = _SearchAdapter([_batch([], done=False), _batch([_ev(1)], done=False), _batch([_ev(1), _ev(2)], done=True)])
-        with mock.patch("engine.workflows.search_udm.time.sleep") as sl:
+        with mock.patch("secops_engine_sdk.engine.workflows.search_udm.time.sleep") as sl:
             s = SearchUDMWorkflow(ad).execute(_req(receive_limit=10))
         self.assertEqual(sl.call_count, 2)
         self.assertEqual(s.received_count, 2)
@@ -573,8 +573,8 @@ class TestSearchWorkflow(unittest.TestCase):
 
     def test_running_operation_times_out(self):
         ad = _SearchAdapter([_batch([], done=False)] * 5)
-        with mock.patch("engine.workflows.search_udm.time.sleep"), \
-                mock.patch("engine.workflows.search_udm.time.monotonic", side_effect=[0, 0, 500, 500, 500]):
+        with mock.patch("secops_engine_sdk.engine.workflows.search_udm.time.sleep"), \
+                mock.patch("secops_engine_sdk.engine.workflows.search_udm.time.monotonic", side_effect=[0, 0, 500, 500, 500]):
             s = SearchUDMWorkflow(ad).execute(_req(), max_poll_seconds=10)
         self.assertEqual(s.lifecycle, LifecycleState.FAILED)
         self.assertIn("still running", s.error)
@@ -617,7 +617,7 @@ class TestSearchWorkflow(unittest.TestCase):
                 return "op-1"
 
         ad = _Legacy([_batch([_ev(1)])])
-        with self.assertLogs("engine.workflows.search_udm", level="WARNING") as logs:
+        with self.assertLogs("secops_engine_sdk.engine.workflows.search_udm", level="WARNING") as logs:
             s = SearchUDMWorkflow(ad).execute(_req())
         self.assertEqual(s.received_count, 1)
         self.assertIn("were not applied", logs.output[0])
@@ -635,7 +635,7 @@ class TestSearchWorkflow(unittest.TestCase):
     def test_stats_options_honoured(self):
         class _StatsAd(_SearchAdapter):
             def get_stats(self, operation_id, start_index=1, batch_size=2000):
-                from engine.domain import StatsSearchResult
+                from secops_engine_sdk.engine.domain import StatsSearchResult
                 return StatsSearchResult(rows=[], complete=True)
 
         ad = _StatsAd([])
@@ -786,8 +786,8 @@ class TestRetryVisibility(unittest.TestCase):
         err = urllib.error.HTTPError("https://example.invalid/x", 429, "Too Many", {}, io.BytesIO(b"{}"))
         marker = ad.retry_marker()
         with mock.patch("urllib.request.urlopen", side_effect=[err, _Resp(b'{"ok": true}')]), \
-                mock.patch("adapters.google_secops.time.sleep") as sl, \
-                self.assertLogs("adapters.google_secops", level=logging.WARNING) as logs:
+                mock.patch("secops_engine_sdk.adapters.google_secops.time.sleep") as sl, \
+                self.assertLogs("secops_engine_sdk.adapters.google_secops", level=logging.WARNING) as logs:
             out = ad._request("GET", "/v1alpha/x:validateQuery", params={"a": 1})
         self.assertEqual(out, {"ok": True})
         sl.assert_called_once_with(2.5)

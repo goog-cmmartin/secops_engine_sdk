@@ -18,7 +18,7 @@ value handed to start_search and to prove receive_limit is still enforced.
 import unittest
 from typing import Any, Dict, List, Optional
 
-from engine import (
+from secops_engine_sdk.engine import (
     CompletenessState,
     LifecycleState,
     SearchBatchResult,
@@ -26,8 +26,8 @@ from engine import (
     SearchSession,
     SecOpsEngine,
 )
-from engine.domain import ValidationResult
-from engine.workflows.search_udm import MATERIALIZE_BUDGET_FLOOR
+from secops_engine_sdk.engine.domain import ValidationResult
+from secops_engine_sdk.engine.workflows.search_udm import MATERIALIZE_BUDGET_FLOOR
 
 
 class _SpyAdapter:

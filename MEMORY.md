@@ -11,7 +11,7 @@ Table of contents for project documentation and governance.
 - [docs/WORKFLOW_EXECUTION_GUIDE.md](docs/WORKFLOW_EXECUTION_GUIDE.md) — Comprehensive execution guide for all 21 composed workflows with real live outputs using Case 104982.
 - [docs/UDM_STATS_SYNTAX.md](docs/UDM_STATS_SYNTAX.md) — Query language reference and canonical examples for UDM Stats Search (aggregations, match/outcome clauses, entity graph, detections).
 - [docs/GASTOWN_ROADMAP.md](docs/GASTOWN_ROADMAP.md) — Architecture and roadmap for Steve Yegge's Gas Town autonomous fleet (Mayor, Deacon, Polecats, Beads, Convoys, Refinery).
-- [clients/web/static/vendor/secops-theme/tokens.css](clients/web/static/vendor/secops-theme/tokens.css) — Canonical Google SecOps Uno design tokens (light & dark mode WCAG AAA/AA color palette, typography, elevation, and layout).
+- [secops_engine_sdk/clients/web/static/vendor/secops-theme/tokens.css](secops_engine_sdk/clients/web/static/vendor/secops-theme/tokens.css) — Canonical Google SecOps Uno design tokens (light & dark mode WCAG AAA/AA color palette, typography, elevation, and layout).
 
 ## Reports & Artifacts
 

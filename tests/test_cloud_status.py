@@ -3,20 +3,20 @@ import pytest
 
 import unittest
 from datetime import datetime, timezone
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CloudStatusIncident,
     CloudStatusLocation,
     CloudStatusReport,
     CloudStatusUpdate,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.cloud_status import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.cloud_status import (
     audit_cloud_service_status,
     correlate_incident_with_telemetry,
     fetch_security_incidents,
 )
-from agents.generated.cloud_status import CloudStatusAgent
-from agents.core.fleet_scheduler import DEFAULT_AGENT_SCHEDULES, FleetScheduler
+from secops_engine_sdk.agents.generated.cloud_status import CloudStatusAgent
+from secops_engine_sdk.agents.core.fleet_scheduler import DEFAULT_AGENT_SCHEDULES, FleetScheduler
 from tests.live_guard import live_tests_enabled, require_live
 
 
@@ -139,7 +139,7 @@ class TestCloudStatusWorkflow(unittest.TestCase):
             def _fake_urlopen(*_args, **_kwargs):
                 return io.BytesIO(payload_bytes)
 
-            with patch("engine.workflows.cloud_status.urllib.request.urlopen", side_effect=_fake_urlopen):
+            with patch("secops_engine_sdk.engine.workflows.cloud_status.urllib.request.urlopen", side_effect=_fake_urlopen):
                 incidents = engine.query_cloud_status_incidents(service_name="Google SecOps", lookback_days=14)
                 self.assertEqual(len(incidents), 1)
                 self.assertEqual(incidents[0].id, "OFFLINE_INCIDENT_01")

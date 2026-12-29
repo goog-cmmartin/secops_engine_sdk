@@ -104,8 +104,8 @@ def build_registry_capabilities() -> Dict[str, Any]:
     Workflows are lazy (see SecOpsEngine._WORKFLOW_MAP), so no network or gcloud
     invocation occurs merely by registering capabilities.
     """
-    from engine.facade import SecOpsEngine
-    from engine.registry import WorkflowRegistry
+    from secops_engine_sdk.engine.facade import SecOpsEngine
+    from secops_engine_sdk.engine.registry import WorkflowRegistry
 
     class _InertAdapter:
         """Raises if any provider method is actually invoked during registration."""

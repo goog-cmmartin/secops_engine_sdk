@@ -10,7 +10,7 @@ from pathlib import Path
 # Add parent directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from engine.query_capabilities import (
+from secops_engine_sdk.engine.query_capabilities import (
     UDM_SEARCH_TABLES,
     DASHBOARD_QUERY_PROTOS,
     UDM_TO_PROTO_MAP,

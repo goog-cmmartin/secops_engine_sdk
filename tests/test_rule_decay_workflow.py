@@ -1,7 +1,7 @@
 """Unit and behavioral tests for Rule Decay calculation and workflows."""
 
 import unittest
-from engine.workflows.rule_decay import (
+from secops_engine_sdk.engine.workflows.rule_decay import (
     calculate_decay_score,
     extract_udm_fields_from_yaral,
     QueryRuleDetectionCountsWorkflow,

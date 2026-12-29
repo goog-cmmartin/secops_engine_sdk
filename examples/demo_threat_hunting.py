@@ -179,7 +179,7 @@ def print_usage_example():
     print("1. BASIC UDM SEARCH")
     print("-" * 80)
     print('''
-from engine import SecOpsEngine
+from secops_engine_sdk.engine import SecOpsEngine
 from datetime import datetime, timedelta, timezone
 
 engine = SecOpsEngine()

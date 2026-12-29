@@ -6,14 +6,14 @@ import os
 import unittest
 from datetime import datetime, timezone
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CaseCommentRecord,
     CaseWallRecord,
     CaseWallResult,
 )
-from engine.facade import SecOpsEngine
-from engine.taxonomy import derive_cardinality, derive_domain, derive_kind
-from engine.workflows.case_wall import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.taxonomy import derive_cardinality, derive_domain, derive_kind
+from secops_engine_sdk.engine.workflows.case_wall import (
     GetCaseWallWorkflow,
     ListCaseCommentsWorkflow,
     _parse_wall_description,
@@ -90,7 +90,7 @@ class TestCaseWallWorkflowOffline(unittest.TestCase):
     def test_case_wall_003_anti_mock_compliance(self):
         """Scans case_wall.py for banned mock/dummy/fake identifiers."""
         target_path = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "..", "engine", "workflows", "case_wall.py")
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "case_wall.py")
         )
         self.assertTrue(os.path.exists(target_path), f"File {target_path} missing")
 
@@ -116,7 +116,7 @@ class TestCaseWallWorkflowOffline(unittest.TestCase):
     def test_case_wall_004_capability_contract(self):
         """Verifies capability registration and taxonomy for case.list_comments and case.get_wall."""
         # Metadata-only catalog: no tenant configuration needed.
-        from engine.registry import registry
+        from secops_engine_sdk.engine.registry import registry
 
         cap_comments = registry.get("case.list_comments")
         self.assertIsNotNone(cap_comments)

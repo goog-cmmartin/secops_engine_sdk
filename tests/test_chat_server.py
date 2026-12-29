@@ -8,15 +8,15 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
-from agents.generated import create_agent_fleet
-from clients.web.chat_engine import ActiveAgentJob, AgentDispatcher, ChatMessage, ChatStore
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
+from secops_engine_sdk.agents.generated import create_agent_fleet
+from secops_engine_sdk.clients.web.chat_engine import ActiveAgentJob, AgentDispatcher, ChatMessage, ChatStore
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 
 try:
     from fastapi.testclient import TestClient
-    from clients.web.server import WEB_API_TOKEN, app, chat_store, proposal_manager, engine, fleet
+    from secops_engine_sdk.clients.web.server import WEB_API_TOKEN, app, chat_store, proposal_manager, engine, fleet
 except ModuleNotFoundError:
     TestClient = None  # type: ignore[assignment]
     WEB_API_TOKEN = app = chat_store = proposal_manager = engine = fleet = None  # type: ignore[assignment]
@@ -101,8 +101,8 @@ class _FakeGenAI:
                if k not in ("GCP_PROJECT_ID", "SECOPS_PROJECT_ID", "GOOGLE_CLOUD_PROJECT")}
         env["GOOGLE_API_KEY"] = "offline-test-key"
         stack = [
-            patch("agents.core.base_adk_agent.genai", self),
-            patch("agents.core.base_adk_agent.types", self.types),
+            patch("secops_engine_sdk.agents.core.base_adk_agent.genai", self),
+            patch("secops_engine_sdk.agents.core.base_adk_agent.types", self.types),
             patch.dict(os.environ, env, clear=True),
         ]
         return _PatchStack(stack)
@@ -828,7 +828,7 @@ class FastApiServerEndpointsTest(unittest.TestCase):
         self.assertTrue(any(bt["name"] == "get_task_status" for bt in decay_agent.get("builtin_tools", [])))
         # Cadence mirrors the live scheduler config (default or persisted override),
         # not a hard-coded interval.
-        from clients.web.server import _format_cadence, fleet_scheduler
+        from secops_engine_sdk.clients.web.server import _format_cadence, fleet_scheduler
         self.assertTrue(fleet_scheduler.has_schedule("@detection-decay-agent"))
         self.assertEqual(
             decay_agent.get("cadence"),

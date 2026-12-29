@@ -14,8 +14,8 @@ import os
 import unittest
 from datetime import datetime
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine.domain import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine.domain import (
     DataAccessLabelBatch,
     DataAccessLabelDetail,
     DataAccessLabelSummary,
@@ -27,7 +27,7 @@ from engine.domain import (
     PreviewFeatureBatch,
     PreviewFeatureSummary,
 )
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 
 @pytest.mark.live
@@ -161,8 +161,8 @@ class TestPreviewFeaturesAndDataRBACOffline(unittest.TestCase):
             "specs/data_rbac/data-access-label-search-001.yaml",
             "specs/data_rbac/data-access-label-get-001.yaml",
             "specs/data_rbac/environment-scope-search-001.yaml",
-            "engine/workflows/preview_feature.py",
-            "engine/workflows/data_rbac.py",
+            "secops_engine_sdk/engine/workflows/preview_feature.py",
+            "secops_engine_sdk/engine/workflows/data_rbac.py",
         ]
 
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

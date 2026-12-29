@@ -11,7 +11,7 @@ import re
 import unittest
 from datetime import datetime, timezone
 
-from engine import (
+from secops_engine_sdk.engine import (
     EntityType,
     FieldFilter,
     FilterOperator,

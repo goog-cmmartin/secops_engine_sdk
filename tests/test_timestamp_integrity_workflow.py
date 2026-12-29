@@ -8,17 +8,17 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     TimestampProgressionState,
     TimestampMetricRow,
     TimestampIntegrityReport,
 )
-from engine.workflows.timestamp_integrity import (
+from secops_engine_sdk.engine.workflows.timestamp_integrity import (
     TimestampIntegrityWorkflow,
     TIMESTAMP_INTEGRITY_QUERY,
 )
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.generated.timestamp_integrity import TimestampIntegrityAgent
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.generated.timestamp_integrity import TimestampIntegrityAgent
 
 
 class _StubDashboardResult:
@@ -277,8 +277,8 @@ class TestTimestampIntegrityAgent(unittest.IsolatedAsyncioTestCase):
                     "$cnt_gt_2_hours": 0,
                 }
             ]
-            from engine.facade import SecOpsEngine
-            from agents.core.base_adk_agent import AgentMessage
+            from secops_engine_sdk.engine.facade import SecOpsEngine
+            from secops_engine_sdk.agents.core.base_adk_agent import AgentMessage
 
             adapter = _StubDashboardAdapter(rows=rows)
             engine = SecOpsEngine(adapter=adapter, evidence_store=store)

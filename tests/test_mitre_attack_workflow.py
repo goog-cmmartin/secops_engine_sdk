@@ -7,10 +7,10 @@ import shutil
 import tempfile
 import unittest
 
-from engine.domain import MitreCoverageAssessment, Provenance
-from engine.mitre_catalog import MitreCatalog
-from agents.core.evidence_store import LocalFileEvidenceStore
-from engine.workflows.mitre_attack import (
+from secops_engine_sdk.engine.domain import MitreCoverageAssessment, Provenance
+from secops_engine_sdk.engine.mitre_catalog import MitreCatalog
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.engine.workflows.mitre_attack import (
     SyncMitreRulesWorkflow,
     AnalyzeMitreCoverageWorkflow,
     GenerateMitreReportWorkflow,

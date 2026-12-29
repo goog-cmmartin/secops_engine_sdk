@@ -8,8 +8,8 @@ import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
-from engine.facade import SecOpsEngine
-from engine.domain import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import (
     SoarNetworkSummary,
     SoarNetworkDetail,
     SoarNetworkBatch,

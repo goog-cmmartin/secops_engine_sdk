@@ -15,19 +15,19 @@ import unittest
 from typing import Any, Dict, List, Optional
 from unittest import SkipTest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     IntegrationInstanceWriteResult,
     MarketplaceIntegrationInstallResult,
     PlaybookAttachResult,
 )
-from engine.facade import SecOpsEngine
-from engine.taxonomy import is_tenant_read_only_capability
-from engine.workflows.integration import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.taxonomy import is_tenant_read_only_capability
+from secops_engine_sdk.engine.workflows.integration import (
     CreateIntegrationInstanceWorkflow,
     UpdateIntegrationInstanceParametersWorkflow,
 )
-from engine.workflows.marketplace_integrations import InstallMarketplaceIntegrationWorkflow
-from engine.workflows.playbook import AttachPlaybookToAlertWorkflow
+from secops_engine_sdk.engine.workflows.marketplace_integrations import InstallMarketplaceIntegrationWorkflow
+from secops_engine_sdk.engine.workflows.playbook import AttachPlaybookToAlertWorkflow
 from tests.test_helpers import get_live_adapter
 
 SECRET = "s3cr3t-value-that-must-not-leak"

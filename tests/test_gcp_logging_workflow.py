@@ -3,12 +3,12 @@ import pytest
 
 import unittest
 
-from engine.domain import GcpLogEntry, GcpLogQueryResult
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.domain import GcpLogEntry, GcpLogQueryResult
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 from datetime import datetime, timezone
 
-from engine.workflows.gcp_logging_query import (
+from secops_engine_sdk.engine.workflows.gcp_logging_query import (
     GcpLoggingQueryWorkflow,
     _normalize_log_entry,
     _since_clause,

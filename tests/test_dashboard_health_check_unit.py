@@ -2,8 +2,8 @@
 
 import unittest
 from unittest.mock import Mock
-from engine.workflows.dashboards import run_dashboard_health_check
-from engine.domain import (
+from secops_engine_sdk.engine.workflows.dashboards import run_dashboard_health_check
+from secops_engine_sdk.engine.domain import (
     DashboardSummary,
     DashboardDetail,
     DashboardChart,

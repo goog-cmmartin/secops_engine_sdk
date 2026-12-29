@@ -25,5 +25,5 @@ outputs:
 
 steps:
   - id: "resolve_and_fetch"
-    action: "adapters.google_secops.get_marketplace_integration"
+    action: "secops_engine_sdk.adapters.google_secops.get_marketplace_integration"
     description: "Fetch integration by identifier from live Google SecOps marketplace endpoint."

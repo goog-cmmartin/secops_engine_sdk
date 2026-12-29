@@ -2,10 +2,10 @@
 import pytest
 
 import unittest
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry, WorkflowCapability
-from engine.domain import RawLogSearchResult, RawLogSnippet
-from agents.generated.raw_log_agent import RawLogAgentAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry, WorkflowCapability
+from secops_engine_sdk.engine.domain import RawLogSearchResult, RawLogSnippet
+from secops_engine_sdk.agents.generated.raw_log_agent import RawLogAgentAgent
 from tests.test_helpers import get_live_engine
 
 

@@ -3,8 +3,8 @@
 import json
 from unittest.mock import MagicMock
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 
 def _make_engine():

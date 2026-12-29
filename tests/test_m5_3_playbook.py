@@ -11,8 +11,8 @@ import os
 import unittest
 from typing import List
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import (
     PlaybookBatch,
     PlaybookCategory,
     PlaybookDetail,
@@ -138,7 +138,7 @@ class TestPlaybookLiveCapabilitiesOffline(unittest.TestCase):
         """Validates strict compliance with no-mock invariant across playbook implementation."""
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
         target_files = [
-            "engine/workflows/playbook.py",
+            "secops_engine_sdk/engine/workflows/playbook.py",
             "specs/playbook/playbook-search-001.yaml",
             "specs/playbook/playbook-get-001.yaml",
         ]

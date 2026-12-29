@@ -8,8 +8,8 @@ from datetime import datetime, timezone
 import unittest
 from unittest.mock import MagicMock
 
-from engine.domain import CaseListBatch, CaseListItem, CasePriority, CaseStatus
-from engine.workflows.case_list import (
+from secops_engine_sdk.engine.domain import CaseListBatch, CaseListItem, CasePriority, CaseStatus
+from secops_engine_sdk.engine.workflows.case_list import (
     MAX_PAGE_SIZE,
     ListCasesWorkflow,
     build_case_filter,
@@ -228,8 +228,8 @@ class TestCaseListAgentPolicy(unittest.TestCase):
     """case.list is an unbounded query: autonomous callers must supply a filter."""
 
     def test_registration_and_policy(self):
-        from engine.facade import SecOpsEngine
-        from engine.taxonomy import REQUIRE_FILTER_POLICY_KEY
+        from secops_engine_sdk.engine.facade import SecOpsEngine
+        from secops_engine_sdk.engine.taxonomy import REQUIRE_FILTER_POLICY_KEY
 
         engine = SecOpsEngine(adapter=MagicMock())
         cap = engine.registry.get("case.list")

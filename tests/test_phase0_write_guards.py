@@ -6,18 +6,18 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from agents.core.approval_policy import ApprovalPolicyError, check_approval, required_tier
-from agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
-from agents.generated import create_agent_fleet
-from agents.generated.identity_governor import IdentityGovernorAgent
-from agents.generated.logjammer_agent import LogjammerAgentAgent
-from agents.generated.yaral_optimizer import YaralOptimizerAgent
-from engine.config import SecOpsConfigurationError, resolve_inventory_base_url
-from engine.domain import AuthorityTier
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowCapability, WorkflowRegistry
-from engine.taxonomy import has_tenant_side_effects
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.agents.core.approval_policy import ApprovalPolicyError, check_approval, required_tier
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
+from secops_engine_sdk.agents.generated import create_agent_fleet
+from secops_engine_sdk.agents.generated.identity_governor import IdentityGovernorAgent
+from secops_engine_sdk.agents.generated.logjammer_agent import LogjammerAgentAgent
+from secops_engine_sdk.agents.generated.yaral_optimizer import YaralOptimizerAgent
+from secops_engine_sdk.engine.config import SecOpsConfigurationError, resolve_inventory_base_url
+from secops_engine_sdk.engine.domain import AuthorityTier
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowCapability, WorkflowRegistry
+from secops_engine_sdk.engine.taxonomy import has_tenant_side_effects
 
 
 class _InertAdapter:
@@ -49,8 +49,8 @@ class Phase0CapabilityAndAgentGuardsTest(unittest.TestCase):
         self.assertEqual(missing, [], f"Primitives missing side_effects: {missing}")
 
     def test_bind_capability_rejects_tenant_mutating_capabilities(self):
-        from engine.agent_tools import is_read_only_capability
-        from engine.taxonomy import is_tenant_read_only_capability
+        from secops_engine_sdk.engine.agent_tools import is_read_only_capability
+        from secops_engine_sdk.engine.taxonomy import is_tenant_read_only_capability
 
         agent = self.fleet["@raw-log-agent"]
         for cap_id in (
@@ -221,9 +221,9 @@ class Phase0ApprovalAndAdapterValidationTest(unittest.TestCase):
 class Phase0WebServerSecurityTest(unittest.TestCase):
     def test_web_server_source_guards_cors_auth_and_tuning_deploy(self):
         repo_root = Path(__file__).resolve().parent.parent
-        server_src = (repo_root / "clients" / "web" / "server.py").read_text(encoding="utf-8")
-        index_src = (repo_root / "clients" / "web" / "static" / "index.html").read_text(encoding="utf-8")
-        app_js = (repo_root / "clients" / "web" / "static" / "app.js").read_text(encoding="utf-8")
+        server_src = (repo_root / "secops_engine_sdk" / "clients" / "web" / "server.py").read_text(encoding="utf-8")
+        index_src = (repo_root / "secops_engine_sdk" / "clients" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+        app_js = (repo_root / "secops_engine_sdk" / "clients" / "web" / "static" / "app.js").read_text(encoding="utf-8")
 
         self.assertNotIn("CORSMiddleware", server_src)
         self.assertNotIn('allow_origins=["*"]', server_src)
@@ -239,7 +239,7 @@ class Phase0WebServerSecurityTest(unittest.TestCase):
             from fastapi.testclient import TestClient
         except ImportError:
             self.skipTest("fastapi not installed in active environment")
-        import clients.web.server as srv
+        import secops_engine_sdk.clients.web.server as srv
 
         with patch.dict(os.environ, {"SECOPS_WEB_API_TOKEN": "test-secret-token", "SECOPS_OPERATOR_ID": "operator@corp"}, clear=False):
             client = TestClient(srv.app)

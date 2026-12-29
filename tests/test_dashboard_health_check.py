@@ -5,7 +5,7 @@ import os
 import unittest
 
 from tests.test_helpers import get_live_engine
-from engine import SecOpsEngine
+from secops_engine_sdk.engine import SecOpsEngine
 
 
 @pytest.mark.live

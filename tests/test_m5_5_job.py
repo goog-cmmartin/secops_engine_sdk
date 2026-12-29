@@ -12,7 +12,7 @@ from tests.test_helpers import get_live_adapter, get_live_engine
 import os
 import unittest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     JobBatch,
     JobDetail,
     JobExecutionLog,
@@ -20,7 +20,7 @@ from engine.domain import (
     JobSearchQuery,
     JobSummary,
 )
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 
 @pytest.mark.live
@@ -139,7 +139,7 @@ class TestSOARJobsEngineOffline(unittest.TestCase):
         """Strict invariant check: Ensure zero banned mock terms in job code & specs."""
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "placeholder_data"]
         files_to_check = [
-            os.path.join(os.path.dirname(__file__), "..", "engine", "workflows", "job.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "job.py"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "job", "job-search-001.yaml"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "job", "job-get-001.yaml"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "job", "job-instance-logs-001.yaml"),

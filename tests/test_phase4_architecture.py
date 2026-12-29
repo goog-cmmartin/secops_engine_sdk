@@ -9,12 +9,12 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from engine.agent_tools import build_registry_toolset, is_read_only_capability
-from engine.domain import CasePriority, CaseStatus
-from engine.facade import SecOpsEngine
-from engine.workflows.playbook_decay import AuditPlaybookDecayWorkflow
-from engine.workflows.playbook_health import AuditPlaybookHealthWorkflow
-from engine.workflows.related_cases_by_entity import RelatedCasesByEntityWorkflow
+from secops_engine_sdk.engine.agent_tools import build_registry_toolset, is_read_only_capability
+from secops_engine_sdk.engine.domain import CasePriority, CaseStatus
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.playbook_decay import AuditPlaybookDecayWorkflow
+from secops_engine_sdk.engine.workflows.playbook_health import AuditPlaybookHealthWorkflow
+from secops_engine_sdk.engine.workflows.related_cases_by_entity import RelatedCasesByEntityWorkflow
 
 
 class Phase4ArchitectureTests(unittest.TestCase):
@@ -27,11 +27,11 @@ class Phase4ArchitectureTests(unittest.TestCase):
             sys.modules,
             {
                 "agents": None,
-                "agents.core": None,
-                "agents.core.evidence_store": None,
+                "secops_engine_sdk.agents.core": None,
+                "secops_engine_sdk.agents.core.evidence_store": None,
                 "runbooks": None,
-                "runbooks.operations": None,
-                "runbooks.operations.soar_playbook_health": None,
+                "secops_engine_sdk.runbooks.operations": None,
+                "secops_engine_sdk.runbooks.operations.soar_playbook_health": None,
             },
         ):
             eng = SecOpsEngine(adapter=adapter)

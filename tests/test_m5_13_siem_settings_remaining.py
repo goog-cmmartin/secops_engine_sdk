@@ -12,8 +12,8 @@ import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import (
     EnrichmentCombinationBatch,
     EnrichmentControlBatch,
     EnrichmentControlDetail,

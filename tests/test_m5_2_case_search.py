@@ -14,9 +14,9 @@ import pytest
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import CasePriority, CaseSearchQuery, SecOpsEngine
-from engine.domain import CaseSearchPrefix
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import CasePriority, CaseSearchQuery, SecOpsEngine
+from secops_engine_sdk.engine.domain import CaseSearchPrefix
 
 
 @pytest.mark.live

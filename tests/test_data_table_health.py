@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List
 from unittest.mock import MagicMock
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     DataTable,
     DataTableColumnInfo,
     DataTableHealthFinding,
@@ -15,8 +15,8 @@ from engine.domain import (
     RuleSummary,
     RuleListResult,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.data_table_health import AuditDataTableHealthWorkflow
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.data_table_health import AuditDataTableHealthWorkflow
 
 
 class TestDataTableHealthWorkflow(unittest.TestCase):

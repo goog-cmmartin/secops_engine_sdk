@@ -1,6 +1,6 @@
 import pytest
 import unittest
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 from tests.test_helpers import get_live_engine
 from tests.live_guard import require_live_writes
 

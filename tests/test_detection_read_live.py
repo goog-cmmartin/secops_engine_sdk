@@ -11,7 +11,7 @@ import pytest
 
 import unittest
 
-from engine.domain import RuleHealthStatus
+from secops_engine_sdk.engine.domain import RuleHealthStatus
 from tests.test_helpers import get_live_engine
 
 

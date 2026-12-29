@@ -209,7 +209,7 @@ When creating new examples, follow these patterns:
 ### 1. Standard Initialization
 
 ```python
-from engine import SecOpsEngine
+from secops_engine_sdk import SecOpsEngine
 
 engine = SecOpsEngine()  # Loads config from .env automatically
 ```

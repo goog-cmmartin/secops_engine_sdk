@@ -3,11 +3,11 @@ import pytest
 
 import os
 import unittest
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CaseAiInvestigationResult,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.case_ai_investigation import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.case_ai_investigation import (
     InvestigateCaseWithAIWorkflow,
     extract_indicators,
 )
@@ -102,7 +102,7 @@ class TestCaseAiInvestigationWorkflowOffline(unittest.TestCase):
         path = os.path.join(
             os.path.dirname(__file__),
             "..",
-            "engine",
+            "secops_engine_sdk", "engine",
             "workflows",
             "case_ai_investigation.py",
         )
@@ -125,14 +125,14 @@ class TestAutonomousTriageRunbookDefaults(unittest.TestCase):
     """Hermetic unit tests verifying safe defaults on autonomous_case_ai_triage (H6)."""
 
     def test_requires_non_empty_case_id(self):
-        from runbooks.incident_response.autonomous_case_ai_triage import run_autonomous_case_ai_triage
+        from secops_engine_sdk.runbooks.incident_response.autonomous_case_ai_triage import run_autonomous_case_ai_triage
 
         with self.assertRaises(ValueError):
             run_autonomous_case_ai_triage(case_id="")
 
     def test_defaults_to_dry_run_and_findings_gated_escalation(self):
         from unittest.mock import MagicMock
-        from runbooks.incident_response.autonomous_case_ai_triage import run_autonomous_case_ai_triage
+        from secops_engine_sdk.runbooks.incident_response.autonomous_case_ai_triage import run_autonomous_case_ai_triage
 
         engine = MagicMock()
         engine.ai_investigate_case.return_value = CaseAiInvestigationResult(

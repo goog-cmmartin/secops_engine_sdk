@@ -12,24 +12,24 @@ import unittest
 from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine.domain import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine.domain import (
     DashboardQueryResult,
     FeedHealthStatus,
     FeedSummary,
     LogSourceVolumeMetric,
     ParserHealthReport,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.feed_health import AuditFeedHealthWorkflow
-from engine.workflows.health_utils import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.feed_health import AuditFeedHealthWorkflow
+from secops_engine_sdk.engine.workflows.health_utils import (
     DATA_HEALTH_DEEP_DIVE_DASHBOARD_ID,
     HEALTH_HUB_DASHBOARD_ID,
     DeepDiveTelemetry,
     fetch_deep_dive_telemetry,
 )
-from engine.workflows.parser_health import AuditParserHealthWorkflow
-from engine.workflows.timestamp_integrity import TimestampIntegrityWorkflow
+from secops_engine_sdk.engine.workflows.parser_health import AuditParserHealthWorkflow
+from secops_engine_sdk.engine.workflows.timestamp_integrity import TimestampIntegrityWorkflow
 
 
 def _feed(fid: str, state: str, src: str = "API", lt: str = "CS_ALERTS", raw: Optional[Dict[str, Any]] = None) -> FeedSummary:

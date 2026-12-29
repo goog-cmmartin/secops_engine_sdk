@@ -6,7 +6,7 @@ This guide documents all **21 composed workflows** provided by the SecOps Workfl
 
 ## Architecture & Operational Invariants
 
-The SecOps Workflow Engine (`engine/facade.py`) provides high-level orchestrations over raw REST/SOAR APIs:
+The SecOps Workflow Engine (`secops_engine_sdk/engine/facade.py`) provides high-level orchestrations over raw REST/SOAR APIs:
 - **No Mock Guarantee:** Every finding, event, alert, and metric documented here originated from live Google SecOps APIs.
 - **Architectural Separation:** Frontends (CLI, Desktop UI, MCP Tools) consume workflows; they never execute ad-hoc chains of low-level API calls.
 - **Provenance:** Every workflow preserves end-to-end trace evidence: `Finding → Workflow Step → API Call / Response → Raw Event IDs / Query`.
@@ -61,7 +61,7 @@ Performs deep-dive investigation of a security case workspace, aggregating metad
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 case_inv = engine.investigate_case("104982")
@@ -74,7 +74,7 @@ print(f"Entities involved: {len(case_inv.entities)}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py case get --id 104982
+secops case get --id 104982
 ```
 
 #### Live Example Output (Case 104982)
@@ -120,7 +120,7 @@ Aggregates and sorts all case milestones, alerts, analyst notes, and playbook ex
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 events = engine.get_case_timeline("104982")
@@ -131,7 +131,7 @@ for ev in events[:5]:
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py case timeline --id 104982
+secops case timeline --id 104982
 ```
 
 #### Live Example Output (Case 104982)
@@ -165,7 +165,7 @@ Synthesizes the entire case workspace into an executive summary and recommended 
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 summary = engine.get_case_summary("104982")
@@ -178,7 +178,7 @@ print("Next Steps:", summary.next_steps)
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py case get-summary --id 104982
+secops case get-summary --id 104982
 ```
 
 #### Live Example Output (Case 104982)
@@ -207,7 +207,7 @@ Drills down into a specific alert within a case, pulling the raw alert telemetry
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 alert_inv = engine.investigate_alert("394030")
@@ -219,7 +219,7 @@ print(f"Associated Events: {len(alert_inv.associated_events)}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py alert --id 394030
+secops alert --id 394030
 ```
 
 #### Live Example Output (Case 104982 - Alert 394030)
@@ -243,7 +243,7 @@ Invokes the Google SecOps AI assistant to generate alert-specific remediation ad
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 rec = engine.get_alert_recommendation("394030")
@@ -254,7 +254,7 @@ print(f"Recommendation: {rec.recommendation}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py case alert-recommendation --alert-id 394030
+secops case alert-recommendation --alert-id 394030
 ```
 
 #### Live Example Output (Alert 394030)
@@ -273,7 +273,7 @@ Executes an automated triage assessment of an open case, scoring risk, classifyi
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 triage = engine.triage_case("104982", auto_escalate=False)
@@ -285,7 +285,7 @@ print(f"Precedents matched: {len(triage.precedents)}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py case triage --id 104982
+secops case triage --id 104982
 ```
 
 #### Live Example Output (Case 104982)
@@ -315,7 +315,7 @@ Processes queues of open cases in parallel, applying non-destructive triage asse
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 batch = engine.orchestrate_case_triage(
@@ -354,8 +354,8 @@ Pivots from an entity indicator (IP, domain, hash, user) and automatically gener
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
-from engine.domain import EntityType
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import EntityType
 
 engine = SecOpsEngine()
 session = engine.search_from_entity(
@@ -372,7 +372,7 @@ print(f"Received Events: {len(session.events)}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py entity-search --type SHA256 --value ee44c0692fd2ab2f01d17ca4b58ca6c7f79388cbc681f885bb17ec946514088c --limit 5
+secops entity-search --type SHA256 --value ee44c0692fd2ab2f01d17ca4b58ca6c7f79388cbc681f885bb17ec946514088c --limit 5
 ```
 
 #### Live Example Output
@@ -400,7 +400,7 @@ Executes raw UDM query expressions against the Chronicle SIEM search engine with
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 session = engine.search_udm(
@@ -415,7 +415,7 @@ print(f"Events streamed: {len(session.events)}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py search -q 'target.file.sha256 = "ee44c0692fd2ab2f01d17ca4b58ca6c7f79388cbc681f885bb17ec946514088c"' --limit 5
+secops search -q 'target.file.sha256 = "ee44c0692fd2ab2f01d17ca4b58ca6c7f79388cbc681f885bb17ec946514088c"' --limit 5
 ```
 
 #### Live Example Output
@@ -437,8 +437,8 @@ Applies progressive field filters (`FieldFilter`) to an active search session, r
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
-from engine.domain import FieldFilter, FilterOperator
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import FieldFilter, FilterOperator
 
 engine = SecOpsEngine()
 refined_session = engine.refine_search(
@@ -454,7 +454,7 @@ refined_session = engine.refine_search(
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py refine -q 'target.file.sha256 = "ee44c0..."' -e "metadata.event_type=UNKNOWN" --limit 5
+secops refine -q 'target.file.sha256 = "ee44c0..."' -e "metadata.event_type=UNKNOWN" --limit 5
 ```
 
 ---
@@ -464,8 +464,8 @@ Inspects a specific UDM event using its Base64 event ID, retrieving parsed UDM s
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
-from engine.domain import EventReference
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import EventReference
 
 engine = SecOpsEngine()
 ref = EventReference(event_id="AAAAANswjUgh+IJh+9g1YjJlg/EAAAAABgAAAAkAAAA=")
@@ -478,7 +478,7 @@ print(f"Raw Log Text:\n{inv.raw_log.raw_text}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py investigate -id "AAAAANswjUgh+IJh+9g1YjJlg/EAAAAABgAAAAkAAAA=" --raw-log
+secops investigate -id "AAAAANswjUgh+IJh+9g1YjJlg/EAAAAABgAAAAkAAAA=" --raw-log
 ```
 
 #### Live Example Output
@@ -498,7 +498,7 @@ Queries the Chronicle UDM Entity Graph for contextual indicator information, rel
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 graph_session = engine.search_entity_graph(
@@ -527,7 +527,7 @@ Multi-engine entity investigation correlating UDM Entity Graph, UDM event teleme
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 report = engine.investigate_entity(
@@ -570,7 +570,7 @@ Audits all YARA-L rules and curated rulesets in the tenant, identifying compilat
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 report = engine.audit_rule_health(include_curated=True, page_size=25)
@@ -597,7 +597,7 @@ Evaluates Google Threat Intelligence curated ruleset deployments, comparing broa
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 report = engine.audit_curated_detections_health(days=1, scan_deployments=False)
@@ -608,7 +608,7 @@ print(f"Summary: {report['summary']}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py curated audit --days 1
+secops curated audit --days 1
 ```
 
 #### Live Example Output
@@ -638,7 +638,7 @@ Inspects all live log ingestion feeds, verifying operational statuses, ingestion
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 report = engine.audit_feed_health(lookback_days=7)
@@ -649,7 +649,7 @@ print(f"Healthy: {report.healthy_count} | Failed: {report.failed_count}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py feed audit --days 7
+secops feed audit --days 7
 ```
 
 #### Live Example Output
@@ -669,7 +669,7 @@ Audits SIEM normalizers, CBN parser extensions, error rates, and schema drift ac
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 report = engine.audit_parser_health(lookback_days=7)
@@ -680,7 +680,7 @@ print(f"Healthy: {report.healthy_count} | Failed: {report.failed_count}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py parser audit --days 7
+secops parser audit --days 7
 ```
 
 #### Live Example Output
@@ -700,7 +700,7 @@ Evaluates reference data tables for empty states, orphan references in detection
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 report = engine.audit_data_table_health()
@@ -726,7 +726,7 @@ Audits native dashboards for broken widgets, query compilation diagnostics, and 
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 report = engine.audit_dashboard_health(lookback_days=30, validate_queries=False)
@@ -737,7 +737,7 @@ print(f"Healthy: {report.healthy_count}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py dashboard audit --days 30
+secops dashboard audit --days 30
 ```
 
 #### Live Example Output
@@ -757,7 +757,7 @@ Retrieves the complete composite configuration graph for a native dashboard, inc
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 dash = engine.get_dashboard("056218ab-992c-4864-b8b7-81ade36f25df", include_queries=True)
@@ -768,7 +768,7 @@ print(f"Charts count: {len(dash.charts)}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py dashboard get --id 056218ab-992c-4864-b8b7-81ade36f25df
+secops dashboard get --id 056218ab-992c-4864-b8b7-81ade36f25df
 ```
 
 #### Live Example Output
@@ -792,7 +792,7 @@ Executes an operational health check on a named dashboard by dynamically running
 
 #### Python SDK
 ```python
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 engine = SecOpsEngine()
 check = engine.run_dashboard_health_check("[SDL] User and Application Activity")
@@ -804,7 +804,7 @@ print(f"Errors encountered: {len(check['errors'])}")
 
 #### CLI Equivalent
 ```bash
-python3 clients/cli/secops.py dashboard check --name "[SDL] User and Application Activity"
+secops dashboard check --name "[SDL] User and Application Activity"
 ```
 
 #### Live Example Output

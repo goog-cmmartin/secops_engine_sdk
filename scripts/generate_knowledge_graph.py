@@ -20,13 +20,13 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from engine.knowledge_graph import build_graph_data, load_knowledge_nodes, render_html
+from secops_engine_sdk.engine.knowledge_graph import build_graph_data, load_knowledge_nodes, render_html
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate interactive OKF knowledge graph")
-    parser.add_argument("--knowledge-dir", default=str(REPO_ROOT / "knowledge"), help="Path to knowledge directory")
-    parser.add_argument("--out", default=str(REPO_ROOT / "knowledge" / "viz.html"), help="Output HTML file path")
+    parser.add_argument("--knowledge-dir", default=str(REPO_ROOT / "secops_engine_sdk" / "knowledge"), help="Path to knowledge directory")
+    parser.add_argument("--out", default=str(REPO_ROOT / "secops_engine_sdk" / "knowledge" / "viz.html"), help="Output HTML file path")
     args = parser.parse_args()
 
     nodes, _ = load_knowledge_nodes(Path(args.knowledge_dir))

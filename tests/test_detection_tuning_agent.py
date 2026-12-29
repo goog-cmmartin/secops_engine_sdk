@@ -6,11 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.core.proposal_manager import ProposalManager
-from agents.generated.detection_tuning_agent import DetectionTuningAgentAgent
-from engine.domain import DetectionTuningProposal, MultiFactorExclusion
-from engine.workflows.detection_tuning import (
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.generated.detection_tuning_agent import DetectionTuningAgentAgent
+from secops_engine_sdk.engine.domain import DetectionTuningProposal, MultiFactorExclusion
+from secops_engine_sdk.engine.workflows.detection_tuning import (
     BANNED_GLOBAL_BINARIES,
     SynthesizeMultiFactorExclusionWorkflow,
 )
@@ -55,7 +55,7 @@ class TestDetectionTuningAgent(unittest.TestCase):
 
     def test_multi_factor_guardrails_unit(self):
         """Verifies multi-factor safety guardrails: single-factor cuts, banned binaries, and diversity checks."""
-        from engine.domain import CorrelatedDetectionSample
+        from secops_engine_sdk.engine.domain import CorrelatedDetectionSample
 
         wf = SynthesizeMultiFactorExclusionWorkflow()
 
@@ -196,9 +196,9 @@ class TestDetectionTuningAgent(unittest.TestCase):
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
 
         prod_files = [
-            os.path.join(repo_root, "agents", "generated", "detection_tuning_agent.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "agents", "generated", "detection_tuning_agent.py"),
             os.path.join(repo_root, "scripts", "generate_adk_agents.py"),
-            os.path.join(repo_root, "engine", "workflows", "detection_tuning.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "detection_tuning.py"),
         ]
 
         for path in prod_files:

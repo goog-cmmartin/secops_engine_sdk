@@ -21,10 +21,10 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from agents.core.proposal_manager import ProposalManager
-from agents.generated import create_agent_fleet
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.generated import create_agent_fleet
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 from tests.test_helpers import get_live_engine
 
 console = Console()

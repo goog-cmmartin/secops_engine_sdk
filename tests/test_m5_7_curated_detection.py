@@ -19,8 +19,8 @@ from datetime import datetime, timedelta, timezone
 import os
 import unittest
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine.domain import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine.domain import (
     CuratedDetectionMetrics,
     CuratedPrecision,
     CuratedRuleDetail,
@@ -31,8 +31,8 @@ from engine.domain import (
     CuratedRuleSummary,
     TenantRuleMetrics,
 )
-from engine.facade import SecOpsEngine
-from engine.registry import registry
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import registry
 
 
 @pytest.mark.live
@@ -195,9 +195,9 @@ class TestCuratedDetectionsLiveOffline(unittest.TestCase):
         ]
 
         target_files = [
-            os.path.join(os.path.dirname(__file__), "..", "engine", "workflows", "curated_detections.py"),
-            os.path.join(os.path.dirname(__file__), "..", "engine", "domain.py"),
-            os.path.join(os.path.dirname(__file__), "..", "engine", "facade.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "curated_detections.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "domain.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "facade.py"),
         ]
 
         for filepath in target_files:

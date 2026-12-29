@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List
 from unittest.mock import MagicMock
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     DashboardHealthFinding,
     DashboardHealthReport,
     DashboardHealthStatus,
@@ -15,8 +15,8 @@ from engine.domain import (
     DashboardQuery,
     ValidationResult,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.dashboard_health import AuditDashboardHealthWorkflow
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.dashboard_health import AuditDashboardHealthWorkflow
 
 
 class TestDashboardHealthWorkflow(unittest.TestCase):

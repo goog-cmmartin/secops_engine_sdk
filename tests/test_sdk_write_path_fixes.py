@@ -10,12 +10,12 @@ import urllib.error
 from types import SimpleNamespace
 from unittest import mock
 
-from adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError, _extract_error_message
-from agents.core.approval_policy import ApprovalPolicyError, check_approval
-from engine.parsing import parse_id_list, parse_strict_bool
-from engine.workflows.detection_rules import _map_rule_deployment
-from engine.workflows.detection_tuning import TestFindingsRefinementWorkflow
-from engine.workflows.rule_health import AuditRuleHealthWorkflow
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError, _extract_error_message
+from secops_engine_sdk.agents.core.approval_policy import ApprovalPolicyError, check_approval
+from secops_engine_sdk.engine.parsing import parse_id_list, parse_strict_bool
+from secops_engine_sdk.engine.workflows.detection_rules import _map_rule_deployment
+from secops_engine_sdk.engine.workflows.detection_tuning import TestFindingsRefinementWorkflow
+from secops_engine_sdk.engine.workflows.rule_health import AuditRuleHealthWorkflow
 
 DEP = "projects/p/locations/us/instances/i/rules/ru_1/deployment"
 
@@ -150,7 +150,7 @@ class FacadeCoercionTests(unittest.TestCase):
     """G1/G2 at the facade: LLM tool calls and GENERIC_CAPABILITY enter here."""
 
     def setUp(self):
-        from engine.facade import SecOpsEngine
+        from secops_engine_sdk.engine.facade import SecOpsEngine
         self.engine = SecOpsEngine.__new__(SecOpsEngine)
         self.update_wf = mock.Mock()
         self.create_wf = mock.Mock()
@@ -247,7 +247,7 @@ class TuningPreflightTests(unittest.TestCase):
     """G3: refinement proposals are preflighted with testFindingsRefinement, not verify_rule."""
 
     def _agent(self, engine):
-        from agents.generated.detection_tuning_agent import DetectionTuningAgentAgent
+        from secops_engine_sdk.agents.generated.detection_tuning_agent import DetectionTuningAgentAgent
         agent = DetectionTuningAgentAgent.__new__(DetectionTuningAgentAgent)
         agent.engine = engine
         agent.evidence_store = None

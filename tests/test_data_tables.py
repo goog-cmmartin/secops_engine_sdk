@@ -2,8 +2,8 @@
 import pytest
 
 import unittest
-from engine.facade import SecOpsEngine
-from engine.domain import DataTable, DataTableListResult, DataTableRowListResult
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import DataTable, DataTableListResult, DataTableRowListResult
 from tests.test_helpers import get_live_engine
 
 

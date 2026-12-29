@@ -18,12 +18,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from agents.generated.identity_governor import IdentityGovernorAgent
-from agents.core.evidence_store import LocalFileEvidenceStore, diff_iam_audits
-from agents.core.proposal_manager import ProposalManager
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.workflows.identity_governance import PREDEFINED_CHRONICLE_ROLES, classify_member
+from secops_engine_sdk.agents.generated.identity_governor import IdentityGovernorAgent
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore, diff_iam_audits
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.workflows.identity_governance import PREDEFINED_CHRONICLE_ROLES, classify_member
 from tests.test_helpers import get_live_engine
 from tests.live_guard import require_gemini, require_live
 

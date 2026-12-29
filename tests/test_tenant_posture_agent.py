@@ -7,11 +7,11 @@ import tempfile
 import unittest
 from typing import Any, Dict, List, Optional
 
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.core.proposal_manager import ProposalManager
-from agents.generated.tenant_posture import TenantPostureAgent
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.generated.tenant_posture import TenantPostureAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 
 
 class _RecordingTenantSettingsAdapter:
@@ -314,7 +314,7 @@ class TenantPostureAgentTest(unittest.TestCase):
 
     def test_anti_mock_invariants_in_generated_files(self):
         banned_terms = ["mock", "dummy", "fake", "sample_data", "sampleData", "test_data"]
-        gen_path = Path("agents/generated/tenant_posture.py")
+        gen_path = Path("secops_engine_sdk/agents/generated/tenant_posture.py")
         content = gen_path.read_text()
         for term in banned_terms:
             self.assertNotIn(term, content.lower(), f"Banned term '{term}' found in production {gen_path}")

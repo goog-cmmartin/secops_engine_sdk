@@ -15,7 +15,7 @@ workspace_root = os.path.abspath(os.path.join(current_dir, "../../../.."))
 if workspace_root not in sys.path:
     sys.path.insert(0, workspace_root)
 
-from adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
 
 
 def main():

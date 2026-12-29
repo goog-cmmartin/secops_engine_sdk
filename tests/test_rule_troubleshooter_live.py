@@ -13,11 +13,11 @@ import os
 import unittest
 from unittest.mock import patch
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from agents.core.base_adk_agent import _serialize_for_llm
-from agents.core.evidence_store import get_evidence_store
-from agents.generated.rule_troubleshooter import RuleTroubleshooterAgent
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.agents.core.base_adk_agent import _serialize_for_llm
+from secops_engine_sdk.agents.core.evidence_store import get_evidence_store
+from secops_engine_sdk.agents.generated.rule_troubleshooter import RuleTroubleshooterAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
 from tests.live_guard import require_gemini
 from tests.test_helpers import get_live_adapter, get_live_engine
 

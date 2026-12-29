@@ -15,7 +15,7 @@ import os
 import unittest
 from datetime import datetime
 
-from engine import (
+from secops_engine_sdk.engine import (
     DetectionTuningReport,
     DimensionCardinality,
     EntityCardinalityRecord,
@@ -107,7 +107,7 @@ class TestDetectionTuningLive(unittest.TestCase):
 
     def test_04_test_findings_refinement(self):
         """Verifies live dry-run simulation of UDM findings refinement exclusion."""
-        from engine.workflows.detection_tuning import translate_to_udm_refinement
+        from secops_engine_sdk.engine.workflows.detection_tuning import translate_to_udm_refinement
 
         curated_rule = next((r for r in self.noisy_rules if r.is_curated), None)
         if not curated_rule:
@@ -179,10 +179,10 @@ class TestDetectionTuningLiveOffline(unittest.TestCase):
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
 
         prod_files = [
-            os.path.join(repo_root, "engine", "workflows", "detection_tuning.py"),
-            os.path.join(repo_root, "engine", "domain.py"),
-            os.path.join(repo_root, "adapters", "google_secops.py"),
-            os.path.join(repo_root, "engine", "facade.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "detection_tuning.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "domain.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "adapters", "google_secops.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "facade.py"),
         ]
 
         for path in prod_files:

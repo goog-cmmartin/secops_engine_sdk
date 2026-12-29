@@ -28,9 +28,9 @@ from unittest.mock import MagicMock, patch
 
 import requests
 
-from adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError
-from agents.core.issue_worker import bound_issue
-from agents.core.proposal_manager import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError
+from secops_engine_sdk.agents.core.issue_worker import bound_issue
+from secops_engine_sdk.agents.core.proposal_manager import (
     APPLIED_NOT_RECORDED,
     APPLY_STATUS_APPLYING,
     APPLY_STATUS_MANUAL_REQUIRED,
@@ -38,8 +38,8 @@ from agents.core.proposal_manager import (
     PreflightProof,
     ProposalManager,
 )
-from agents.core.work_queue import LocalWorkQueue
-from engine.domain import SOCIssue
+from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
+from secops_engine_sdk.engine.domain import SOCIssue
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -71,7 +71,7 @@ def _bare_adapter() -> GoogleSecOpsAdapter:
 
 class ReviewFollowUpsTest(unittest.TestCase):
     def test_iap_unknown_kid_refresh_is_rate_limited(self):
-        import clients.web.server as srv
+        import secops_engine_sdk.clients.web.server as srv
 
         fetches = []
 
@@ -94,13 +94,13 @@ class ReviewFollowUpsTest(unittest.TestCase):
 
     def test_dotenv_cannot_set_web_auth_or_ledger_settings(self):
         keys = ["SECOPS_WEB_API_TOKEN", "SECOPS_OPERATOR_ID", "SECOPS_TRUST_IAP_HEADERS", "SECOPS_LEDGER_ROOT",
-                "SECOPS_TRUST_LOOPBACK", "SECOPS_IAP_AUDIENCE", "SECOPS_WEB_STATE_ROOT"]
+                "SECOPS_TRUST_LOOPBACK", "SECOPS_IAP_AUDIENCE", "SECOPS_STATE_ROOT"]
         with tempfile.TemporaryDirectory() as td:
             Path(td, ".env").write_text("".join(f"{k}=planted\n" for k in keys) + "SECOPS_REGION=eu\n")
             env = {k: v for k, v in os.environ.items() if k not in keys + ["SECOPS_IGNORE_DOTENV", "SECOPS_REGION"]}
             env["PYTHONPATH"] = str(REPO_ROOT)
             code = (
-                "import os\nfrom engine.config import _load_env_file\n_load_env_file()\n"
+                "import os\nfrom secops_engine_sdk.engine.config import _load_env_file\n_load_env_file()\n"
                 f"print([k for k in {keys!r} if os.environ.get(k)])\n"
                 "print(os.environ.get('SECOPS_REGION'))\n"
             )
@@ -112,7 +112,7 @@ class ReviewFollowUpsTest(unittest.TestCase):
 
     def test_standalone_adk_agents_use_instruction_keyword(self):
         offenders = []
-        for py in sorted((REPO_ROOT / "agents").glob("*.py")):
+        for py in sorted((REPO_ROOT / "secops_engine_sdk" / "agents").glob("*.py")):
             for node in ast.walk(ast.parse(py.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "Agent":
                     if any(kw.arg == "instructions" for kw in node.keywords):
@@ -194,7 +194,7 @@ class QueueAndWorkerTest(unittest.TestCase):
         self.assertEqual(self.queue.get_issue("SOC-R1").status, "VALIDATING")
 
     def test_bound_worker_without_lease_cannot_submit_proposal(self):
-        from agents.generated.parser_health_agent import ParserHealthAgentAgent
+        from secops_engine_sdk.agents.generated.parser_health_agent import ParserHealthAgentAgent
 
         pm = ProposalManager(root_dir=Path(self._tmp.name) / "ledger")
         agent = ParserHealthAgentAgent(engine=None, proposal_manager=pm)
@@ -207,7 +207,7 @@ class QueueAndWorkerTest(unittest.TestCase):
         self.assertEqual(pm.list_proposals(), [])
 
     def test_dispatcher_reports_unsaved_task_as_error(self):
-        from agents.generated.secops_dispatcher import SecopsDispatcherAgent
+        from secops_engine_sdk.agents.generated.secops_dispatcher import SecopsDispatcherAgent
 
         agent = SecopsDispatcherAgent(engine=None, evidence_store=None)
         self.assertEqual(agent.delegate_task("@parser-doctor", "t", "d")["status"], "ERROR")
@@ -219,7 +219,7 @@ class QueueAndWorkerTest(unittest.TestCase):
 
 class TransportAndRetryTest(unittest.TestCase):
     def test_tina_does_not_stack_retries(self):
-        from engine.workflows.tina_closure_audit import SyncTinaClosureDashboardWorkflow
+        from secops_engine_sdk.engine.workflows.tina_closure_audit import SyncTinaClosureDashboardWorkflow
 
         fn = MagicMock(side_effect=SecOpsApiError(503, "unavailable"))
         wf = SyncTinaClosureDashboardWorkflow(adapter=MagicMock())
@@ -235,7 +235,7 @@ class TransportAndRetryTest(unittest.TestCase):
         ad._request.assert_called_once()
 
     def test_transient_error_detection_uses_status_and_type(self):
-        from engine.workflows.context_agent_readiness import _is_transient_error
+        from secops_engine_sdk.engine.workflows.context_agent_readiness import _is_transient_error
 
         self.assertTrue(_is_transient_error(SecOpsApiError(503, "x")))
         self.assertFalse(_is_transient_error(SecOpsApiError(400, "case 2500 not found")))

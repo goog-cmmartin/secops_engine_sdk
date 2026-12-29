@@ -9,8 +9,8 @@ model stays coherent as capabilities are added or hand-tuned.
 import unittest
 from collections import Counter
 
-from engine.registry import WorkflowCapability, WorkflowRegistry
-from engine.taxonomy import (
+from secops_engine_sdk.engine.registry import WorkflowCapability, WorkflowRegistry
+from secops_engine_sdk.engine.taxonomy import (
     REQUIRE_FILTER_POLICY_KEY,
     VALID_CARDINALITIES,
     VALID_KINDS,
@@ -22,7 +22,7 @@ from engine.taxonomy import (
 
 def _build_registry():
     """Construct the full engine registry against an inert adapter (offline)."""
-    from engine.facade import SecOpsEngine
+    from secops_engine_sdk.engine.facade import SecOpsEngine
 
     class _InertAdapter:
         def __getattr__(self, name):

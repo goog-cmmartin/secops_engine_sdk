@@ -7,12 +7,12 @@ import tempfile
 import unittest
 from typing import Any, Dict, List, Optional
 
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.core.proposal_manager import ProposalManager
-from agents.generated.gcp_telemetry import GcpTelemetryAgent
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.domain import (
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.generated.gcp_telemetry import GcpTelemetryAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.domain import (
     GcpLogEntry,
     GcpLogQueryResult,
     GcpMonitoringQueryResult,
@@ -199,8 +199,8 @@ class TestGcpTelemetryAgent(unittest.TestCase):
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
 
         prod_files = [
-            os.path.join(repo_root, "agents", "generated", "gcp_telemetry.py"),
-            os.path.join(repo_root, "agents", "manifests", "gcp_telemetry.yaml"),
+            os.path.join(repo_root, "secops_engine_sdk", "agents", "generated", "gcp_telemetry.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "agents", "manifests", "gcp_telemetry.yaml"),
         ]
 
         for path in prod_files:

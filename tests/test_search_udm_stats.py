@@ -15,7 +15,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from engine import (
+from secops_engine_sdk.engine import (
     CompletenessState,
     LifecycleState,
     SecOpsEngine,
@@ -28,7 +28,7 @@ from engine import (
     ValidationResult,
     WorkflowCapability,
 )
-from engine.workflows.search_udm_stats import SearchUDMStatsWorkflow
+from secops_engine_sdk.engine.workflows.search_udm_stats import SearchUDMStatsWorkflow
 from tests.test_helpers import get_live_engine
 
 

@@ -46,7 +46,7 @@ outputs:
 
 steps:
   - id: "fetch_marketplace_integrations"
-    action: "adapters.google_secops.list_marketplace_integrations"
+    action: "secops_engine_sdk.adapters.google_secops.list_marketplace_integrations"
     description: "Query Google SecOps Marketplace Integrations endpoint with powerUp filter."
     params:
       query_filter: "powerUp = false"
@@ -54,5 +54,5 @@ steps:
       page_size: 1000
 
   - id: "filter_and_rank"
-    action: "engine.workflows.marketplace_integrations._filter_integrations"
+    action: "secops_engine_sdk.engine.workflows.marketplace_integrations._filter_integrations"
     description: "Apply client-side filtering for keywords, categories, installed status, and updates."

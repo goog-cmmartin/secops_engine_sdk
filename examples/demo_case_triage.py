@@ -10,7 +10,7 @@ Usage:
     python examples/demo_case_triage.py
 """
 
-from engine import SecOpsEngine
+from secops_engine_sdk.engine import SecOpsEngine
 from datetime import datetime
 
 def main():

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import unittest
 from unittest.mock import MagicMock
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CaseAlertSummary,
     CaseCommentRecord,
     CaseInvestigation,
@@ -17,23 +17,23 @@ from engine.domain import (
     PlaybookType,
     SearchSession,
 )
-from engine.workflows.case_ai_investigation import InvestigateCaseWithAIWorkflow
-from engine.workflows.case_triage import CaseTriageWorkflow, OrchestrateCaseTriageWorkflow
-from engine.workflows.case_wall import ListCaseCommentsWorkflow
-from engine.workflows.content_pack import GetContentPackDetailWorkflow
-from engine.workflows.integration import (
+from secops_engine_sdk.engine.workflows.case_ai_investigation import InvestigateCaseWithAIWorkflow
+from secops_engine_sdk.engine.workflows.case_triage import CaseTriageWorkflow, OrchestrateCaseTriageWorkflow
+from secops_engine_sdk.engine.workflows.case_wall import ListCaseCommentsWorkflow
+from secops_engine_sdk.engine.workflows.content_pack import GetContentPackDetailWorkflow
+from secops_engine_sdk.engine.workflows.integration import (
     GetIntegrationDetailWorkflow,
     ListIntegrationInstancesWorkflow,
     SearchIntegrationsWorkflow,
     _extract_integration_id_from_instance,
 )
-from engine.workflows.playbook import (
+from secops_engine_sdk.engine.workflows.playbook import (
     GetPlaybookWorkflow,
     SearchPlaybooksWorkflow,
     _parse_playbook_timestamp,
 )
-from engine.workflows.soar_settings import SearchEnvironmentsWorkflow
-from runbooks.operations.soar_playbook_health import generate_soar_playbook_health_report
+from secops_engine_sdk.engine.workflows.soar_settings import SearchEnvironmentsWorkflow
+from secops_engine_sdk.runbooks.operations.soar_playbook_health import generate_soar_playbook_health_report
 
 
 class TestSoarWorkflowsUnit(unittest.TestCase):

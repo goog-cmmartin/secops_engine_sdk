@@ -12,7 +12,7 @@ from unittest import mock
 
 import yaml
 
-from engine.config import SecOpsConfigurationError, load_config
+from secops_engine_sdk.engine.config import SecOpsConfigurationError, load_config
 from tests import live_guard
 from tests.live_guard import LiveCallBlocked
 
@@ -30,10 +30,10 @@ class Phase3PackagingAndGuardsTests(unittest.TestCase):
         self.assertIn("dependencies", project)
         self.assertIn("dev", project["optional-dependencies"])
         self.assertIn("pytest>=8.0.0", project["optional-dependencies"]["dev"])
-        self.assertEqual(project["scripts"]["secops"], "clients.cli.secops:main")
+        self.assertEqual(project["scripts"]["secops"], "secops_engine_sdk.clients.cli.secops:main")
         # The TUI was retired; only the CLI and web console ship entry points.
         self.assertNotIn("secops-tui", project["scripts"])
-        self.assertEqual(project["scripts"]["secops-web"], "clients.web.cli:main")
+        self.assertEqual(project["scripts"]["secops-web"], "secops_engine_sdk.clients.web.cli:main")
 
     def test_github_actions_ci_workflow_runs_gates_and_pytest(self) -> None:
         ci_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"

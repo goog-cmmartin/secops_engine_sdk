@@ -23,13 +23,13 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock
 
-from engine.domain import ParserDetail
+from secops_engine_sdk.engine.domain import ParserDetail
 
-from agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
-from agents.generated.detection_decay_agent import DetectionDecayAgentAgent
-from agents.generated.detection_tuning_agent import DetectionTuningAgentAgent
-from agents.generated.feed_health_agent import FeedHealthAgentAgent
-from agents.generated.parser_health_agent import ParserHealthAgentAgent
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
+from secops_engine_sdk.agents.generated.detection_decay_agent import DetectionDecayAgentAgent
+from secops_engine_sdk.agents.generated.detection_tuning_agent import DetectionTuningAgentAgent
+from secops_engine_sdk.agents.generated.feed_health_agent import FeedHealthAgentAgent
+from secops_engine_sdk.agents.generated.parser_health_agent import ParserHealthAgentAgent
 
 
 class Phase3AgentPreflightProvenanceTest(unittest.TestCase):
@@ -342,7 +342,7 @@ class Phase3DiffBindingAndProposalIntegrityTest(unittest.TestCase):
 
     def test_response_advisor_draft_playbook_steps_disable_debug_simulation(self):
         repo_root = Path(__file__).resolve().parent.parent
-        src = (repo_root / "engine" / "workflows" / "response_advisor.py").read_text(encoding="utf-8")
+        src = (repo_root / "secops_engine_sdk" / "engine" / "workflows" / "response_advisor.py").read_text(encoding="utf-8")
         self.assertNotIn('"isDebugMockData": True', src)
 
 

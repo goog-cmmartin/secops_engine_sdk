@@ -3,9 +3,9 @@
 from typing import Any, Dict, List, Optional, Tuple
 import unittest
 
-from agents.core.fleet_scheduler import LEGACY_CLOUD_STATUS_ISSUE_ID, FleetScheduler
-from agents.core.issue_worker import OUTCOME_ESCALATED
-from engine.domain import (
+from secops_engine_sdk.agents.core.fleet_scheduler import LEGACY_CLOUD_STATUS_ISSUE_ID, FleetScheduler
+from secops_engine_sdk.agents.core.issue_worker import OUTCOME_ESCALATED
+from secops_engine_sdk.engine.domain import (
     IssueLifecycleStatus,
     IssueProblem,
     IssueRouting,

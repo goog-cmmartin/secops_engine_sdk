@@ -4,7 +4,7 @@ import pytest
 import ast
 import os
 import unittest
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CasePrecedentSummary,
     CasePriority,
     CaseStatus,
@@ -13,9 +13,9 @@ from engine.domain import (
     EntityPrecedentItem,
     TriageVerdict,
 )
-from engine.facade import SecOpsEngine
-from engine.taxonomy import derive_kind, derive_domain, derive_cardinality
-from engine.workflows.case_triage import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.taxonomy import derive_kind, derive_domain, derive_cardinality
+from secops_engine_sdk.engine.workflows.case_triage import (
     OrchestrateCaseTriageWorkflow,
     _derive_verdict_and_recommendations,
     _eval_highest_alert_priority,
@@ -105,7 +105,7 @@ class TestCaseTriageWorkflow(unittest.TestCase):
 
         target_case_id = search_res.results[0].case_id
         timeline = self.engine.get_case_timeline(case_id=target_case_id)
-        from engine.domain import CaseTimeline
+        from secops_engine_sdk.engine.domain import CaseTimeline
         self.assertIsInstance(timeline, CaseTimeline)
         self.assertEqual(timeline.case_id, target_case_id)
         self.assertGreaterEqual(timeline.event_count, 1)
@@ -258,6 +258,7 @@ class TestCaseTriageWorkflowOffline(unittest.TestCase):
         """Audits case_triage.py to guarantee strict zero-mock compliance."""
         module_path = os.path.join(
             os.path.dirname(os.path.dirname(__file__)),
+            "secops_engine_sdk",
             "engine",
             "workflows",
             "case_triage.py",
@@ -278,7 +279,7 @@ class TestCaseTriageWorkflowOffline(unittest.TestCase):
 
     def test_case_triage_007_playbook_recommendation_heuristics(self):
         """Validates playbook status surfacing in analyst recommendations."""
-        from engine.domain import AlertPlaybookStatus
+        from secops_engine_sdk.engine.domain import AlertPlaybookStatus
 
         pb_failed = [
             AlertPlaybookStatus(

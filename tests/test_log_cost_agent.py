@@ -6,16 +6,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.generated.log_cost_agent import LogCostAgentAgent
-from engine.facade import SecOpsEngine
-from engine.domain import (
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.generated.log_cost_agent import LogCostAgentAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import (
     FinOpsRecommendation,
     LogCostAnalysisReport,
     LogPricingTier,
     LogTypeCostMetric,
 )
-from engine.workflows.log_cost import (
+from secops_engine_sdk.engine.workflows.log_cost import (
     AnalyzeLogCostWorkflow,
     GetLatestLogCostWorkflow,
     DEFAULT_BLOAT_THRESHOLD_BYTES,
@@ -208,8 +208,8 @@ class TestLogCostAgent(unittest.TestCase):
     def test_anti_mock_compliance(self):
         """CI invariant audit: ensures log_cost production files have zero banned terms."""
         files = [
-            "engine/workflows/log_cost.py",
-            "agents/generated/log_cost_agent.py",
+            "secops_engine_sdk/engine/workflows/log_cost.py",
+            "secops_engine_sdk/agents/generated/log_cost_agent.py",
         ]
         banned = [
             "mock", "Mock", "MOCK",

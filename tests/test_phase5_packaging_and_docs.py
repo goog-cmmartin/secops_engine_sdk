@@ -26,9 +26,9 @@ import zipfile
 
 import yaml
 
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.taxonomy import LEGACY_BACKEND_CAPABILITY_IDS, VALID_API_STATUSES
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.taxonomy import LEGACY_BACKEND_CAPABILITY_IDS, VALID_API_STATUSES
 import scripts.ci_checks as ci_checks
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -64,19 +64,19 @@ class Phase5PackagingAndDocsTest(unittest.TestCase):
 
         required_entries = (
             "secops_engine_sdk/__init__.py",
-            "clients/web/static/index.html",
-            "clients/web/static/app.js",
-            "clients/web/static/style.css",
-            "clients/web/static/vendor/secops-theme/tokens.css",
-            "agents/manifests/parser_health_agent.yaml",
-            "agents/manifests/secops_dispatcher.yaml",
-            "knowledge/index.md",
-            "schemas/protos/udm.proto",
+            "secops_engine_sdk/clients/web/static/index.html",
+            "secops_engine_sdk/clients/web/static/app.js",
+            "secops_engine_sdk/clients/web/static/style.css",
+            "secops_engine_sdk/clients/web/static/vendor/secops-theme/tokens.css",
+            "secops_engine_sdk/agents/manifests/parser_health_agent.yaml",
+            "secops_engine_sdk/agents/manifests/secops_dispatcher.yaml",
+            "secops_engine_sdk/knowledge/index.md",
+            "secops_engine_sdk/schemas/protos/udm.proto",
         )
         for entry in required_entries:
             self.assertIn(entry, names, f"Built wheel is missing required asset: {entry}")
         # Chrome extension submodule must stay excluded from the Python wheel
-        self.assertFalse(any(n.startswith("clients/chrome_extension/") for n in names))
+        self.assertFalse(any(n.startswith("secops_engine_sdk/clients/chrome_extension/") for n in names))
 
     def test_t4_secops_engine_sdk_namespace_exports_and_lazy_loads(self):
         proc = subprocess.run(
@@ -85,7 +85,7 @@ class Phase5PackagingAndDocsTest(unittest.TestCase):
                 "-c",
                 (
                     "import sys, secops_engine_sdk; "
-                    "assert 'engine.facade' not in sys.modules; "
+                    "assert 'secops_engine_sdk.engine.facade' not in sys.modules; "
                     "from secops_engine_sdk import SecOpsEngine, GoogleSecOpsAdapter, SecOpsConfig; "
                     "assert SecOpsEngine is not None and GoogleSecOpsAdapter is not None"
                 ),
@@ -119,8 +119,10 @@ class Phase5PackagingAndDocsTest(unittest.TestCase):
         self.assertTrue(any("google-cloud-firestore" in d.lower() for d in extras["gcp"]))
 
     def test_t3_wider_anti_mock_pattern_and_directory_coverage(self):
-        for d in ("agents/", "runbooks/", "clients/web/", "secops_engine_sdk/"):
-            self.assertIn(d, ci_checks.STRICT_ANTI_MOCK_DIRS)
+        # The whole package is scanned; every production area falls under it.
+        for d in ("secops_engine_sdk/agents/", "secops_engine_sdk/runbooks/", "secops_engine_sdk/clients/web/",
+                  "secops_engine_sdk/engine/", "secops_engine_sdk/adapters/"):
+            self.assertTrue(d.startswith(ci_checks.STRICT_ANTI_MOCK_DIRS), d)
 
         for compound_ident in ("MockAdapter", "fake_events", "SAMPLE_DATA", "dummy_token", "FixtureLoader"):
             self.assertIsNotNone(
@@ -142,7 +144,7 @@ class Phase5PackagingAndDocsTest(unittest.TestCase):
 
     def test_t6_readme_lists_all_22_agents_and_agents_md_has_valid_paths(self):
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        for manifest_file in sorted((REPO_ROOT / "agents" / "manifests").glob("*.yaml")):
+        for manifest_file in sorted((REPO_ROOT / "secops_engine_sdk" / "agents" / "manifests").glob("*.yaml")):
             data = yaml.safe_load(manifest_file.read_text(encoding="utf-8"))
             handle = data["handle"]
             self.assertIn(handle, readme, f"Agent handle {handle} missing from README.md")
@@ -150,7 +152,7 @@ class Phase5PackagingAndDocsTest(unittest.TestCase):
         agents_md = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertNotIn("SecOpsClient", agents_md)
         self.assertNotIn("tests/engine/", agents_md)
-        self.assertNotIn("engine/api/", agents_md)
+        self.assertNotIn("secops_engine_sdk/engine/api/", agents_md)
 
 
 if __name__ == "__main__":

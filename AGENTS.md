@@ -193,7 +193,7 @@ contract. Treat this as the merge gate.
 ### 6.4 Frontends
 - [ ] CLI (`clients/cli/secops.py`) wiring + `--help` text.
 - [ ] MCP tool name is unique and stable (matches `mcp_tool_name`).
-- [ ] Desktop (`clients/desktop/`) surface updated **if** the capability is
+- [ ] Web console (`clients/web/`) surface updated **if** the capability is
       user-facing there.
 
 ### 6.5 Tests (anti-mock; live-decoupled)

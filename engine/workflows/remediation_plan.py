@@ -171,13 +171,12 @@ class GetAgenticResponsePlanWorkflow:
         if case_id is not None:
             batch = self.list_workflow.execute(case_id=case_id, page_size=1)
             if batch.plans:
-                # Also fetch full plan details if actions were not included in list view
+                # Fetch full plan details if actions were not included in the list view.
+                # A failed fetch propagates: returning the action-less list entry would
+                # look like a plan with no actions.
                 top_plan = batch.plans[0]
                 if not top_plan.actions:
-                    try:
-                        return self.get_workflow.execute(top_plan.plan_id)
-                    except Exception:
-                        return top_plan
+                    return self.get_workflow.execute(top_plan.plan_id)
                 return top_plan
             return None
         raise ValueError("Either case_id or plan_id must be provided to retrieve an agentic response plan.")

@@ -61,7 +61,7 @@ actually committed to SecOps — never an optimistic guess.
   endpoints.
 - Operator-facing terminology on screen; internal names (Gas Town, Polecats,
   Deacons, Convoys, Refinery) stay in code only. See terminology map in
-  `docs/WEB_UI_REVIEW_PLAN.md`.
+  `docs/archive/WEB_UI_REVIEW_PLAN.md`.
 
 ## Brand Commitments
 
@@ -91,4 +91,4 @@ exist to cite; do not invent any.
 ## Accessibility & Inclusion
 
 No formal standard committed. Working target: WCAG 2.2 AA contrast, keyboard
-operability, 11px minimum text (tracked in `docs/WEB_UI_REVIEW_PLAN.md`).
+operability, 11px minimum text (tracked in `docs/archive/WEB_UI_REVIEW_PLAN.md`).

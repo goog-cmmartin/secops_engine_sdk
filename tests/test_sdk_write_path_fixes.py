@@ -1,6 +1,6 @@
 """Regression tests for SDK write-path fixes L1, G1, G2, G3, G3a, G3b.
 
-Response shapes are taken from the live tenant probe (docs/SDK_AGENT_REVIEW.md) and the
+Response shapes are taken from the live tenant probe (docs/archive/SDK_AGENT_REVIEW.md) and the
 official Chronicle REST reference (RuleDeployment, testFindingsRefinement).
 """
 import io

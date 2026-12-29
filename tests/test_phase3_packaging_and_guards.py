@@ -31,7 +31,9 @@ class Phase3PackagingAndGuardsTests(unittest.TestCase):
         self.assertIn("dev", project["optional-dependencies"])
         self.assertIn("pytest>=8.0.0", project["optional-dependencies"]["dev"])
         self.assertEqual(project["scripts"]["secops"], "clients.cli.secops:main")
-        self.assertEqual(project["scripts"]["secops-tui"], "run_tui:main")
+        # The TUI was retired; only the CLI and web console ship entry points.
+        self.assertNotIn("secops-tui", project["scripts"])
+        self.assertEqual(project["scripts"]["secops-web"], "clients.web.cli:main")
 
     def test_github_actions_ci_workflow_runs_gates_and_pytest(self) -> None:
         ci_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
@@ -48,10 +50,11 @@ class Phase3PackagingAndGuardsTests(unittest.TestCase):
         self.assertIn("python scripts/ci_checks.py", step_cmds)
         self.assertIn("pytest", step_cmds)
 
-    def test_gitmodules_registers_both_gitlinks(self) -> None:
+    def test_gitmodules_registers_proto_gitlink_only(self) -> None:
         gitmodules = (REPO_ROOT / ".gitmodules").read_text(encoding="utf-8")
         self.assertIn("path = protos/secops_protos", gitmodules)
-        self.assertIn("path = clients/chrome_extension", gitmodules)
+        # The Chrome extension lives in its own repository and is no longer a submodule.
+        self.assertNotIn("chrome_extension", gitmodules)
 
     def test_socket_guard_blocks_external_tcp_while_allowing_loopback(self) -> None:
         live_guard.install()

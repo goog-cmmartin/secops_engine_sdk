@@ -6,7 +6,7 @@ Covers:
       `secops_engine_sdk` lazy-loads `SecOpsEngine` / `GoogleSecOpsAdapter`.
 - T5: `pyproject.toml` and `requirements.txt` drop unused `beautifulsoup4`, `lxml`, `click`, declare
       `desktop`, `agents`, and `gcp` optional extras, and set `requires-python = ">=3.11"`.
-- T3: Centralized `scripts/ci_checks.py` scans `agents/`, `runbooks/`, `clients/desktop/`, and
+- T3: Centralized `scripts/ci_checks.py` scans `agents/`, `runbooks/`, `clients/web/`, and
       `secops_engine_sdk/`, and catches compound identifiers (`MockAdapter`, `fake_events`, `SAMPLE_CASES`).
 - M3: `WorkflowCapability.api_status` classifies `legacy*`-backed capabilities as `UNSUPPORTED_API`
       and standard capabilities as `VERIFIED`.
@@ -111,15 +111,15 @@ class Phase5PackagingAndDocsTest(unittest.TestCase):
             self.assertNotIn(unused, req_txt)
 
         extras = project["optional-dependencies"]
-        self.assertIn("desktop", extras)
+        # Desktop (PySide6) and TUI (Textual) clients were retired.
+        self.assertNotIn("desktop", extras)
+        self.assertNotIn("tui", extras)
         self.assertIn("gcp", extras)
-        self.assertTrue(any("pyside6" in d.lower() for d in extras["desktop"]))
-        self.assertTrue(any("psutil" in d.lower() for d in extras["desktop"]))
         self.assertTrue(any("google-adk" in d.lower() for d in extras["agents"]))
         self.assertTrue(any("google-cloud-firestore" in d.lower() for d in extras["gcp"]))
 
     def test_t3_wider_anti_mock_pattern_and_directory_coverage(self):
-        for d in ("agents/", "runbooks/", "clients/desktop/", "secops_engine_sdk/"):
+        for d in ("agents/", "runbooks/", "clients/web/", "secops_engine_sdk/"):
             self.assertIn(d, ci_checks.STRICT_ANTI_MOCK_DIRS)
 
         for compound_ident in ("MockAdapter", "fake_events", "SAMPLE_DATA", "dummy_token", "FixtureLoader"):

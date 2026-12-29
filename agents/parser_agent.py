@@ -177,7 +177,7 @@ def create_parser_agent():
         agent = Agent(
             name="secops_parser_health_agent",
             model="gemini-2.5-pro",
-            instructions=SYSTEM_INSTRUCTION,
+            instruction=SYSTEM_INSTRUCTION,
             tools=tools,
         )
         return agent

@@ -331,7 +331,10 @@ class Phase0WebServerSecurityTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "currently locked"):
                 with pm._claim_proposal_lock(prop_id):
                     pass
-        self.assertFalse(stale_lock.exists())
+        # The lock file is intentionally kept after release (deleting it lets two processes
+        # lock different inodes). Recovery means the stale file never blocks a later claim.
+        with pm._claim_proposal_lock(prop_id):
+            pass
 
 
 if __name__ == "__main__":

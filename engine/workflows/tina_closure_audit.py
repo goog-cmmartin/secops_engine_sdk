@@ -16,7 +16,6 @@ from datetime import datetime, timedelta, timezone
 import json
 import logging
 import re
-import time
 from typing import Any, Dict, List, Optional, Set
 
 from adapters.google_secops import GoogleSecOpsAdapter
@@ -83,19 +82,14 @@ class SyncTinaClosureDashboardWorkflow:
     def __init__(self, adapter: GoogleSecOpsAdapter):
         self.adapter = adapter
 
-    def _request_with_retry(self, fn, *args, **kwargs):
-        for attempt in range(5):
-            try:
-                return fn(*args, **kwargs)
-            except Exception as exc:
-                msg = str(exc)
-                if ("429" in msg or "RESOURCE_EXHAUSTED" in msg) and attempt < 4:
-                    time.sleep(4.0 * (2 ** attempt))
-                    continue
-                if any(c in msg for c in ("500", "502", "503")) and attempt < 4:
-                    time.sleep(1.5 * (attempt + 1))
-                    continue
-                raise
+    def _call(self, fn, *args, **kwargs):
+        """Calls the adapter once.
+
+        The adapter already retries idempotent requests on 429/5xx with backoff. A second
+        layer here multiplied attempts (up to ~25) and, because it matched error text,
+        also retried the non-idempotent event import on 5xx, which could ingest events twice.
+        """
+        return fn(*args, **kwargs)
 
     def _fetch_closed_cases(
         self,
@@ -106,7 +100,7 @@ class SyncTinaClosureDashboardWorkflow:
         cases: List[Dict[str, Any]] = []
         token: Optional[str] = None
         while len(cases) < max_cases:
-            resp = self._request_with_retry(
+            resp = self._call(
                 self.adapter.list_cases,
                 filter='status="CLOSED"',
                 page_size=200,
@@ -144,7 +138,7 @@ class SyncTinaClosureDashboardWorkflow:
         token: Optional[str] = None
         inv_cutoff_ms = cutoff_ms - (48.0 * 3_600_000.0)
         for _ in range(max_pages):
-            resp = self._request_with_retry(
+            resp = self._call(
                 self.adapter.list_investigations,
                 page_size=200,
                 page_token=token,
@@ -178,7 +172,7 @@ class SyncTinaClosureDashboardWorkflow:
         closed_by = ""
         closed_time_ms: Optional[float] = None
 
-        wall = self._request_with_retry(self.adapter.list_case_wall_records, cid)
+        wall = self._call(self.adapter.list_case_wall_records, cid)
         recs = wall.get("caseWallRecords", []) if isinstance(wall, dict) else (wall or [])
         for rec in recs:
             if rec.get("activityKind") == "CASE_CLOSED":
@@ -201,7 +195,7 @@ class SyncTinaClosureDashboardWorkflow:
         close_reason = _normalize_close_reason(close_reason_raw)
         closer_type = _classify_closer(close_comment, closed_by)
 
-        raw_alerts = self._request_with_retry(self.adapter.list_case_alerts, cid)
+        raw_alerts = self._call(self.adapter.list_case_alerts, cid)
         if isinstance(raw_alerts, dict):
             raw_alerts = raw_alerts.get("caseAlerts", [])
 
@@ -349,7 +343,7 @@ class SyncTinaClosureDashboardWorkflow:
                     },
                 }
                 events_payload.append({"udm": udm_ev})
-            self._request_with_retry(
+            self._call(
                 self.adapter._request,
                 "POST",
                 path,

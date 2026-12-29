@@ -56,12 +56,20 @@ class BaselineUnitTest(unittest.TestCase):
         self.assertEqual(len(base["text_sha256"]), 64)
         self.assertIn("captured_at", base)
 
-    def test_capture_unsupported_or_unreadable_returns_none(self):
+    def test_capture_unsupported_returns_none(self):
         self.assertIsNone(capture_baseline(_FakeEngine(), "GENERIC_CAPABILITY", "ru_1"))
         self.assertIsNone(capture_baseline(None, "UPDATE_RULE_TEXT", "ru_1"))
+
+    def test_unreadable_capture_fails_closed_at_merge(self):
+        # A read error at creation must not switch the stale-target check off.
         eng = _FakeEngine()
         eng.fail_reads = True
-        self.assertIsNone(capture_baseline(eng, "UPDATE_RULE_TEXT", "ru_1"))
+        base = capture_baseline(eng, "UPDATE_RULE_TEXT", "ru_1")
+        self.assertEqual(base["kind"], "unavailable")
+        eng.fail_reads = False
+        with self.assertRaises(StaleTargetError) as ctx:
+            verify_unchanged(eng, "UPDATE_RULE_TEXT", "ru_1", base)
+        self.assertEqual(ctx.exception.code, StaleTargetError.TARGET_UNVERIFIABLE)
 
     def test_no_baseline_is_not_checked(self):
         self.assertFalse(verify_unchanged(_FakeEngine(), "UPDATE_RULE_TEXT", "ru_1", None))

@@ -26,7 +26,7 @@ except (ImportError, AttributeError):
     types = None  # type: ignore
 
 from agents.core.evidence_store import EvidenceFabricStore
-from agents.core.issue_worker import current_issue_id
+from agents.core.issue_worker import current_issue_id, current_lease_held
 from agents.core.lifecycle import SOCLifecycleManager
 from agents.core.proposal_manager import (
     ChangeProposal,
@@ -1029,6 +1029,12 @@ class BaseSecOpsAdkAgent:
                     self.handle, issue_id, bound_issue_id,
                 )
             issue_id = bound_issue_id
+            if not current_lease_held():
+                # The worker run outlived its timeout (or lost its lease); the issue may be
+                # back in the pool or claimed by another agent, so do not attach a proposal.
+                raise RuntimeError(
+                    f"{self.handle} no longer holds the lease on {bound_issue_id}; proposal not submitted."
+                )
         proof = preflight or PreflightProof()
         proposal = ChangeProposal(
             id="",

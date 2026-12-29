@@ -502,18 +502,19 @@ class GoogleSecOpsAdapter:
         accept_top_level_list: bool = False,
         max_pages: int = 100,
     ) -> List[Dict[str, Any]]:
-        """Fetches all pages of a collection endpoint unless an explicit page_token is supplied."""
-        base_params = dict(params or {})
-        if page_token:
-            base_params["pageToken"] = page_token
-            res = self._request("GET", path, params=base_params)
-            return self._expect_list_field(
-                res, field_name, method_name, accept_top_level_list=accept_top_level_list
-            )
+        """Fetches all pages of a collection endpoint.
 
+        With ``page_token`` the walk starts at that page and continues to the end, so the
+        remaining pages are never silently dropped (the return type has no room for a
+        next-page token). Pagination ends only when the server stops returning a token,
+        not on an empty page: some APIs return empty pages that still carry a token.
+        """
+        base_params = dict(params or {})
         items: List[Dict[str, Any]] = []
         seen_tokens: set[str] = set()
-        next_tok: Optional[str] = None
+        next_tok: Optional[str] = (page_token or "").strip() or None
+        if next_tok:
+            seen_tokens.add(next_tok)
 
         for page_idx in range(max_pages):
             req_params = dict(base_params)
@@ -524,7 +525,7 @@ class GoogleSecOpsAdapter:
                 res, field_name, method_name, accept_top_level_list=accept_top_level_list
             )
             items.extend(batch)
-            if not isinstance(res, dict) or not batch:
+            if not isinstance(res, dict):
                 return items
             cand_tok = str(res.get("nextPageToken") or "").strip()
             if not cand_tok or cand_tok in seen_tokens:
@@ -656,6 +657,9 @@ class GoogleSecOpsAdapter:
         delay = max(base_seconds, ra) if ra is not None else base_seconds
         if not deterministic and getattr(self, "retry_jitter", False):
             delay = delay * random.uniform(0.8, 1.2)
+            if ra is not None:
+                # Jitter spreads clients out, but never waits less than the server asked.
+                delay = max(delay, ra)
         return delay
 
     def _send_once(
@@ -738,7 +742,13 @@ class GoogleSecOpsAdapter:
         retry_budget_s = getattr(self, "max_retry_budget_seconds", None)
         if retry_budget_s is None:
             retry_budget_s = max(15.0, min(float(effective_timeout) * 3.0, 90.0))
-        retry_deadline = time.monotonic() + float(retry_budget_s)
+        start = time.monotonic()
+        retry_deadline = start + float(retry_budget_s)
+        # Overall bound for the whole call, retries included. The first attempt keeps the
+        # full timeout (some calls legitimately use 120-300 s); later attempts only get the
+        # time that is left, so retries cannot stretch the call to several timeouts.
+        call_deadline = start + max(float(effective_timeout), float(retry_budget_s))
+        next_attempt_timeout = float(effective_timeout)
         use_urlopen = _is_custom_urlopen_active()
 
         _TRANSIENT_NET_ERRORS = (
@@ -758,15 +768,17 @@ class GoogleSecOpsAdapter:
             }
             try:
                 status_code, resp_data, resp_headers = self._send_once(
-                    method, url, data, headers, effective_timeout, use_urlopen
+                    method, url, data, headers, next_attempt_timeout, use_urlopen
                 )
             except _TRANSIENT_NET_ERRORS as e:
                 sleep_s = self._compute_backoff(1.0 * attempt, deterministic=use_urlopen)
+                resume_at = time.monotonic() + sleep_s
                 if (
                     is_idempotent
                     and attempt < max_retries
-                    and (time.monotonic() + sleep_s <= retry_deadline)
+                    and resume_at <= retry_deadline
                 ):
+                    next_attempt_timeout = max(1.0, min(float(effective_timeout), call_deadline - resume_at))
                     self._record_retry(f"network:{type(e).__name__}", attempt, sleep_s, url)
                     time.sleep(sleep_s)
                     continue
@@ -801,12 +813,14 @@ class GoogleSecOpsAdapter:
                 retry_after_hdr,
                 deterministic=use_urlopen,
             )
+            resume_at = time.monotonic() + sleep_s
             if (
                 is_idempotent
                 and status_code in self._RETRYABLE_STATUS_CODES
                 and attempt < max_retries
-                and (time.monotonic() + sleep_s <= retry_deadline)
+                and resume_at <= retry_deadline
             ):
+                next_attempt_timeout = max(1.0, min(float(effective_timeout), call_deadline - resume_at))
                 self._record_retry(status_code, attempt, sleep_s, url)
                 time.sleep(sleep_s)
                 continue
@@ -1446,20 +1460,9 @@ class GoogleSecOpsAdapter:
             params["orderBy"] = order_by
         # The endpoint intermittently answers valid requests with HTTP 500
         # "Internal error encountered" (~3 in 110 live calls; each identical
-        # request succeeded on retry). _request does not retry 500, so this
-        # idempotent GET retries a bounded number of times, then re-raises.
-        max_500_retries = 2
-        attempt = 0
-        while True:
-            try:
-                res = self._request("GET", path, params=params if params else None)
-                break
-            except SecOpsApiError as e:
-                if e.status != 500 or attempt >= max_500_retries:
-                    raise
-                attempt += 1
-                logger.warning("list_cases: transient HTTP 500, retry %d/%d", attempt, max_500_retries)
-                time.sleep(1.0 * attempt)
+        # request succeeded on retry). _request retries 500 for idempotent GETs
+        # with backoff and records each retry, so no extra loop is needed here.
+        res = self._request("GET", path, params=params if params else None)
         if not isinstance(res, dict):
             raise RuntimeError("Failed to list cases: invalid provider response (expected JSON object).")
         return res

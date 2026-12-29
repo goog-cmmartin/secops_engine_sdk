@@ -8,6 +8,9 @@ edit, so the merge is refused and the proposal must be redone.
 Baseline shapes (stored in ``ChangeProposal.base_revision``):
   rule text:   {"kind": "rule_text", "revision_id", "text_sha256", "captured_at"}
   deployment:  {"kind": "rule_deployment", "enabled", "alerting", "captured_at"}
+  unreadable:  {"kind": "unavailable", "error", "captured_at"} when an engine was
+               available but the read failed. Merges of these are refused, because
+               a transient error at creation must not switch the check off.
 """
 
 from datetime import datetime, timezone
@@ -76,15 +79,27 @@ def _read_state(engine: Any, action_type: str, target_resource_id: str) -> Dict[
     raise ValueError(f"No baseline supported for action {action_type}")
 
 
+UNAVAILABLE_BASELINE_KIND = "unavailable"
+
+
 def capture_baseline(engine: Any, action_type: str, target_resource_id: str) -> Optional[Dict[str, Any]]:
-    """Best-effort snapshot at proposal creation. Returns None if unsupported or unreadable."""
+    """Snapshot at proposal creation.
+
+    Returns None when there is nothing to capture (no engine, no target, or an action
+    without baseline support). If the read fails, returns an ``unavailable`` marker so
+    the merge is refused rather than silently skipping the stale-target check.
+    """
     if engine is None or not target_resource_id or not supports_baseline(action_type):
         return None
     try:
         state = _read_state(engine, action_type, target_resource_id)
     except Exception as err:
         logger.warning("Could not capture baseline for %s (%s): %s", target_resource_id, action_type, err)
-        return None
+        return {
+            "kind": UNAVAILABLE_BASELINE_KIND,
+            "error": str(err)[:500],
+            "captured_at": datetime.now(timezone.utc).isoformat(),
+        }
     state["captured_at"] = datetime.now(timezone.utc).isoformat()
     return state
 
@@ -111,6 +126,14 @@ def verify_unchanged(engine: Any, action_type: str, target_resource_id: str,
     """
     if not baseline or not supports_baseline(action_type):
         return False
+    if baseline.get("kind") == UNAVAILABLE_BASELINE_KIND:
+        raise StaleTargetError(
+            StaleTargetError.TARGET_UNVERIFIABLE,
+            f"Cannot verify {target_resource_id} is unchanged: its state could not be read when the "
+            f"proposal was created ({baseline.get('error') or 'unknown error'}). Reject it and have the "
+            "agent re-submit while SecOps is reachable.",
+            expected=baseline,
+        )
     if engine is None:
         raise StaleTargetError(
             StaleTargetError.TARGET_UNVERIFIABLE,

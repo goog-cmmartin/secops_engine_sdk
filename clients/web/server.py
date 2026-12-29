@@ -27,6 +27,7 @@ from agents.core.base_adk_agent import llm_credentials_status
 from agents.core.approval_policy import ApprovalPolicyError
 from agents.core.target_baseline import StaleTargetError
 from agents.core.proposal_manager import (
+    APPLIED_NOT_RECORDED,
     APPLY_STATUS_APPLIED,
     APPLY_STATUS_MANUAL_REQUIRED,
     APPLY_STATUS_MANUALLY_APPLIED,
@@ -235,7 +236,10 @@ def _is_authenticated_api_request(request: Request) -> bool:
 IAP_CERTS_URL = "https://www.gstatic.com/iap/verify/public_key"
 IAP_ISSUER = "https://cloud.google.com/iap"
 _IAP_CERTS_TTL_SECONDS = 3600.0
-_iap_certs_cache: Dict[str, Any] = {"certs": None, "fetched_at": 0.0}
+# Minimum gap between key fetches of any kind (expiry, unknown kid, or after a failure).
+# Without it, forged tokens with random `kid` values would force a blocking fetch per request.
+_IAP_CERTS_MIN_REFRESH_SECONDS = 60.0
+_iap_certs_cache: Dict[str, Any] = {"certs": None, "fetched_at": 0.0, "last_attempt": float("-inf")}
 _iap_certs_lock = threading.Lock()
 
 
@@ -243,15 +247,23 @@ def _get_iap_certs(force_refresh: bool = False) -> Dict[str, str]:
     """Returns Cloud IAP public keys (kid -> PEM), cached for an hour.
 
     Verification then runs locally, so normal requests make no outbound call. The
-    cache is refreshed on expiry or when a token names an unknown key id (rotation).
+    cache is refreshed on expiry or when a token names an unknown key id (rotation),
+    but never more than once per ``_IAP_CERTS_MIN_REFRESH_SECONDS``: inside that
+    window the cached keys are returned and an unknown kid simply fails verification.
     """
     import time
 
     with _iap_certs_lock:
+        now = time.monotonic()
         cached = _iap_certs_cache["certs"]
-        fresh = time.monotonic() - _iap_certs_cache["fetched_at"] < _IAP_CERTS_TTL_SECONDS
+        fresh = now - _iap_certs_cache["fetched_at"] < _IAP_CERTS_TTL_SECONDS
         if cached and fresh and not force_refresh:
             return cached
+        if now - _iap_certs_cache["last_attempt"] < _IAP_CERTS_MIN_REFRESH_SECONDS:
+            if cached:
+                return cached
+            raise RuntimeError("IAP public keys unavailable; refresh is rate-limited after a recent attempt.")
+        _iap_certs_cache["last_attempt"] = now
         from google.auth.transport.requests import Request as GoogleAuthRequest
 
         resp = GoogleAuthRequest()(url=IAP_CERTS_URL, method="GET", timeout=10)
@@ -268,9 +280,10 @@ def _get_iap_certs(force_refresh: bool = False) -> Dict[str, str]:
 def _iap_certs_need_fetch() -> bool:
     import time
 
-    return not _iap_certs_cache["certs"] or (
-        time.monotonic() - _iap_certs_cache["fetched_at"] >= _IAP_CERTS_TTL_SECONDS
-    )
+    now = time.monotonic()
+    if now - _iap_certs_cache["last_attempt"] < _IAP_CERTS_MIN_REFRESH_SECONDS:
+        return False
+    return not _iap_certs_cache["certs"] or (now - _iap_certs_cache["fetched_at"] >= _IAP_CERTS_TTL_SECONDS)
 
 
 def _verify_iap_jwt_email(request: Request) -> Optional[str]:
@@ -903,6 +916,13 @@ async def approve_proposal(
         raise HTTPException(status_code=409, detail=str(state_err))
 
     if not res.success:
+        if res.status == APPLIED_NOT_RECORDED:
+            # The SecOps write went through; only the bookkeeping failed. Say so explicitly
+            # so the operator does not retry (retries are refused by the APPLYING marker).
+            raise HTTPException(
+                status_code=500,
+                detail={"code": APPLIED_NOT_RECORDED, "message": res.error_message},
+            )
         raise HTTPException(status_code=500, detail=f"Mutation failed: {res.error_message}")
 
     manual = res.status == MERGED_MANUAL_APPLY_REQUIRED

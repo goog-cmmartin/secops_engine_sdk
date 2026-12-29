@@ -3,12 +3,11 @@
 Auto-generated from agents/manifests/parser_health_agent.yaml. Do not edit directly.
 """
 
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
 import difflib
 from datetime import datetime, timezone
 import json
 import logging
-from typing import Any, Dict, List, Optional
 from agents.core.proposal_manager import PreflightProof
 from agents.core.base_adk_agent import BaseSecOpsAdkAgent
 from engine.facade import SecOpsEngine
@@ -278,6 +277,61 @@ class ParserHealthAgentAgent(BaseSecOpsAdkAgent):
             "error_message": err_msg,
         }
 
+    @staticmethod
+    def _validate_cbn_structure(cbn_text: str) -> List[str]:
+        """Validates static Logstash CBN structural syntax (non-empty, filter block, balanced delimiters)."""
+        text = (cbn_text or "").strip()
+        if not text:
+            return ["CBN snippet is empty."]
+        errors: List[str] = []
+        if "filter" not in text:
+            errors.append("CBN snippet must contain a 'filter' block.")
+        brace_depth = 0
+        bracket_depth = 0
+        in_quote: Optional[str] = None
+        escaped = False
+        in_comment = False
+        for ch in text:
+            if in_comment:
+                if ch == "\n":
+                    in_comment = False
+                continue
+            if escaped:
+                escaped = False
+                continue
+            if ch == "\\":
+                escaped = True
+                continue
+            if in_quote:
+                if ch == in_quote:
+                    in_quote = None
+                continue
+            if ch in ("'", '"'):
+                in_quote = ch
+            elif ch == "#":
+                in_comment = True
+            elif ch == "{":
+                brace_depth += 1
+            elif ch == "}":
+                brace_depth -= 1
+                if brace_depth < 0:
+                    errors.append("Unmatched closing '}' in CBN snippet.")
+                    break
+            elif ch == "[":
+                bracket_depth += 1
+            elif ch == "]":
+                bracket_depth -= 1
+                if bracket_depth < 0:
+                    errors.append("Unmatched closing ']' in CBN snippet.")
+                    break
+        if in_quote:
+            errors.append(f"Unterminated {in_quote} string literal in CBN snippet.")
+        if brace_depth > 0:
+            errors.append(f"Unbalanced '{{' braces in CBN snippet (missing {brace_depth} closing '}}').")
+        if bracket_depth > 0:
+            errors.append(f"Unbalanced '[' brackets in CBN snippet (missing {bracket_depth} closing ']').")
+        return errors
+
     def submit_parser_proposal(
         self,
         title: str,
@@ -286,19 +340,92 @@ class ParserHealthAgentAgent(BaseSecOpsAdkAgent):
         proposed_diff: str,
         patched_cbn_snippet: str,
         issue_id: Optional[str] = None,
+        sample_log_text: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Submits a formal Human-In-The-Loop proposal to Gas Town .proposals/ for CBN parser or extension patch."""
-        preflight = PreflightProof(
-            syntax_verified=True,
-            compiler_diagnostics=[f"CBN syntax verified for {log_type}."],
-        )
+        static_errors = self._validate_cbn_structure(patched_cbn_snippet)
+        preflight = PreflightProof(syntax_verified=False, compiler_diagnostics=list(static_errors))
+        effective_diff = proposed_diff
+
+        if static_errors:
+            preflight.details["preflight_mode"] = "STATIC_SYNTAX_INVALID"
+        elif self.engine:
+            orig_cbn = ""
+            sample_raw = (sample_log_text or "").strip()
+            try:
+                detail = self.engine.get_parser(log_type)
+                orig_cbn = getattr(detail, "cbn_snippet", "") or ""
+                if not sample_raw:
+                    sample_raw = (getattr(detail, "sample_log", "") or "").strip()
+            except Exception as p_err:
+                preflight.compiler_diagnostics.append(f"Could not fetch live parser baseline for '{log_type}': {p_err}")
+
+            if orig_cbn.strip():
+                diff_lines = list(difflib.unified_diff(
+                    orig_cbn.splitlines(keepends=True),
+                    patched_cbn_snippet.splitlines(keepends=True),
+                    fromfile=f"a/{log_type}.cbn",
+                    tofile=f"b/{log_type}.cbn",
+                ))
+                computed_diff = "".join(diff_lines)
+                if not computed_diff.strip():
+                    raise ValueError(
+                        f"Cannot submit parser proposal for '{log_type}': patched CBN snippet is identical to live parser."
+                    )
+                effective_diff = computed_diff
+
+            if not sample_raw:
+                try:
+                    diag = self.engine.diagnose_unparsed_logs(log_type=log_type, lookback_hours=168, limit=1)
+                    if getattr(diag, "diagnostics", None):
+                        first_diag = diag.diagnostics[0]
+                        sample_raw = (getattr(first_diag, "raw_log", "") or getattr(first_diag, "raw_log_preview", "")).strip()
+                except Exception:
+                    pass
+
+            if not sample_raw:
+                preflight.syntax_verified = False
+                preflight.details["preflight_mode"] = "UNVERIFIED_NO_SAMPLE_LOG"
+                preflight.compiler_diagnostics.append(
+                    f"Unverified: no sample raw log available to execute live run_parser preflight for '{log_type}'."
+                )
+            else:
+                try:
+                    run_res = self.run_parser_test(
+                        log_type=log_type,
+                        raw_log_text=sample_raw,
+                        parser_cbn=patched_cbn_snippet,
+                    )
+                    is_ok = bool(run_res.get("success"))
+                    preflight.syntax_verified = is_ok
+                    preflight.details["preflight_mode"] = "LIVE_RUN_PARSER"
+                    preflight.details["parsed_events_count"] = int(run_res.get("parsed_events_count") or 0)
+                    if is_ok:
+                        preflight.compiler_diagnostics = [
+                            f"Verified via live Chronicle run_parser on '{log_type}' "
+                            f"({preflight.details['parsed_events_count']} event(s) normalized)."
+                        ]
+                    else:
+                        preflight.compiler_diagnostics = [
+                            f"Live Chronicle run_parser failed for '{log_type}': {run_res.get('error_message') or '0 events normalized'}."
+                        ]
+                except Exception as r_err:
+                    preflight.syntax_verified = False
+                    preflight.details["preflight_mode"] = "LIVE_RUN_PARSER_ERROR"
+                    preflight.compiler_diagnostics.append(f"Live run_parser preflight raised error for '{log_type}': {r_err}")
+        else:
+            preflight.syntax_verified = True
+            preflight.details["preflight_mode"] = "STATIC_SYNTAX_ONLY"
+            preflight.compiler_diagnostics = [
+                f"Static CBN structure verified offline for '{log_type}' (live SecOpsEngine not attached)."
+            ]
 
         proposal = self.submit_proposal(
             title=title,
             target_resource_id=log_type,
             action_type="PATCH_PARSER_CBN",
             rationale=rationale,
-            proposed_diff=proposed_diff,
+            proposed_diff=effective_diff,
             mutation_payload={
                 "log_type": log_type,
                 "cbn_snippet": patched_cbn_snippet,

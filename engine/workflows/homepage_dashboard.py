@@ -86,16 +86,16 @@ def fetch_security_products(timeout_seconds: int = 15) -> List[Dict[str, str]]:
         )
         with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
-        products = payload.get("products", [])
-        if isinstance(products, list):
-            return products
     except Exception as exc:
-        logger.warning("Failed to fetch security products catalog: %s", exc)
-    return [
-        {"title": "Google SecOps", "id": "FHwvkSZ6RzzDYAvDZXMM"},
-        {"title": "Google SecOps SOAR", "id": "GTT16Lf72XZKWArC9VxA"},
-        {"title": "Google Threat Intelligence", "id": "gdThxsn27IlqPf7hKvHT"},
-    ]
+        raise RuntimeError(
+            f"Failed to fetch security products catalog from {STATUS_PRODUCTS_URL}: {exc}"
+        ) from exc
+    products = payload.get("products") if isinstance(payload, dict) else None
+    if not isinstance(products, list):
+        raise RuntimeError(
+            f"Unexpected security products catalog response shape from {STATUS_PRODUCTS_URL}: expected 'products' list."
+        )
+    return products
 
 
 def fetch_secops_release_notes(

@@ -3,8 +3,7 @@
 Auto-generated from agents/manifests/sql_analyst.yaml. Do not edit directly.
 """
 
-from typing import Any, Optional
-from typing import Dict, List
+from typing import Any, Dict, List, Optional
 from engine.schema_catalog import SecOpsSchemaCatalog
 from agents.core.base_adk_agent import BaseSecOpsAdkAgent
 from engine.facade import SecOpsEngine

@@ -7,15 +7,12 @@ name = "secops-engine-sdk"
 version = "0.2.0"
 description = "Typed workflow engine, capability registry, and autonomous agent framework for Google SecOps (SIEM & SOAR)."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "requests>=2.31.0",
     "pyyaml>=6.0.0",
     "google-auth>=2.20.0",
     "pydantic>=2.0.0",
-    "beautifulsoup4>=4.12.0",
-    "lxml>=4.9.0",
-    "click>=8.1.0",
 ]
 
 [project.optional-dependencies]
@@ -28,12 +25,21 @@ tui = [
     "textual>=0.60.0",
     "rich>=13.7.0",
 ]
+desktop = [
+    "PySide6>=6.6.0",
+    "psutil>=5.9.0",
+]
 agents = [
     "google-genai>=0.3.0",
+    "google-adk>=0.1.0",
+]
+gcp = [
+    "google-cloud-firestore>=2.16.0",
 ]
 dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
+    "wheel>=0.42.0",
     "ruff>=0.4.0",
     "mypy>=1.10.0",
     "bandit>=1.7.8",
@@ -47,14 +53,40 @@ dev = [
 [project.scripts]
 secops = "clients.cli.secops:main"
 secops-tui = "run_tui:main"
+secops-web = "clients.web.cli:main"
 
 [tool.setuptools]
 py-modules = ["run_tui"]
+include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["adapters*", "agents*", "clients*", "engine*", "runbooks*"]
-exclude = ["tests*", "discovery*", "benchmarks*", "examples*"]
+namespaces = true
+include = [
+    "secops_engine_sdk*",
+    "adapters*",
+    "agents*",
+    "clients*",
+    "engine*",
+    "runbooks*",
+    "knowledge*",
+    "schemas*",
+]
+exclude = ["tests*", "discovery*", "benchmarks*", "examples*", "clients.chrome_extension*"]
+
+[tool.setuptools.package-data]
+"*" = [
+    "*.yaml",
+    "*.yml",
+    "*.json",
+    "*.md",
+    "*.proto",
+    "*.html",
+    "*.css",
+    "*.js",
+    "*.svg",
+    "*.txt",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -68,7 +100,7 @@ line-length = 120
 extend-exclude = ["protos/secops_protos", "clients/chrome_extension", ".venv"]
 
 [tool.ruff.lint]
-select = ["E9", "F63", "F7", "F82"]
+select = ["E9", "F63", "F7", "F82", "F811", "B023"]
 
 [tool.mypy]
 python_version = "3.10"

@@ -1,4 +1,7 @@
-from engine.domain import (
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from engine.domain import (
     AffectedDownstreamInstance,
     AffectedDownstreamPlaybook,
     AlertGroupingCategoryDetail,
@@ -96,8 +99,6 @@ from engine.domain import (
     DataAccessScopeSummary,
     DataRetentionSettingProperty,
     DataRetentionSettingsBatch,
-    CaseAlertRecommendationJob,
-    CaseAlertRecommendation,
     RemediationAction,
     RemediationPlan,
     RemediationPlanBatch,
@@ -111,8 +112,6 @@ from engine.domain import (
     TinaNextStep,
     TinaInvestigation,
     TinaInvestigationBatch,
-    IntegrationInstanceAffectedItems,
-    IntegrationInstanceDeleteResult,
     DataTable,
     DataTableColumnInfo,
     DataTableHealthFinding,
@@ -334,10 +333,10 @@ from engine.domain import (
     CloudStatusUpdate,
     CloudStatusIncident,
     CloudStatusReport,
-)
-from engine.entity_detector import DetectedEntity, EntityCategory, detect_entity
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowCapability, WorkflowRegistry, registry
+    )
+    from engine.entity_detector import DetectedEntity, EntityCategory, detect_entity
+    from engine.facade import SecOpsEngine
+    from engine.registry import WorkflowCapability, WorkflowRegistry, registry
 
 __all__ = [
     "SecOpsEngine",
@@ -679,3 +678,39 @@ __all__ = [
     "CloudStatusIncident",
     "CloudStatusReport",
 ]
+
+_REGISTRY_EXPORTS = frozenset({"WorkflowRegistry", "WorkflowCapability", "registry"})
+_ENTITY_DETECTOR_EXPORTS = frozenset({"DetectedEntity", "EntityCategory", "detect_entity"})
+_ALL_SET = frozenset(__all__)
+
+
+def __getattr__(name: str) -> Any:
+    """PEP 562 lazy attribute loader so lightweight submodule imports never eagerly load SecOpsEngine."""
+    if name == "SecOpsEngine":
+        from engine.facade import SecOpsEngine as _SecOpsEngine
+
+        globals()[name] = _SecOpsEngine
+        return _SecOpsEngine
+    if name in _REGISTRY_EXPORTS:
+        from engine import registry as _reg_mod
+
+        val = getattr(_reg_mod, name)
+        globals()[name] = val
+        return val
+    if name in _ENTITY_DETECTOR_EXPORTS:
+        from engine import entity_detector as _ed_mod
+
+        val = getattr(_ed_mod, name)
+        globals()[name] = val
+        return val
+    if name in _ALL_SET:
+        from engine import domain as _domain_mod
+
+        val = getattr(_domain_mod, name)
+        globals()[name] = val
+        return val
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals().keys()) | _ALL_SET)

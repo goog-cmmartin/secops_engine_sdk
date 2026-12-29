@@ -43,6 +43,44 @@ VALID_CARDINALITIES = frozenset({"single", "bounded", "unbounded"})
 # The agent-policy key the contract suite looks for on unbounded capabilities.
 REQUIRE_FILTER_POLICY_KEY = "require_filter_for_unbounded_query"
 
+# Explicit attestation key for read-only leaf workflows without `uses` edges.
+TENANT_READ_ONLY_ATTESTATION_KEY = "tenant_read_only"
+
+# Classification statuses defined in AGENTS.md §2.
+VALID_API_STATUSES = frozenset({
+    "VERIFIED",
+    "OBSERVED_NOT_MAPPED",
+    "UNKNOWN",
+    "UNSUPPORTED_API",
+    "BLOCKED_API_MAPPING",
+})
+
+# Capabilities backed by proprietary/internal Chronicle or SOAR `legacy*` RPCs (M3 / AGENTS.md §2).
+LEGACY_BACKEND_CAPABILITY_IDS = frozenset({
+    "search.udm",
+    "search.udm.stats",
+    "search.udm.aggregate",
+    "log.raw_logs.search",
+    "case.search",
+    "playbook.search",
+    "playbook.get",
+    "playbook.categories",
+    "playbook.instances",
+    "playbook.save",
+    "playbook.delete",
+    "playbook.update_widget",
+    "curated_detections.metrics",
+    "soar.user.search",
+    "soar.user.get",
+})
+
+
+def derive_api_status(capability_id: str) -> str:
+    """Derives AGENTS.md §2 API classification (`UNSUPPORTED_API` for `legacy*` RPCs, else `VERIFIED`)."""
+    if capability_id in LEGACY_BACKEND_CAPABILITY_IDS:
+        return "UNSUPPORTED_API"
+    return "VERIFIED"
+
 # Side effects that only update local SDK caches / vector stores rather than
 # mutating live Google SecOps (SIEM/SOAR) tenant state.
 LOCAL_CACHE_SIDE_EFFECTS = frozenset({
@@ -86,7 +124,8 @@ def is_tenant_read_only_capability(
 
     uses = tuple(getattr(cap, "uses", None) or ())
     if not uses:
-        return True
+        agent_meta = getattr(cap, "agent", None) or {}
+        return bool(agent_meta.get(TENANT_READ_ONLY_ATTESTATION_KEY) is True)
     if registry is None or not hasattr(registry, "get"):
         return False
 

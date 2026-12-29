@@ -273,8 +273,60 @@ class LocalWorkQueue(BaseWorkQueue):
 
         self.issues_dir.mkdir(parents=True, exist_ok=True)
         self.workers_dir.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.RLock()
+        self._lock_file_path = self.queue_dir / ".queue.lock"
+        self._thread_lock = threading.RLock()
+        self._lock_local = threading.local()
+        self._lock = self._ReentrantQueueLock(self._thread_lock, self._lock_local, self._lock_file_path)
         logger.info("Initialized LocalWorkQueue at %s", self.queue_dir)
+
+    class _ReentrantQueueLock:
+        """Re-entrant lock combining threading.RLock with cross-process fcntl.flock."""
+
+        def __init__(self, tlock: threading.RLock, local_state: threading.local, lock_path: Path):
+            self._tlock = tlock
+            self._local = local_state
+            self._lock_path = lock_path
+
+        def __enter__(self) -> "LocalWorkQueue._ReentrantQueueLock":
+            self._tlock.acquire()
+            depth = getattr(self._local, "depth", 0)
+            if depth == 0:
+                self._lock_path.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    import fcntl as _fcntl
+                except ImportError:
+                    _fcntl = None  # type: ignore[assignment]
+                if _fcntl is not None:
+                    fd = os.open(str(self._lock_path), os.O_CREAT | os.O_RDWR, 0o600)
+                    try:
+                        _fcntl.flock(fd, _fcntl.LOCK_EX)
+                    except Exception:
+                        os.close(fd)
+                        self._tlock.release()
+                        raise
+                    self._local.fd = fd
+            self._local.depth = depth + 1
+            return self
+
+        def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+            depth = getattr(self._local, "depth", 1) - 1
+            self._local.depth = depth
+            if depth <= 0:
+                self._local.depth = 0
+                fd = getattr(self._local, "fd", None)
+                self._local.fd = None
+                if fd is not None:
+                    try:
+                        import fcntl as _fcntl
+                        _fcntl.flock(fd, _fcntl.LOCK_UN)
+                    except Exception:
+                        pass
+                    finally:
+                        try:
+                            os.close(fd)
+                        except OSError:
+                            pass
+            self._tlock.release()
 
     def _issue_file(self, issue_id: str) -> Path:
         clean = normalize_doc_id(issue_id)
@@ -858,8 +910,8 @@ class FirestoreWorkQueue(BaseWorkQueue):
             doc_ref = self.issues_col.document(normalize_doc_id(candidate.id))
 
             @firestore.transactional
-            def _txn_reclaim(transaction: Any) -> bool:
-                snapshot = doc_ref.get(transaction=transaction)
+            def _txn_reclaim(transaction: Any, _doc_ref: Any = doc_ref) -> bool:
+                snapshot = _doc_ref.get(transaction=transaction)
                 if not snapshot.exists:
                     return False
                 issue = SOCIssue.from_dict(snapshot.to_dict() or {})
@@ -877,7 +929,7 @@ class FirestoreWorkQueue(BaseWorkQueue):
                 }
                 if issue.lease:
                     updates["references.lease_generation"] = issue.lease.generation
-                transaction.update(doc_ref, updates)
+                transaction.update(_doc_ref, updates)
                 return True
 
             try:

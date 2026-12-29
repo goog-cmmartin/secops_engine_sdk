@@ -98,6 +98,58 @@ def resolve_inventory_base_url(explicit_url: Optional[str] = None) -> str:
     return raw
 
 
+_LOCATION_RE_PATTERN = r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+ALLOW_UNSAFE_API_BASE_ENV_VAR = "SECOPS_ALLOW_UNSAFE_API_BASE"
+
+
+def validate_secops_api_base(api_base: str) -> str:
+    """Validates that a SecOps API base URL uses HTTPS and targets googleapis.com.
+
+    Prevents bearer tokens from being exfiltrated via untrusted SECOPS_API_BASE
+    or SECOPS_REGION environment / .env overrides unless explicitly opted out via
+    SECOPS_ALLOW_UNSAFE_API_BASE=1 for controlled local proxy testing.
+    """
+    import re
+    import urllib.parse
+
+    clean = (api_base or "").strip().rstrip("/")
+    parsed = urllib.parse.urlparse(clean)
+    allow_unsafe = os.environ.get(ALLOW_UNSAFE_API_BASE_ENV_VAR, "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise SecOpsConfigurationError(
+            f"Invalid SECOPS_API_BASE '{api_base}'; credentials, query strings, and fragments are forbidden."
+        )
+    if not parsed.hostname:
+        raise SecOpsConfigurationError(
+            f"Invalid SECOPS_API_BASE '{api_base}'; hostname is required."
+        )
+    if not allow_unsafe:
+        if parsed.scheme != "https":
+            raise SecOpsConfigurationError(
+                f"Invalid SECOPS_API_BASE '{api_base}'; scheme must be 'https://' "
+                f"(set {ALLOW_UNSAFE_API_BASE_ENV_VAR}=1 only for local test proxies)."
+            )
+        host = parsed.hostname.lower()
+        if not (
+            host == "googleapis.com"
+            or host.endswith(".googleapis.com")
+            and re.match(r"^[a-z0-9.-]+$", host)
+        ):
+            raise SecOpsConfigurationError(
+                f"Untrusted SECOPS_API_BASE host '{host}'; must match '*.googleapis.com' "
+                f"(set {ALLOW_UNSAFE_API_BASE_ENV_VAR}=1 only for local test proxies)."
+            )
+    elif parsed.scheme not in ("http", "https"):
+        raise SecOpsConfigurationError(
+            f"Invalid SECOPS_API_BASE '{api_base}'; scheme must be http or https."
+        )
+    return clean
+
+
 @dataclass
 class SecOpsConfig:
     """Holds authenticated Google SecOps tenant identity and runtime endpoints."""
@@ -109,8 +161,16 @@ class SecOpsConfig:
     api_base: Optional[str] = None
 
     def __post_init__(self):
+        import re
+
+        self.location = (self.location or "us").strip()
+        if not re.match(_LOCATION_RE_PATTERN, self.location):
+            raise SecOpsConfigurationError(
+                f"Invalid SecOps location '{self.location}'; expected lowercase region slug (e.g. 'us', 'europe-west2')."
+            )
         if not self.api_base:
             self.api_base = f"https://{self.location}-chronicle.googleapis.com"
+        self.api_base = validate_secops_api_base(self.api_base)
 
 
 def load_config(

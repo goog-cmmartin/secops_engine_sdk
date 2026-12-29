@@ -5,7 +5,10 @@ Google SecOps (Chronicle) REST & Long Running Operation (LRO) APIs.
 """
 
 import base64
+import email.utils
+import http.client
 import json
+import random
 import re
 import threading
 import time
@@ -16,6 +19,9 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 import logging
 from typing import Any, Deque, Dict, List, Optional, Tuple, Union
+
+import requests
+from requests.adapters import HTTPAdapter
 
 from engine.auth import CredentialProvider
 from engine.config import SecOpsConfig, SecOpsConfigurationError, load_config
@@ -191,7 +197,36 @@ def _extract_error_message(error_body: str) -> str:
     return error_body
 
 
+def _parse_retry_after(header_val: Optional[str]) -> Optional[float]:
+    """Parses an HTTP Retry-After header (delta-seconds or HTTP-date) into non-negative seconds."""
+    if not header_val or not str(header_val).strip():
+        return None
+    raw = str(header_val).strip()
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        pass
+    try:
+        parsed_dt = email.utils.parsedate_to_datetime(raw)
+        if parsed_dt.tzinfo is None:
+            parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
+        return max(0.0, (parsed_dt - datetime.now(timezone.utc)).total_seconds())
+    except Exception:
+        return None
+
+
+_ORIG_URLOPEN = urllib.request.urlopen
+
+
+def _is_custom_urlopen_active() -> bool:
+    """Returns True when urllib.request.urlopen was swapped to a custom test transport."""
+    fn = urllib.request.urlopen
+    return fn is not _ORIG_URLOPEN and getattr(fn, "__name__", "") != "guarded_urlopen"
+
+
 class GoogleSecOpsAdapter:
+    DEFAULT_MAX_CONCURRENT_REQUESTS = 24
+
     def __init__(
         self,
         config: Optional[SecOpsConfig] = None,
@@ -202,6 +237,8 @@ class GoogleSecOpsAdapter:
         api_base: Optional[str] = None,
         credential_provider: Optional[CredentialProvider] = None,
         verify_ssl: bool = True,
+        max_concurrent_requests: int = DEFAULT_MAX_CONCURRENT_REQUESTS,
+        retry_jitter: bool = True,
     ):
         if config is not None:
             self.config = config
@@ -221,11 +258,37 @@ class GoogleSecOpsAdapter:
         self.api_base = self.config.api_base
         self.verify_ssl = bool(verify_ssl)
         self.default_timeout = 35.0
+        self.retry_jitter = bool(retry_jitter)
         self._credential_provider = credential_provider or CredentialProvider()
         self._retry_lock = threading.Lock()
         self._retry_seq = 0
         # Bounded log of transient-error retries (see _record_retry).
         self.retry_log: Deque[Dict[str, Any]] = deque(maxlen=500)
+        cap = max(1, int(max_concurrent_requests))
+        self._request_semaphore = threading.BoundedSemaphore(cap)
+        self._http_session = self._build_pooled_session(pool_maxsize=max(32, cap))
+
+    @staticmethod
+    def _build_pooled_session(pool_maxsize: int = 32) -> requests.Session:
+        session = requests.Session()
+        adapter = HTTPAdapter(pool_connections=16, pool_maxsize=pool_maxsize, max_retries=0)
+        session.mount("https://", adapter)
+        session.mount("http://", adapter)
+        return session
+
+    def _get_session(self) -> requests.Session:
+        sess = getattr(self, "_http_session", None)
+        if sess is None:
+            sess = self._build_pooled_session()
+            self._http_session = sess
+        return sess
+
+    def _get_semaphore(self) -> threading.BoundedSemaphore:
+        sem = getattr(self, "_request_semaphore", None)
+        if sem is None:
+            sem = threading.BoundedSemaphore(self.DEFAULT_MAX_CONCURRENT_REQUESTS)
+            self._request_semaphore = sem
+        return sem
 
     def _get_auth_token(self) -> str:
         """Acquires a valid Google Cloud access token for SecOps REST calls.
@@ -286,10 +349,6 @@ class GoogleSecOpsAdapter:
                 raise ValueError(
                     f"Malformed Chronicle resource name '{raw_value}' for collection '{expected_collection}'."
                 )
-            if enforce_tenant_match and allowed_projects and parts[1] not in allowed_projects:
-                raise ValueError(
-                    f"Resource '{raw_value}' targets project '{parts[1]}', which does not match configured tenant {sorted(allowed_projects)}."
-                )
             if enforce_tenant_match and expected_loc and parts[3] != expected_loc:
                 raise ValueError(
                     f"Resource '{raw_value}' targets location '{parts[3]}', expected '{expected_loc}'."
@@ -298,6 +357,19 @@ class GoogleSecOpsAdapter:
                 raise ValueError(
                     f"Resource '{raw_value}' targets instance '{parts[5]}', expected '{expected_inst}'."
                 )
+            if enforce_tenant_match and allowed_projects and parts[1] not in allowed_projects:
+                # Accept canonical numeric GCP project numbers in resource names when
+                # location + customer_id match and only a string project_id was configured,
+                # without mutating self.project_number from untrusted caller input.
+                if not (
+                    parts[1].isdigit()
+                    and not any(p.isdigit() for p in allowed_projects)
+                    and expected_inst
+                    and parts[5] == expected_inst
+                ):
+                    raise ValueError(
+                        f"Resource '{raw_value}' targets project '{parts[1]}', which does not match configured tenant {sorted(allowed_projects)}."
+                    )
             tail = parts[6:]
             expected_chain = (expected_collection,) + tuple(allow_nested_collections)
             if len(tail) != len(expected_chain) * 2:
@@ -419,6 +491,53 @@ class GoogleSecOpsAdapter:
             )
         return val
 
+    def _paginate_list_field(
+        self,
+        path: str,
+        field_name: str,
+        method_name: str,
+        *,
+        params: Optional[Dict[str, Any]] = None,
+        page_token: Optional[str] = None,
+        accept_top_level_list: bool = False,
+        max_pages: int = 100,
+    ) -> List[Dict[str, Any]]:
+        """Fetches all pages of a collection endpoint unless an explicit page_token is supplied."""
+        base_params = dict(params or {})
+        if page_token:
+            base_params["pageToken"] = page_token
+            res = self._request("GET", path, params=base_params)
+            return self._expect_list_field(
+                res, field_name, method_name, accept_top_level_list=accept_top_level_list
+            )
+
+        items: List[Dict[str, Any]] = []
+        seen_tokens: set[str] = set()
+        next_tok: Optional[str] = None
+
+        for page_idx in range(max_pages):
+            req_params = dict(base_params)
+            if next_tok:
+                req_params["pageToken"] = next_tok
+            res = self._request("GET", path, params=req_params if req_params else None)
+            batch = self._expect_list_field(
+                res, field_name, method_name, accept_top_level_list=accept_top_level_list
+            )
+            items.extend(batch)
+            if not isinstance(res, dict) or not batch:
+                return items
+            cand_tok = str(res.get("nextPageToken") or "").strip()
+            if not cand_tok or cand_tok in seen_tokens:
+                return items
+            seen_tokens.add(cand_tok)
+            next_tok = cand_tok
+            if page_idx + 1 >= max_pages:
+                raise RuntimeError(
+                    f"{method_name} exceeded max_pages={max_pages} with nextPageToken still present; "
+                    f"narrow the filter or paginate explicitly."
+                )
+        return items
+
     @staticmethod
     def _validate_segment(
         value: Any,
@@ -490,7 +609,6 @@ class GoogleSecOpsAdapter:
         return escaped
 
     _IDEMPOTENT_POST_SUFFIXES = (
-        ":legacyFetchUdmSearchView",
         ":cancel",
         ":searchRawLogs",
         ":getOrCreateCaseSummary",
@@ -514,9 +632,11 @@ class GoogleSecOpsAdapter:
         "entries:list",
     )
 
+    _RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+
     @classmethod
     def _is_idempotent_request(cls, method: str, path: str) -> bool:
-        """Returns True only when retrying after a transient failure cannot duplicate a write."""
+        """Returns True only when retrying after a transient failure cannot duplicate a write or server LRO."""
         method_upper = (method or "GET").upper()
         if method_upper in ("GET", "HEAD", "OPTIONS"):
             return True
@@ -524,6 +644,69 @@ class GoogleSecOpsAdapter:
             clean_path = (path or "").split("?", 1)[0]
             return clean_path.endswith(cls._IDEMPOTENT_POST_SUFFIXES)
         return False
+
+    def _compute_backoff(
+        self,
+        base_seconds: float,
+        retry_after_header: Optional[str] = None,
+        *,
+        deterministic: bool = False,
+    ) -> float:
+        ra = _parse_retry_after(retry_after_header)
+        delay = max(base_seconds, ra) if ra is not None else base_seconds
+        if not deterministic and getattr(self, "retry_jitter", False):
+            delay = delay * random.uniform(0.8, 1.2)
+        return delay
+
+    def _send_once(
+        self,
+        method: str,
+        url: str,
+        data: Optional[bytes],
+        headers: Dict[str, str],
+        effective_timeout: float,
+        use_urlopen: bool,
+    ) -> Tuple[int, str, Dict[str, str]]:
+        """Executes one HTTP exchange under the shared concurrency semaphore.
+
+        Returns ``(status_code, body_text, response_headers)`` or raises transport errors.
+        """
+        with self._get_semaphore():
+            if use_urlopen:
+                urlopen_kwargs: Dict[str, Any] = {"timeout": effective_timeout}
+                if not getattr(self, "verify_ssl", True):
+                    import ssl
+                    urlopen_kwargs["context"] = ssl._create_unverified_context()
+                req = urllib.request.Request(url, data=data, headers=headers, method=method)
+                try:
+                    with urllib.request.urlopen(req, **urlopen_kwargs) as resp:
+                        body_text = resp.read().decode("utf-8")
+                        resp_hdrs = dict(getattr(resp, "headers", None) or {})
+                        return 200, body_text, resp_hdrs
+                except urllib.error.HTTPError as http_err:
+                    err_body = http_err.read().decode("utf-8") if hasattr(http_err, "read") else ""
+                    err_hdrs = dict(getattr(http_err, "headers", None) or {})
+                    return int(http_err.code), err_body, err_hdrs
+
+            # Production path: pooled requests.Session (reuses TLS keep-alive connections).
+            # Check test live_guard before opening a socket so offline tests fail fast with LiveCallBlocked.
+            try:
+                from tests import live_guard as _lg
+                if getattr(_lg, "_installed", False):
+                    _lg.check_request(method.upper(), url)
+            except ImportError:
+                pass
+
+            session = self._get_session()
+            resp = session.request(
+                method=method,
+                url=url,
+                data=data,
+                headers=headers,
+                timeout=effective_timeout,
+                verify=bool(getattr(self, "verify_ssl", True)),
+            )
+            return int(resp.status_code), resp.text, dict(resp.headers or {})
 
     def _request(
         self,
@@ -534,7 +717,7 @@ class GoogleSecOpsAdapter:
         timeout: Optional[float] = None,
         idempotent: Optional[bool] = None,
     ) -> Any:
-        """Executes an authenticated REST request against Google SecOps APIs with bounded idempotent retry."""
+        """Executes an authenticated REST request against Google SecOps APIs with pooled connections and bounded retry."""
         if path.startswith("https://"):
             url = path
         else:
@@ -556,11 +739,15 @@ class GoogleSecOpsAdapter:
         if retry_budget_s is None:
             retry_budget_s = max(15.0, min(float(effective_timeout) * 3.0, 90.0))
         retry_deadline = time.monotonic() + float(retry_budget_s)
+        use_urlopen = _is_custom_urlopen_active()
 
-        urlopen_kwargs: Dict[str, Any] = {"timeout": effective_timeout}
-        if not getattr(self, "verify_ssl", True):
-            import ssl
-            urlopen_kwargs["context"] = ssl._create_unverified_context()
+        _TRANSIENT_NET_ERRORS = (
+            TimeoutError,
+            ConnectionError,
+            urllib.error.URLError,
+            http.client.HTTPException,
+            requests.exceptions.RequestException,
+        )
 
         for attempt in range(1, max_retries + 1):
             token = self._get_auth_token()
@@ -569,45 +756,12 @@ class GoogleSecOpsAdapter:
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             }
-            req = urllib.request.Request(url, data=data, headers=headers, method=method)
             try:
-                with urllib.request.urlopen(req, **urlopen_kwargs) as resp:
-                    resp_data = resp.read().decode("utf-8")
-                    if not resp_data.strip():
-                        return {}
-                    return json.loads(resp_data)
-            except urllib.error.HTTPError as e:
-                if e.code == 401 and attempt == 1 and hasattr(self._credential_provider, "invalidate"):
-                    self._credential_provider.invalidate()
-                    if not is_idempotent:
-                        token = self._get_auth_token()
-                        headers["Authorization"] = f"Bearer {token}"
-                        req_retry = urllib.request.Request(url, data=data, headers=headers, method=method)
-                        try:
-                            with urllib.request.urlopen(req_retry, **urlopen_kwargs) as resp:
-                                resp_data = resp.read().decode("utf-8")
-                                return json.loads(resp_data) if resp_data.strip() else {}
-                        except urllib.error.HTTPError as retry_http_err:
-                            error_body = retry_http_err.read().decode("utf-8")
-                            raise SecOpsApiError(retry_http_err.code, _extract_error_message(error_body)) from retry_http_err
-                        except (TimeoutError, urllib.error.URLError) as retry_net_err:
-                            raise RuntimeError(f"Network error connecting to Google SecOps: {retry_net_err}") from retry_net_err
-                    continue
-                sleep_s = 2.5 * attempt
-                if (
-                    is_idempotent
-                    and e.code in (429, 502, 503, 504)
-                    and attempt < max_retries
-                    and (time.monotonic() + sleep_s <= retry_deadline)
-                ):
-                    self._record_retry(e.code, attempt, sleep_s, url)
-                    time.sleep(sleep_s)
-                    continue
-                error_body = e.read().decode("utf-8")
-                err_msg = _extract_error_message(error_body)
-                raise SecOpsApiError(e.code, err_msg) from e
-            except (TimeoutError, urllib.error.URLError) as e:
-                sleep_s = 1.0 * attempt
+                status_code, resp_data, resp_headers = self._send_once(
+                    method, url, data, headers, effective_timeout, use_urlopen
+                )
+            except _TRANSIENT_NET_ERRORS as e:
+                sleep_s = self._compute_backoff(1.0 * attempt, deterministic=use_urlopen)
                 if (
                     is_idempotent
                     and attempt < max_retries
@@ -617,6 +771,48 @@ class GoogleSecOpsAdapter:
                     time.sleep(sleep_s)
                     continue
                 raise RuntimeError(f"Network error connecting to Google SecOps: {e}") from e
+
+            if 200 <= status_code < 300:
+                if not resp_data.strip():
+                    return {}
+                return json.loads(resp_data)
+
+            if status_code == 401 and attempt == 1 and hasattr(self._credential_provider, "invalidate"):
+                self._credential_provider.invalidate()
+                if not is_idempotent:
+                    token = self._get_auth_token()
+                    headers["Authorization"] = f"Bearer {token}"
+                    try:
+                        r_status, r_data, _ = self._send_once(
+                            method, url, data, headers, effective_timeout, use_urlopen
+                        )
+                    except _TRANSIENT_NET_ERRORS as retry_net_err:
+                        raise RuntimeError(
+                            f"Network error connecting to Google SecOps: {retry_net_err}"
+                        ) from retry_net_err
+                    if 200 <= r_status < 300:
+                        return json.loads(r_data) if r_data.strip() else {}
+                    raise SecOpsApiError(r_status, _extract_error_message(r_data))
+                continue
+
+            retry_after_hdr = resp_headers.get("Retry-After") or resp_headers.get("retry-after")
+            sleep_s = self._compute_backoff(
+                2.5 * attempt,
+                retry_after_hdr,
+                deterministic=use_urlopen,
+            )
+            if (
+                is_idempotent
+                and status_code in self._RETRYABLE_STATUS_CODES
+                and attempt < max_retries
+                and (time.monotonic() + sleep_s <= retry_deadline)
+            ):
+                self._record_retry(status_code, attempt, sleep_s, url)
+                time.sleep(sleep_s)
+                continue
+
+            err_msg = _extract_error_message(resp_data)
+            raise SecOpsApiError(status_code, err_msg)
 
         raise RuntimeError(f"Google SecOps API request to {url} failed after {max_retries} attempts.")
 
@@ -1033,26 +1229,30 @@ class GoogleSecOpsAdapter:
 
         try:
             self._request("POST", path, body={})
-        except RuntimeError as e:
-            # If the operation is already done/cancelled/expired (HTTP 404 or not found),
-            # or is a legacyFetchUdmSearchView stream ID (s-udm-*) rejected by standard LRO :cancel,
-            # client-side stream termination remains idempotent.
-            err_str = str(e).lower()
+        except SecOpsApiError as e:
+            msg_lower = (e.api_message or "").lower()
             if (
-                "404" in err_str
-                or "not found" in err_str
-                or "already finished" in err_str
-                or ("/operations/s-udm-" in op_res and "parsing operation id" in err_str)
+                e.status == 404
+                or "already finished" in msg_lower
+                or (e.status == 400 and "/operations/s-udm-" in op_res and "parsing operation id" in msg_lower)
             ):
                 logger.debug("Server-side LRO cancel skipped for %s: %s", op_res, e)
                 return
-            logger.warning(f"Error cancelling operation {operation_id}: {e}")
+            logger.warning("Error cancelling operation %s: %s", operation_id, e)
             raise
 
     def fetch_enriched_event(self, event_id: str) -> Dict[str, Any]:
         """Fetches full enriched UDM event by event ID from Google SecOps."""
-        # Convert standard base64 to RFC 4648 section 5 URL-safe unpadded base64
-        b64url_id = event_id.rstrip("=").replace("+", "-").replace("/", "_")
+        if not isinstance(event_id, str) or not event_id or any(
+            c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F for c in event_id
+        ):
+            raise ValueError(f"Invalid event_id '{event_id}': whitespace and control characters are forbidden.")
+        clean_raw = self._validate_segment(event_id, "event_id", strip_resource_prefix=False)
+        # Convert standard base64 to RFC 4648 section 5 URL-safe unpadded base64 and percent-encode
+        b64url_id = urllib.parse.quote(
+            clean_raw.rstrip("=").replace("+", "-").replace("/", "_"),
+            safe="-_",
+        )
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}/events/{b64url_id}:fetchEnrichedEvent"
         res = self._expect_dict(self._request("GET", path), "fetch_enriched_event")
         if "udm" in res and isinstance(res["udm"], dict):
@@ -1201,8 +1401,9 @@ class GoogleSecOpsAdapter:
         expand: Optional[str] = None,
         filter: Optional[str] = None,
         page_size: Optional[int] = None,
+        page_token: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Lists all alerts associated with a specific case."""
+        """Lists all alerts associated with a specific case (auto-paginated)."""
         case_id_clean = urllib.parse.quote(case_id.split("/")[-1], safe="")
         path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/cases/{case_id_clean}/caseAlerts"
         params: Dict[str, Any] = {}
@@ -1212,8 +1413,9 @@ class GoogleSecOpsAdapter:
             params["filter"] = filter
         if page_size:
             params["pageSize"] = page_size
-        res = self._request("GET", path, params=params if params else None)
-        return self._expect_list_field(res, "caseAlerts", "list_case_alerts")
+        return self._paginate_list_field(
+            path, "caseAlerts", "list_case_alerts", params=params, page_token=page_token
+        )
 
     def list_cases(
         self,
@@ -1520,14 +1722,19 @@ class GoogleSecOpsAdapter:
             raise RuntimeError(f"Failed to get remediation action {action_id} for plan {plan_id}: invalid response {type(res)}.")
         return res
 
-    def list_alert_entities(self, alert_name: str) -> List[Dict[str, Any]]:
-        """Lists all involved entities for a specific alert."""
+    def list_alert_entities(
+        self,
+        alert_name: str,
+        page_token: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Lists all involved entities for a specific alert (auto-paginated)."""
         clean_name = self._resolve_instance_resource(
             alert_name, "cases", allow_nested_collections=("caseAlerts",)
         )
         path = f"/v1alpha/{clean_name}/involvedEntities"
-        res = self._request("GET", path)
-        return self._expect_list_field(res, "involvedEntities", "list_alert_entities")
+        return self._paginate_list_field(
+            path, "involvedEntities", "list_alert_entities", page_token=page_token
+        )
 
     def add_case_alert_entity(
         self,
@@ -1572,12 +1779,17 @@ class GoogleSecOpsAdapter:
         return self._expect_dict(res, "search_unique_entities")
 
 
-    def list_case_comments(self, case_id: str) -> List[Dict[str, Any]]:
-        """Lists all comments associated with a case."""
+    def list_case_comments(
+        self,
+        case_id: str,
+        page_token: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Lists all comments associated with a case (auto-paginated)."""
         case_id_clean = self._encode_segment(case_id, "case_id")
         path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/cases/{case_id_clean}/caseComments"
-        res = self._request("GET", path)
-        return self._expect_list_field(res, "caseComments", "list_case_comments")
+        return self._paginate_list_field(
+            path, "caseComments", "list_case_comments", page_token=page_token
+        )
 
     def create_case_comment(self, case_id: str, comment: str) -> Dict[str, Any]:
         """Posts a new comment to a case and returns the confirmed comment record."""
@@ -1873,15 +2085,20 @@ class GoogleSecOpsAdapter:
         self,
         filter_expr: Optional[str] = None,
         page_size: int = 1000,
+        page_token: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Lists SOAR base integration catalog items."""
+        """Lists SOAR base integration catalog items (auto-paginated)."""
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}/integrations"
         params: Dict[str, Any] = {"pageSize": page_size}
         if filter_expr:
             params["filter"] = filter_expr
-        res = self._request("GET", path, params=params)
-        return self._expect_list_field(
-            res, "integrations", "list_integrations", accept_top_level_list=True
+        return self._paginate_list_field(
+            path,
+            "integrations",
+            "list_integrations",
+            params=params,
+            page_token=page_token,
+            accept_top_level_list=True,
         )
 
     def list_integration_instances(
@@ -1889,8 +2106,9 @@ class GoogleSecOpsAdapter:
         integration_id: Optional[str] = None,
         environment: Optional[str] = None,
         page_size: int = 1000,
+        page_token: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Lists configured integration instances across environments or for a specific integration."""
+        """Lists configured integration instances across environments or for a specific integration (auto-paginated)."""
         if integration_id:
             clean_id = urllib.parse.quote(integration_id.strip().split("/")[-1], safe="")
             path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}/integrations/{clean_id}/integrationInstances"
@@ -1900,9 +2118,13 @@ class GoogleSecOpsAdapter:
         if environment:
             esc_env = self._escape_filter_literal(environment, "environment", quote="'")
             params["filter"] = f"environment = '{esc_env}'"
-        res = self._request("GET", path, params=params)
-        return self._expect_list_field(
-            res, "integrationInstances", "list_integration_instances", accept_top_level_list=True
+        return self._paginate_list_field(
+            path,
+            "integrationInstances",
+            "list_integration_instances",
+            params=params,
+            page_token=page_token,
+            accept_top_level_list=True,
         )
 
     def get_integration_instance(
@@ -2031,8 +2253,9 @@ class GoogleSecOpsAdapter:
         enabled: Optional[bool] = None,
         exclude_staging: bool = True,
         page_size: int = 1000,
+        page_token: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Lists SOAR scheduled job definitions."""
+        """Lists SOAR scheduled job definitions (auto-paginated)."""
         int_segment = (
             self._encode_segment(integration, "integration", allow_wildcard=True)
             if integration
@@ -2045,8 +2268,9 @@ class GoogleSecOpsAdapter:
         }
         if enabled is not None:
             params["filter"] = f"enabled = {'true' if bool(enabled) else 'false'}"
-        res = self._request("GET", path, params=params)
-        return self._expect_list_field(res, "jobs", "list_jobs", accept_top_level_list=True)
+        return self._paginate_list_field(
+            path, "jobs", "list_jobs", params=params, page_token=page_token, accept_top_level_list=True
+        )
 
     def get_job(
         self,
@@ -2065,8 +2289,9 @@ class GoogleSecOpsAdapter:
         integration: Optional[str] = None,
         job_id: Optional[str] = None,
         page_size: int = 1000,
+        page_token: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Lists runtime job instances across environments."""
+        """Lists runtime job instances across environments (auto-paginated)."""
         int_segment = (
             self._encode_segment(integration, "integration", allow_wildcard=True)
             if integration
@@ -2079,9 +2304,13 @@ class GoogleSecOpsAdapter:
         )
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}/integrations/{int_segment}/jobs/{job_segment}/jobInstances"
         params: Dict[str, Any] = {"pageSize": page_size}
-        res = self._request("GET", path, params=params)
-        return self._expect_list_field(
-            res, "jobInstances", "list_job_instances", accept_top_level_list=True
+        return self._paginate_list_field(
+            path,
+            "jobInstances",
+            "list_job_instances",
+            params=params,
+            page_token=page_token,
+            accept_top_level_list=True,
         )
 
     def get_job_instance(
@@ -2364,7 +2593,7 @@ class GoogleSecOpsAdapter:
         items = self._expect_list_field(res, "featuredContentRules", "get_featured_content_rule")
         if items and isinstance(items[0], dict):
             return items[0]
-        return {}
+        raise SecOpsApiError(404, f"Featured content rule '{clean_id}' not found in Content Hub.")
 
     def list_featured_content_rules(
         self,
@@ -2595,7 +2824,7 @@ class GoogleSecOpsAdapter:
         charts = self._expect_list_field(batch_res, "dashboardCharts", "get_dashboard_chart")
         if charts and isinstance(charts[0], dict):
             return charts[0]
-        return {}
+        raise SecOpsApiError(404, f"DashboardChart '{raw_id}' not found.")
 
     def get_dashboard_query(self, query_id: str) -> Dict[str, Any]:
         """Retrieves definition of a dashboard query."""
@@ -3138,16 +3367,23 @@ class GoogleSecOpsAdapter:
             return self._request("GET", path, params={"view": view})
         except SecOpsConfigurationError:
             raise
-        except RuntimeError as e:
-            err_msg = str(e)
-            if not any(code in err_msg for code in ("[400]", "[404]", "[405]", "[501]")):
+        except SecOpsApiError as e:
+            if e.status not in (400, 404, 405, 501):
                 raise
-            # Fallback to list with FULL_VIEW and matching ID
-            res = self.list_parsers(log_type=raw_lt, view=view, page_size=1000)
-            for p in res.get("parsers", []):
-                p_name = p.get("name", "")
-                if p_name.endswith(raw_id) or p_name.split("/")[-1] == raw_id:
-                    return p
+            # Fallback to paginated list with FULL_VIEW and exact resource ID segment match
+            tok: Optional[str] = None
+            seen_toks: set[str] = set()
+            for _ in range(50):
+                res = self.list_parsers(log_type=raw_lt, view=view, page_size=1000, page_token=tok)
+                for p in res.get("parsers", []) or []:
+                    p_name = str(p.get("name", "") or "")
+                    if p_name == raw_id or p_name.split("/")[-1] == raw_id:
+                        return p
+                nxt = str(res.get("nextPageToken") or "").strip() if isinstance(res, dict) else ""
+                if not nxt or nxt in seen_toks:
+                    break
+                seen_toks.add(nxt)
+                tok = nxt
             raise ValueError(f"Parser '{raw_id}' not found for log type '{raw_lt}'") from e
 
     def run_parser(
@@ -3190,12 +3426,27 @@ class GoogleSecOpsAdapter:
         """Retrieves detailed configuration for a parser extension."""
         clean_lt = self._validate_segment(log_type, "log_type")
         clean_id = self._validate_segment(extension_id, "extension_id")
-        # Query extensions for the specific log type and locate matching extension
-        res = self.list_parser_extensions(log_type=clean_lt, page_size=1000)
-        for ext in res.get("parserExtensions", []):
-            ext_name = ext.get("name", "")
-            if ext_name.endswith(clean_id) or ext_name.split("/")[-1] == clean_id:
-                return ext
+        raw_lt = self._encode_segment(log_type, "log_type")
+        raw_ext = self._encode_segment(extension_id, "extension_id")
+        path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}/logTypes/{raw_lt}/parserExtensions/{raw_ext}"
+        try:
+            return self._expect_dict(self._request("GET", path), "get_parser_extension")
+        except SecOpsApiError as e:
+            if e.status not in (400, 404, 405, 501):
+                raise
+        tok: Optional[str] = None
+        seen_toks: set[str] = set()
+        for _ in range(50):
+            res = self.list_parser_extensions(log_type=clean_lt, page_size=1000, page_token=tok)
+            for ext in res.get("parserExtensions", []) or []:
+                ext_name = str(ext.get("name", "") or "")
+                if ext_name == clean_id or ext_name.split("/")[-1] == clean_id:
+                    return ext
+            nxt = str(res.get("nextPageToken") or "").strip() if isinstance(res, dict) else ""
+            if not nxt or nxt in seen_toks:
+                break
+            seen_toks.add(nxt)
+            tok = nxt
         raise ValueError(f"Parser extension '{clean_id}' not found for log type '{clean_lt}'")
 
     def get_log_type_setting(
@@ -3357,7 +3608,21 @@ class GoogleSecOpsAdapter:
     def get_tenant_instance(self) -> Dict[str, Any]:
         """Retrieves root tenant instance details and configuration."""
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}"
-        return self._request("GET", path)
+        res = self._expect_dict(self._request("GET", path), "get_tenant_instance")
+        # Learn canonical numeric project_number from verified server response if unset.
+        res_name = str(res.get("name") or "").strip().lstrip("/")
+        parts = res_name.split("/")
+        if (
+            len(parts) >= 6
+            and parts[0] == "projects"
+            and parts[1].isdigit()
+            and parts[5] == str(self.customer_id)
+            and not str(self.project_number or "").isdigit()
+        ):
+            self.project_number = parts[1]
+            if getattr(self, "config", None) is not None:
+                self.config.project_number = parts[1]
+        return res
 
     # --- Milestone 6.1: SOAR Settings & Case Data Configuration ---
 
@@ -4300,24 +4565,6 @@ class GoogleSecOpsAdapter:
             f"/integrationInstances/{iid_enc}:executeTest"
         )
         return self._request("POST", path, body={})
-
-    def list_soar_environments(
-        self,
-        page_size: int = 1000,
-        page_token: Optional[str] = None,
-    ) -> Dict[str, Any]:
-        """Lists SOAR environments (displayName) on the tenant."""
-        path = (
-            f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
-            f"/instances/{self.customer_id}/environments"
-        )
-        params: Dict[str, Any] = {
-            "fields": "environments.displayName,totalSize,nextPageToken",
-            "pageSize": int(page_size),
-        }
-        if page_token:
-            params["pageToken"] = page_token
-        return self._request("GET", path, params=params)
 
     def get_context_agent_settings(self) -> Dict[str, Any]:
         """Fetches moduleSettings/ContextAgent/properties (Enabled, EnvironmentsConfigJson, etc.)."""

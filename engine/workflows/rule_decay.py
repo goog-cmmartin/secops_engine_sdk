@@ -97,6 +97,7 @@ def calculate_decay_score(
     compiler_diagnostics: Optional[List[str]] = None,
     is_live: Optional[bool] = None,
     telemetry_available: bool = True,
+    now: Optional[datetime] = None,
 ) -> Tuple[int, List[str], str, int]:
     """Computes the Decay Prioritization Score (DPS: 0-100) and operational classification.
 
@@ -174,7 +175,9 @@ def calculate_decay_score(
 
     # 5. Staleness calculation
     days_stale = 0
-    now = datetime.now(timezone.utc)
+    eval_now = now or datetime.now(timezone.utc)
+    if eval_now.tzinfo is None:
+        eval_now = eval_now.replace(tzinfo=timezone.utc)
     rev_time_str = None
 
     if hasattr(rule_detail, "revision_create_time") and rule_detail.revision_create_time:
@@ -190,7 +193,7 @@ def calculate_decay_score(
             parsed_dt = datetime.fromisoformat(clean_ts)
             if parsed_dt.tzinfo is None:
                 parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
-            delta = now - parsed_dt
+            delta = eval_now - parsed_dt
             days_stale = max(0, delta.days)
         except Exception:
             days_stale = 0

@@ -21,6 +21,7 @@ import sys
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 PRODUCTION_PREFIXES = (
+    "secops_engine_sdk/",
     "adapters/",
     "agents/",
     "benchmarks/",
@@ -30,19 +31,26 @@ PRODUCTION_PREFIXES = (
     "run_tui.py",
 )
 
+# Matches standalone words, snake_case segments, and CamelCase segments (e.g. MockAdapter, fake_events, SAMPLE_CASES).
 BANNED_MOCK_PATTERN = re.compile(
-    r"\b(?:mock|Mock|MOCK|fixture|Fixture|dummy|Dummy|fake|Fake|"
-    r"sampleData|sample_data|placeholderData|placeholder_data|testData|test_data)\b"
+    r"(?:mock|Mock|MOCK|fixture|Fixture|FIXTURE|dummy|Dummy|DUMMY|fake|Fake|FAKE|"
+    r"sampleData|sample_data|SAMPLE_DATA|placeholderData|placeholder_data|"
+    r"testData|test_data|TEST_DATA)"
 )
 
-# Check existing production files where legacy docstrings/comments might exist?
-# Wait: let's scan git-tracked production files or check exact AGENTS.md §4 directories!
+# Legitimate Google SecOps SOAR wire-schema keys containing banned substrings.
+ALLOWED_SCHEMA_KEYS = ("isDebugMockData",)
+
 STRICT_ANTI_MOCK_DIRS = (
+    "secops_engine_sdk/",
     "adapters/",
+    "agents/",
     "clients/cli/",
+    "clients/desktop/",
     "clients/tui/",
     "clients/web/",
     "engine/",
+    "runbooks/",
     "run_tui.py",
 )
 
@@ -144,9 +152,12 @@ def check_anti_mock_terms() -> list[str]:
             continue
         for lineno, line in enumerate(lines, 1):
             stripped = line.strip()
-            if stripped.startswith("#"):
+            if stripped.startswith("#") or stripped.startswith("//"):
                 continue
-            m = BANNED_MOCK_PATTERN.search(line)
+            scrubbed = line
+            for allowed in ALLOWED_SCHEMA_KEYS:
+                scrubbed = scrubbed.replace(allowed, "")
+            m = BANNED_MOCK_PATTERN.search(scrubbed)
             if m:
                 errors.append(f"{rel}:{lineno}: banned identifier '{m.group(0)}'")
     return errors

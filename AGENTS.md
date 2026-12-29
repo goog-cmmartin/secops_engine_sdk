@@ -7,7 +7,7 @@ This document outlines the mandatory operational invariants, architectural bound
 ## 1. Non-Negotiable Invariants
 
 1. **Strict Origin of Production Data:**
-   - Production data must originate exclusively from `SecOpsClient` communicating with live Google SecOps endpoints.
+   - Production data must originate exclusively from `GoogleSecOpsAdapter` (`adapters/google_secops.py`) communicating with live Google SecOps endpoints.
    - Zero mock, fixture, synthetic, fake, dummy, sample, or fabricated SecOps data is permitted anywhere in production code.
 
 2. **Error Visibility & Integrity:**
@@ -105,12 +105,12 @@ To maintain separation of concerns and avoid contamination, agents must operate 
 * **Objective:** Implement workflow contracts in the SecOps Engine.
 * **Authoritative Inputs (in priority order):**
   1. Approved workflow specifications (`specs/**/*.yaml`)
-  2. Engine acceptance and unit tests (`tests/engine/**/*`)
-  3. Generated SecOps API types & client (`engine/api/**/*`)
+  2. Engine acceptance and unit tests (`tests/test_*.py`)
+  3. Domain types & SecOps adapter (`engine/domain.py`, `adapters/google_secops.py`)
   4. Architecture invariants in `AGENTS.md`
 * **Rules:**
   - Strict compliance with no-mock invariant.
-  - Implement through `SecOpsClient`.
+  - Implement through `GoogleSecOpsAdapter`.
   - Preserve cancellation, pagination, error propagation, and streaming semantics.
   - If a specification cannot be fulfilled with known APIs, halt and report `BLOCKED_API_MAPPING`.
 

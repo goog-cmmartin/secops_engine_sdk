@@ -3,9 +3,8 @@
 Auto-generated from agents/manifests/mitre_attack_agent.yaml. Do not edit directly.
 """
 
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
-from typing import Dict, List, Optional, Any
 from agents.core.base_adk_agent import BaseSecOpsAdkAgent
 from engine.facade import SecOpsEngine
 from agents.core.proposal_manager import ProposalManager

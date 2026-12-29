@@ -981,6 +981,7 @@ class SecOpsEngine:
                 handler=self.search_udm,
                 mcp_tool_name="search_udm",
                 composed=True,
+                agent={"tenant_read_only": True},
                 evidence_path="evidence/search/udm",
             )
         )
@@ -1091,6 +1092,7 @@ class SecOpsEngine:
                 handler=self.investigate_event,
                 mcp_tool_name="investigate_event",
                 composed=True,
+                agent={"tenant_read_only": True},
                 evidence_path="evidence/event/investigate",
             )
         )
@@ -1181,6 +1183,7 @@ class SecOpsEngine:
                 handler=self.investigate_case,
                 mcp_tool_name="investigate_case",
                 composed=True,
+                agent={"tenant_read_only": True},
                 evidence_path="evidence/case/investigate",
             )
         )
@@ -1501,6 +1504,7 @@ class SecOpsEngine:
                 handler=self.investigate_alert,
                 mcp_tool_name="investigate_alert",
                 composed=True,
+                agent={"tenant_read_only": True},
                 evidence_path="evidence/alert/investigate",
             )
         )
@@ -2299,6 +2303,7 @@ class SecOpsEngine:
                 handler=self.get_dashboard,
                 mcp_tool_name="get_dashboard",
                 composed=True,
+                agent={"tenant_read_only": True},
                 evidence_path="evidence/dashboard/get",
             )
         )
@@ -4150,7 +4155,7 @@ class SecOpsEngine:
         self,
         capability_id: str,
         *args: Any,
-        enforce_agent_policy: bool = False,
+        enforce_agent_policy: bool = True,
         **kwargs: Any,
     ) -> Any:
         """Universal capability dispatcher.
@@ -4161,8 +4166,8 @@ class SecOpsEngine:
         Args:
             capability_id: Capability ID or MCP tool name.
             *args: Positional arguments forwarded to the capability handler.
-            enforce_agent_policy: When True, enforces the require-filter policy on
-                unbounded queries (Invariant #9) before invoking the handler.
+            enforce_agent_policy: Defaults to True so autonomous dispatchers enforce
+                the require-filter policy on unbounded queries (Invariant #9).
             **kwargs: Keyword arguments forwarded to the capability handler.
 
         Returns:
@@ -5175,6 +5180,7 @@ class SecOpsEngine:
         escalate_alert_priority: Optional[str] = None,
         post_comment: bool = False,
         dry_run: bool = False,
+        escalate_only_on_findings: bool = False,
     ) -> CaseAiInvestigationResult:
         """Executes deep autonomous AI investigation and UDM threat hunting on a case (`case.ai_investigate`).
 
@@ -5192,6 +5198,7 @@ class SecOpsEngine:
             escalate_alert_priority=escalate_alert_priority,
             post_comment=post_comment,
             dry_run=dry_run,
+            escalate_only_on_findings=escalate_only_on_findings,
         )
 
     def get_case_timeline(self, case_id: Union[str, int]) -> CaseTimeline:

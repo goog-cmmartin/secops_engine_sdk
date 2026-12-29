@@ -556,8 +556,15 @@ class GetCuratedRuleDetailWorkflow:
 
         # Fast path: if identifier looks like a rule ID (e.g. starts with 'ur_'), fetch directly from Content Hub
         if identifier.startswith("ur_") or identifier.startswith("projects/"):
+            from adapters.google_secops import SecOpsApiError
+
             clean_id = identifier.split("/")[-1]
-            featured_direct = self.adapter.get_featured_content_rule(clean_id)
+            try:
+                featured_direct = self.adapter.get_featured_content_rule(clean_id)
+            except SecOpsApiError as api_err:
+                if api_err.status != 404:
+                    raise
+                featured_direct = None
             if featured_direct and isinstance(featured_direct, dict) and featured_direct.get("name"):
                 c_meta = featured_direct.get("contentMetadata", {})
                 rule_set_data = featured_direct.get("ruleSet", {})

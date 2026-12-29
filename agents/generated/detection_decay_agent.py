@@ -3,12 +3,11 @@
 Auto-generated from agents/manifests/detection_decay_agent.yaml. Do not edit directly.
 """
 
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
 import difflib
 from datetime import datetime, timezone
 import json
 import logging
-from typing import Any, Dict, List, Optional
 from agents.core.proposal_manager import PreflightProof
 from engine.workflows.rule_decay import (
     calculate_decay_score,
@@ -397,23 +396,27 @@ class DetectionDecayAgentAgent(BaseSecOpsAdkAgent):
             except Exception as v_err:
                 preflight.compiler_diagnostics = [f"Compiler preflight check failed: {v_err}"]
 
-        effective_diff = proposed_diff
-        if not effective_diff or effective_diff.strip() == "":
-            orig_text = ""
-            if self.engine:
-                try:
-                    r_detail = self.engine.get_rule(target_resource_id, view="FULL")
-                    orig_text = getattr(r_detail, "rule_text", "") or getattr(r_detail, "text", "")
-                except Exception:
-                    pass
-            if orig_text:
-                diff_lines = list(difflib.unified_diff(
-                    orig_text.splitlines(keepends=True),
-                    refactored_rule_text.splitlines(keepends=True),
-                    fromfile=f"a/{target_resource_id}.yaral",
-                    tofile=f"b/{target_resource_id}.yaral",
-                ))
-                effective_diff = "".join(diff_lines)
+        # Always derive unified diff from live baseline rule text when engine is attached (H5)
+        if self.engine:
+            r_detail = self.engine.get_rule(target_resource_id, view="FULL")
+            orig_text = getattr(r_detail, "rule_text", "") or getattr(r_detail, "text", "")
+            if not orig_text or not str(orig_text).strip():
+                raise ValueError(
+                    f"Cannot submit proposal for '{target_resource_id}': baseline rule text is empty or unavailable."
+                )
+            diff_lines = list(difflib.unified_diff(
+                orig_text.splitlines(keepends=True),
+                refactored_rule_text.splitlines(keepends=True),
+                fromfile=f"a/{target_resource_id}.yaral",
+                tofile=f"b/{target_resource_id}.yaral",
+            ))
+            effective_diff = "".join(diff_lines)
+            if not effective_diff.strip():
+                raise ValueError(
+                    f"Cannot submit proposal for '{target_resource_id}': refactored rule text is identical to current live rule."
+                )
+        else:
+            effective_diff = proposed_diff
 
         mutation_payload = {
             "rule_text": refactored_rule_text,

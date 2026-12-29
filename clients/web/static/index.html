@@ -1443,6 +1443,9 @@
     (function () {
       const meta = document.querySelector('meta[name="secops-api-token"]');
       const token = meta ? meta.getAttribute('content') : '';
+      if (meta && meta.parentNode) {
+        meta.parentNode.removeChild(meta);
+      }
       if (!token || typeof window.fetch !== 'function') return;
       const origFetch = window.fetch.bind(window);
       window.fetch = function (input, init) {
@@ -1463,7 +1466,6 @@
   </script>
   <script src="/static/vendor/marked.min.js"></script>
   <script src="/static/vendor/purify.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <script src="/static/vendor/cytoscape.min.js"></script>
   <script src="/static/app.js?v=2.9.0"></script>
   <script src="/static/knowledge_graph.js?v=1.0.0"></script>

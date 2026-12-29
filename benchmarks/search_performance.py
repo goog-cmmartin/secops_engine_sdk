@@ -81,13 +81,18 @@ def run_benchmark(
         batch_times: List[float] = []
         batches_received: int = 0
 
-        def on_batch(batch: SearchBatchResult, session: SearchSession):
+        def on_batch(
+            batch: SearchBatchResult,
+            session: SearchSession,
+            _t_start: float = t_start,
+            _batch_times: List[float] = batch_times,
+        ):
             nonlocal ttfr, batches_received
             now_t = time.perf_counter()
             if ttfr is None and batch.events:
-                ttfr = now_t - t_start
+                ttfr = now_t - _t_start
             batches_received += 1
-            batch_times.append(now_t - t_start)
+            _batch_times.append(now_t - _t_start)
 
         req = SearchRequest(
             query=query,

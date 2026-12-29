@@ -9,8 +9,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from engine.taxonomy import (
     REQUIRE_FILTER_POLICY_KEY,
+    VALID_API_STATUSES,
     VALID_CARDINALITIES,
     VALID_KINDS,
+    derive_api_status,
     derive_cardinality,
     derive_domain,
     derive_kind,
@@ -44,6 +46,8 @@ class WorkflowCapability:
     # require-filter policy is auto-attached to every unbounded query.
     cardinality: Optional[str] = None
     agent: Dict[str, Any] = field(default_factory=dict)
+    filter_params: Optional[Tuple[str, ...]] = None
+    api_status: Optional[str] = None
 
     def __post_init__(self) -> None:
         """Derive taxonomy fields from existing data; explicit values win."""
@@ -99,6 +103,15 @@ class WorkflowCapability:
                 f"declares cardinality={self.cardinality!r}; only queries have "
                 f"a result-set cardinality."
             )
+        if self.filter_params is not None:
+            self.filter_params = tuple(self.filter_params)
+        if self.api_status is None:
+            self.api_status = derive_api_status(self.capability_id)
+        if self.api_status not in VALID_API_STATUSES:
+            raise ValueError(
+                f"Capability '{self.capability_id}' has invalid api_status "
+                f"'{self.api_status}'; must be one of {sorted(VALID_API_STATUSES)}."
+            )
         # Auto-attach the require-filter policy to every unbounded query so
         # an autonomous agent cannot page an entire tenant unfiltered. An
         # explicit False is respected only if a human has justified it.
@@ -106,34 +119,87 @@ class WorkflowCapability:
             self.agent.setdefault(REQUIRE_FILTER_POLICY_KEY, True)
 
 
-_NON_FILTER_PARAM_NAMES = frozenset({
-    "limit",
-    "max_results",
-    "page_size",
-    "page_number",
-    "page_token",
-    "order_by",
-    "max_events",
-    "receive_limit",
-    "batch_size",
-    "max_values_per_field",
-    "max_aggregations",
-    "case_insensitive",
-    "case_sensitive",
-    "generate_ai_overview",
-    "include_field_schemas",
-    "view",
-    "on_batch",
-    "on_state_change",
-    "cancel_token",
-    "poll_interval",
-    "max_poll_seconds",
+# Explicit allow-list of parameter names recognized as narrowing filters on
+# unbounded queries (Invariant #9). Pagination controls, boolean flags like
+# `all_pages=True` or `include_*`, and lookback windows (`lookback_hours`)
+# are intentionally excluded so they can never satisfy the filter requirement.
+ALLOWED_FILTER_PARAM_NAMES = frozenset({
+    "_arg_0",
+    "request",
+    "query",
+    "filter",
+    "filter_expr",
+    "user_sql",
+    "case_id",
+    "alert_id",
+    "alert_identifier",
+    "rule_id",
+    "rule_id_or_name",
+    "table_name_or_id",
+    "integration",
+    "integration_id",
+    "instance_id",
+    "job_id",
+    "job_instance_id",
+    "connector_id",
+    "identifier_or_title",
+    "category",
+    "category_id",
+    "status",
+    "state",
+    "state_filter",
+    "agent_state",
+    "activity_type",
+    "playbook_type",
+    "pack_type",
+    "dashboard_type",
+    "feed_source_type",
+    "log_type",
+    "log_types",
+    "target_log_type",
+    "enrichment_type",
+    "view_type",
+    "field_type",
+    "template_type",
+    "entity_type",
+    "sla_type",
+    "scope",
+    "environment",
+    "environments",
+    "tags",
+    "priorities",
+    "stages",
+    "assignees",
+    "assigned_users",
+    "creator",
+    "role_filter",
+    "match_criteria",
+    "mitre_tactic",
+    "mitre_technique",
+    "log_source",
+    "since",
+    "start_time",
+    "end_time",
+    "enabled",
+    "enabled_only",
+    "is_enabled",
+    "is_configured",
+    "is_certified",
+    "is_important",
+    "is_incident",
+    "deployed",
+    "installed",
+    "update_available",
+    "certified",
 })
 
-_UNFILTERED_SENTINELS = frozenset({"", "-", "ALL", "all"})
+_UNFILTERED_SENTINELS = frozenset({"", "-", "*", "ALL", "all", "ANY", "any"})
 
 
-def _has_effective_filter(value: Any) -> bool:
+def _has_effective_filter(
+    value: Any,
+    allowed_fields: frozenset[str] = ALLOWED_FILTER_PARAM_NAMES,
+) -> bool:
     """Returns True if a parameter value represents a non-empty filter constraint."""
     if value is None or value is False:
         return False
@@ -142,10 +208,15 @@ def _has_effective_filter(value: Any) -> bool:
     if isinstance(value, (list, tuple, set, dict)):
         return bool(value)
     if hasattr(value, "__dataclass_fields__"):
+        # SearchRequest carries default time bounds; require an actual query/SQL expression.
+        if "query" in value.__dataclass_fields__ and "receive_limit" in value.__dataclass_fields__:
+            return _has_effective_filter(getattr(value, "query", None), allowed_fields) or _has_effective_filter(
+                getattr(value, "user_sql", None), allowed_fields
+            )
         for fname in value.__dataclass_fields__:
-            if fname in _NON_FILTER_PARAM_NAMES:
+            if fname not in allowed_fields:
                 continue
-            if _has_effective_filter(getattr(value, fname, None)):
+            if _has_effective_filter(getattr(value, fname, None), allowed_fields):
                 return True
         return False
     return True
@@ -224,10 +295,16 @@ class WorkflowRegistry:
         if isinstance(nested_kwargs, dict):
             supplied.update(nested_kwargs)
 
+        allowed_params = (
+            frozenset(capability.filter_params)
+            if capability.filter_params is not None
+            else ALLOWED_FILTER_PARAM_NAMES
+        )
+
         for param_name, val in supplied.items():
-            if param_name in _NON_FILTER_PARAM_NAMES:
+            if param_name not in allowed_params:
                 continue
-            if _has_effective_filter(val):
+            if _has_effective_filter(val, allowed_params):
                 return
 
         raise ValueError(

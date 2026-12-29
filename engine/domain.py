@@ -176,23 +176,32 @@ from engine.schema import canonicalize_udm_field
 class UniversalBatchMixin:
     """Universal batch mixin providing uniform .items property, length, and iteration protocol."""
 
+    _items_field: Optional[str] = None
+
     @property
     def items(self) -> List[Any]:
         """Uniform alias for the primary resource collection."""
+        explicit_field = getattr(type(self), "_items_field", None) or getattr(self, "_items_field", None)
+        if explicit_field:
+            val = getattr(self, explicit_field, None)
+            if isinstance(val, list):
+                return val
         for attr in (
             "results", "dashboards", "feeds", "parsers", "pipelines", "source_types",
             "log_types", "extensions", "features", "scopes", "labels", "combinations",
             "controls", "users", "roles", "settings", "tags", "stages", "reasons",
-            "parameters", "views", "fields", "rules", "environments", "groups",
-            "agents", "networks", "domains", "custom_lists", "templates", "blocklists",
-            "definitions", "connectors", "webhooks", "events", "findings", "matches",
-            "tables", "rows", "errors", "revisions", "dimensions", "cases", "refinements",
-            "stats",
+            "views", "rules", "environments", "groups", "agents", "networks", "domains",
+            "custom_lists", "templates", "blocklists", "definitions", "connectors",
+            "webhooks", "events", "findings", "matches", "tables", "rows", "errors",
+            "revisions", "dimensions", "cases", "refinements", "stats", "fields",
+            "parameters",
         ):
             val = getattr(self, attr, None)
             if isinstance(val, list):
                 return val
-        for val in getattr(self, "__dict__", {}).values():
+        for k, val in getattr(self, "__dict__", {}).items():
+            if k == "group_by_fields":
+                continue
             if isinstance(val, list):
                 return val
         return []
@@ -207,7 +216,8 @@ class UniversalBatchMixin:
         return self.items[index]
 
     def __bool__(self) -> bool:
-        return bool(self.items)
+        # A valid batch/report instance is always truthy even when 0 items/findings matched (M7).
+        return True
 
 
 class UniversalDictMixin(dict):
@@ -221,31 +231,40 @@ class UniversalDictMixin(dict):
         def __post_init__(self, *args, **post_kwargs):
             if orig_post_init:
                 orig_post_init(self, *args, **post_kwargs)
-            try:
-                dict.__init__(self, {f.name: getattr(self, f.name) for f in dc_fields(self)})
-            except Exception:
-                pass
+            field_names = frozenset(f.name for f in dc_fields(self))
+            object.__setattr__(self, "_dc_field_names", field_names)
+            dict.__init__(self, {fname: getattr(self, fname) for fname in field_names})
 
         cls.__post_init__ = __post_init__
+
+    def _is_field_key(self, key: Any) -> bool:
+        if not isinstance(key, str):
+            return False
+        field_names = getattr(self, "_dc_field_names", None)
+        if field_names is not None:
+            return key in field_names
+        from dataclasses import fields as dc_fields, is_dataclass
+        if is_dataclass(self):
+            return any(f.name == key for f in dc_fields(self))
+        return False
 
     def __setattr__(self, name: str, value: Any) -> None:
         super().__setattr__(name, value)
         if not name.startswith("_"):
-            try:
-                super().__setitem__(name, value)
-            except Exception:
-                pass
+            super().__setitem__(name, value)
 
     def __getitem__(self, key: str) -> Any:
-        if hasattr(self, key):
+        if self._is_field_key(key):
             return getattr(self, key)
         return super().__getitem__(key)
 
     def get(self, key: str, default: Any = None) -> Any:
-        return getattr(self, key, super().get(key, default))
+        if self._is_field_key(key):
+            return getattr(self, key)
+        return super().get(key, default)
 
     def __contains__(self, key: Any) -> bool:
-        return hasattr(self, key) or super().__contains__(key)
+        return self._is_field_key(key) or super().__contains__(key)
 
     def to_dict(self) -> Dict[str, Any]:
         from dataclasses import asdict
@@ -307,20 +326,29 @@ _OPERATOR_ALIASES: Dict[str, FilterOperator] = {
 
 
 def coerce_filter_operator(op: Union[FilterOperator, str]) -> FilterOperator:
-    """Coerces an operator string or FilterOperator into a canonical FilterOperator."""
+    """Coerces an operator string or FilterOperator into a canonical FilterOperator.
+
+    Raises:
+        ValueError: When ``op`` is not a recognized FilterOperator or alias.
+    """
     if isinstance(op, FilterOperator):
         return op
-    key = str(op).strip().lower()
+    if not isinstance(op, str) or not op.strip():
+        raise ValueError(f"Filter operator must be a non-empty string or FilterOperator, got {op!r}.")
+    key = op.strip().lower()
     if key in _OPERATOR_ALIASES:
         return _OPERATOR_ALIASES[key]
-    upper = str(op).strip().upper()
+    upper = op.strip().upper()
     try:
         return FilterOperator[upper]
     except KeyError:
         try:
-            return FilterOperator(str(op).strip())
-        except ValueError:
-            return FilterOperator.EQUALS
+            return FilterOperator(op.strip())
+        except ValueError as exc:
+            valid_ops = sorted({m.value for m in FilterOperator} | set(_OPERATOR_ALIASES.keys()))
+            raise ValueError(
+                f"Unsupported filter operator {op!r}; supported operators: {valid_ops}."
+            ) from exc
 
 
 def coerce_field_filters(filters: Union[List[Any], Any]) -> List[FieldFilter]:

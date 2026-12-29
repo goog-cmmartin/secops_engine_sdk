@@ -82,7 +82,11 @@ class ContextAgentReadinessWorkflow:
         envs: List[str] = []
         token: Optional[str] = None
         while True:
-            res = self.adapter.list_soar_environments(page_size=1000, page_token=token)
+            res = self.adapter.list_soar_environments(
+                fields="environments.displayName,totalSize,nextPageToken",
+                page_size=1000,
+                page_token=token,
+            )
             batch = (res.get("environments") or []) if isinstance(res, dict) else []
             for e in batch:
                 dn = (e.get("displayName") or "").strip()

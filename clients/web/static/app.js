@@ -1398,13 +1398,15 @@ function removeMessageCard(card) {
 }
 
 function renderProposalWidget(widget) {
-  const status = widget.status || "OPEN";
+  const status = String(widget.status || "OPEN");
+  const statusSlug = status.toLowerCase().replace(/[^a-z0-9_-]/g, "") || "open";
   const manualPendingWidget = status === "MERGED" && widget.apply_status === "MANUAL_APPLY_REQUIRED";
-  const statusClass = manualPendingWidget ? "status-manual" : `status-${status.toLowerCase()}`;
-  const badgeClass = manualPendingWidget ? "badge-manual" : `badge-${status.toLowerCase()}`;
-  const actionType = widget.action_type || "PROPOSAL";
-  const riskLevel = widget.risk_level || "MEDIUM";
-  const proposalId = widget.proposal_id || "";
+  const statusClass = manualPendingWidget ? "status-manual" : `status-${statusSlug}`;
+  const badgeClass = manualPendingWidget ? "badge-manual" : `badge-${statusSlug}`;
+  const actionType = String(widget.action_type || "PROPOSAL");
+  const riskLevel = String(widget.risk_level || "MEDIUM");
+  const proposalId = String(widget.proposal_id || "");
+  const safeProposalId = escapeHtml(proposalId);
 
   let diffHtml = "";
   if (widget.proposed_diff) {
@@ -1431,7 +1433,7 @@ function renderProposalWidget(widget) {
           </div>
           <div class="kpi-card" style="padding:4px 6px; text-align:left;">
             <div class="kpi-lbl">Log replay</div>
-            <div style="font-size:11.5px; font-weight:600; color:${repOk ? 'var(--c-ok)' : 'var(--text-dim)'};">${repOk ? '✅ ' + (widget.preflight.replay_summary || 'Verified') : '⏳ Awaiting Log Replay'}</div>
+            <div style="font-size:11.5px; font-weight:600; color:${repOk ? 'var(--c-ok)' : 'var(--text-dim)'};">${repOk ? '✅ ' + escapeHtml(widget.preflight.replay_summary || 'Verified') : '⏳ Awaiting Log Replay'}</div>
           </div>
         </div>
       </div>
@@ -1442,10 +1444,10 @@ function renderProposalWidget(widget) {
   if (status === "OPEN") {
     actionsHtml = `
       <div class="prop-action-bar">
-        <button class="btn-approve" data-id="${proposalId}">
+        <button class="btn-approve" data-id="${safeProposalId}">
           <span>${ICONS.zap}</span> Approve &amp; apply
         </button>
-        <button class="btn-reject" data-id="${proposalId}">Reject</button>
+        <button class="btn-reject" data-id="${safeProposalId}">Reject</button>
       </div>
     `;
   } else if (status === "MERGED" && widget.apply_status === "MANUAL_APPLY_REQUIRED") {
@@ -1487,10 +1489,10 @@ function renderProposalWidget(widget) {
   return `
     <div class="proposal-card ${statusClass}">
       <div class="prop-meta-bar">
-        <span class="badge ${badgeClass}">${manualPendingWidget ? "APPLY MANUALLY" : status}</span>
-        <span class="badge badge-risk">${actionType}</span>
-        <span class="badge badge-risk">RISK: ${riskLevel}</span>
-        <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-left:auto;">${proposalId}</span>
+        <span class="badge ${badgeClass}">${manualPendingWidget ? "APPLY MANUALLY" : escapeHtml(status)}</span>
+        <span class="badge badge-risk">${escapeHtml(actionType)}</span>
+        <span class="badge badge-risk">RISK: ${escapeHtml(riskLevel)}</span>
+        <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-left:auto;">${safeProposalId}</span>
       </div>
       <div class="prop-title">${escapeHtml(widget.title || "Change Proposal")}</div>
       ${widget.rationale ? `<div class="prop-rationale">${escapeHtml(widget.rationale)}</div>` : ""}
@@ -1518,7 +1520,7 @@ function renderReplayWidget(widget) {
     <div class="proposal-card status-open" style="border-left: 3px solid var(--accent-blue); margin-top: 8px;">
       <div class="prop-meta-bar">
         <span class="badge" style="background:var(--c-info-bg); color:var(--c-info);">LOG REPLAY</span>
-        <span class="badge" style="background:var(--c-ok-bg); color:var(--c-ok);">${status}</span>
+        <span class="badge" style="background:var(--c-ok-bg); color:var(--c-ok);">${escapeHtml(status)}</span>
         <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-left:auto;">rule: ${escapeHtml(targetRule)}</span>
       </div>
       <div class="prop-title" style="font-size:13px; margin-bottom:4px;">${escapeHtml(widget.scenario_title || "Attack Vector Simulation")}</div>
@@ -1526,11 +1528,11 @@ function renderReplayWidget(widget) {
       <!-- High Density KPI Grid -->
       <div class="kpi-grid" style="grid-template-columns: repeat(4, 1fr);">
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-ok);">${eventCount}</div>
+          <div class="kpi-val" style="color:var(--c-ok);">${Number(eventCount) || 0}</div>
           <div class="kpi-lbl">Events Streamed</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="font-size:12px; font-family:var(--font-mono);">${tenantId}</div>
+          <div class="kpi-val" style="font-size:12px; font-family:var(--font-mono);">${escapeHtml(tenantId)}</div>
           <div class="kpi-lbl">Target Tenant</div>
         </div>
         <div class="kpi-card">
@@ -1658,7 +1660,7 @@ function renderDecayAuditWidget(widget) {
   }
 
   const flags = Array.isArray(widget.decay_flags) ? widget.decay_flags : [];
-  const flagsHtml = flags.map(f => `<span class="decay-flag-tag tag-${f.toLowerCase()}">${escapeHtml(f)}</span>`).join(" ");
+  const flagsHtml = flags.map(f => `<span class="decay-flag-tag tag-${String(f).toLowerCase().replace(/[^a-z0-9_-]/g, "")}">${escapeHtml(f)}</span>`).join(" ");
 
   const isLive = !!widget.is_live;
   const liveBadge = isLive
@@ -2560,7 +2562,7 @@ function renderPlaybookHealthWidget(widget) {
       const findings = pb.findings || [];
       const brief = pb.executive_brief || "";
       const mermaidDag = pb.mermaid_dag || "";
-      const cardId = `pb_card_${idx}_${(pb.workflow_identifier || "id").substring(0, 8)}`;
+      const cardId = `pb_card_${idx}_${String(pb.workflow_identifier || "id").substring(0, 8).replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
       let gradeColor = "var(--c-ok)";
       if (grade === "B") gradeColor = "var(--c-info)";
@@ -2603,7 +2605,7 @@ function renderPlaybookHealthWidget(widget) {
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:6px; background:color-mix(in srgb, ${gradeColor} 13%, transparent); border:1px solid color-mix(in srgb, ${gradeColor} 40%, transparent); color:${gradeColor}; font-weight:800; font-size:14px;">
-                ${grade}
+                ${escapeHtml(grade)}
               </span>
               <div>
                 <div style="font-weight:700; font-size:12.5px; color:var(--text-main);">${escapeHtml(pb.name || "Playbook")}</div>

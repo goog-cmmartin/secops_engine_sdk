@@ -1439,23 +1439,27 @@ from engine.workflows.rule_decay import (
             except Exception as v_err:
                 preflight.compiler_diagnostics = [f"Compiler preflight check failed: {v_err}"]
 
-        effective_diff = proposed_diff
-        if not effective_diff or effective_diff.strip() == "":
-            orig_text = ""
-            if self.engine:
-                try:
-                    r_detail = self.engine.get_rule(target_resource_id, view="FULL")
-                    orig_text = getattr(r_detail, "rule_text", "") or getattr(r_detail, "text", "")
-                except Exception:
-                    pass
-            if orig_text:
-                diff_lines = list(difflib.unified_diff(
-                    orig_text.splitlines(keepends=True),
-                    refactored_rule_text.splitlines(keepends=True),
-                    fromfile=f"a/{target_resource_id}.yaral",
-                    tofile=f"b/{target_resource_id}.yaral",
-                ))
-                effective_diff = "".join(diff_lines)
+        # Always derive unified diff from live baseline rule text when engine is attached (H5)
+        if self.engine:
+            r_detail = self.engine.get_rule(target_resource_id, view="FULL")
+            orig_text = getattr(r_detail, "rule_text", "") or getattr(r_detail, "text", "")
+            if not orig_text or not str(orig_text).strip():
+                raise ValueError(
+                    f"Cannot submit proposal for '{target_resource_id}': baseline rule text is empty or unavailable."
+                )
+            diff_lines = list(difflib.unified_diff(
+                orig_text.splitlines(keepends=True),
+                refactored_rule_text.splitlines(keepends=True),
+                fromfile=f"a/{target_resource_id}.yaral",
+                tofile=f"b/{target_resource_id}.yaral",
+            ))
+            effective_diff = "".join(diff_lines)
+            if not effective_diff.strip():
+                raise ValueError(
+                    f"Cannot submit proposal for '{target_resource_id}': refactored rule text is identical to current live rule."
+                )
+        else:
+            effective_diff = proposed_diff
 
         mutation_payload = {
             "rule_text": refactored_rule_text,
@@ -1827,6 +1831,39 @@ from agents.core.proposal_manager import PreflightProof
                             f"Refinement query could not be verified ({reason}); re-run preflight before approving."
                         ]
 
+        # Deterministically derive reviewed diff from the exact payload that merge applies (H5)
+        if is_curated:
+            q_lines = [ln for ln in refinement_query.splitlines() if ln.strip()]
+            if not q_lines:
+                raise ValueError(f"Cannot submit refinement proposal for '{rule_id}': refinement_query is empty.")
+            effective_diff = (
+                f"--- a/refinements/{rule_id}.udm\\n"
+                f"+++ b/refinements/{rule_id}.udm\\n"
+                f"@@ -0,0 +1,{len(q_lines)} @@\\n"
+                + "\\n".join(f"+{ln}" for ln in q_lines)
+                + "\\n"
+            )
+        elif self.engine:
+            r_detail = self.engine.get_rule(rule_id, view="FULL")
+            orig_text = getattr(r_detail, "rule_text", "") or getattr(r_detail, "text", "")
+            if not orig_text or not str(orig_text).strip():
+                raise ValueError(
+                    f"Cannot submit tuning proposal for '{rule_id}': baseline rule text is empty or unavailable."
+                )
+            diff_lines = list(difflib.unified_diff(
+                orig_text.splitlines(keepends=True),
+                tuned_rule_text.splitlines(keepends=True),
+                fromfile=f"a/{rule_id}.yaral",
+                tofile=f"b/{rule_id}.yaral",
+            ))
+            effective_diff = "".join(diff_lines)
+            if not effective_diff.strip():
+                raise ValueError(
+                    f"Cannot submit tuning proposal for '{rule_id}': tuned rule text is identical to current live rule."
+                )
+        else:
+            effective_diff = proposed_diff
+
         mutation_payload = {
             "rule_id": rule_id,
             "action_type": action_type,
@@ -1844,7 +1881,7 @@ from agents.core.proposal_manager import PreflightProof
             target_resource_id=rule_id,
             action_type=action_type,
             rationale=rationale,
-            proposed_diff=proposed_diff,
+            proposed_diff=effective_diff,
             mutation_payload=mutation_payload,
             preflight=preflight,
         )
@@ -1868,7 +1905,8 @@ from agents.core.proposal_manager import PreflightProof
 '''
 
     elif key == "feed_health_agent":
-        custom_imports = """from datetime import datetime, timezone
+        custom_imports = """import difflib
+from datetime import datetime, timezone
 import json
 import logging
 from typing import Any, Dict, List, Optional
@@ -1992,21 +2030,81 @@ from agents.core.proposal_manager import PreflightProof
         configuration_patch: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Submits a formal Human-In-The-Loop proposal to Gas Town .proposals/ for feed remediation."""
-        preflight = PreflightProof(
-            syntax_verified=True,
-            compiler_diagnostics=[f"Feed remediation verified for feed {feed_id}."],
+        patch_dict = dict(configuration_patch or {})
+        diagnostics: List[str] = []
+        schema_ok = True
+
+        if not str(feed_id or "").strip():
+            schema_ok = False
+            diagnostics.append("feed_id must be non-empty.")
+        if not str(recommended_action or "").strip():
+            schema_ok = False
+            diagnostics.append("recommended_action must be non-empty.")
+        if "poll_interval_seconds" in patch_dict:
+            try:
+                if float(patch_dict["poll_interval_seconds"]) <= 0:
+                    schema_ok = False
+                    diagnostics.append("poll_interval_seconds must be > 0.")
+            except (TypeError, ValueError):
+                schema_ok = False
+                diagnostics.append("poll_interval_seconds must be numeric.")
+        try:
+            json.dumps(patch_dict)
+        except (TypeError, ValueError) as ser_err:
+            schema_ok = False
+            diagnostics.append(f"configuration_patch is not JSON-serializable: {ser_err}")
+
+        preflight = PreflightProof(syntax_verified=False, compiler_diagnostics=diagnostics)
+        effective_diff = (
+            f"# Target Feed: {feed_id}\\n"
+            f"# Recommended Action: {recommended_action}\\n"
+            + json.dumps(patch_dict, indent=2, sort_keys=True)
         )
+
+        if schema_ok and self.engine:
+            try:
+                detail = self.engine.get_feed(feed_id)
+                live_cfg = dict(getattr(detail, "details", None) or {})
+                merged_cfg = {**live_cfg, **patch_dict}
+                before_json = json.dumps(live_cfg, indent=2, sort_keys=True).splitlines(keepends=True)
+                after_json = json.dumps(merged_cfg, indent=2, sort_keys=True).splitlines(keepends=True)
+                diff_lines = list(difflib.unified_diff(
+                    before_json,
+                    after_json,
+                    fromfile=f"a/feeds/{feed_id}.json",
+                    tofile=f"b/feeds/{feed_id}.json",
+                ))
+                if diff_lines:
+                    effective_diff = (
+                        f"# Recommended Action: {recommended_action}\\n"
+                        + "".join(diff_lines)
+                    )
+                preflight.syntax_verified = True
+                preflight.details["preflight_mode"] = "LIVE_FEED_VERIFIED"
+                preflight.compiler_diagnostics = [
+                    f"Verified live feed '{feed_id}' ({getattr(detail.summary, 'state', 'UNKNOWN')}) and configuration patch schema."
+                ]
+            except Exception as f_err:
+                preflight.syntax_verified = False
+                preflight.details["preflight_mode"] = "LIVE_FEED_ERROR"
+                preflight.compiler_diagnostics = [f"Live feed verification failed for '{feed_id}': {f_err}"]
+        elif schema_ok:
+            preflight.syntax_verified = True
+            preflight.details["preflight_mode"] = "STATIC_SCHEMA_ONLY"
+            preflight.compiler_diagnostics = [
+                f"Validated feed patch schema offline for '{feed_id}' (live SecOpsEngine not attached)."
+            ]
 
         proposal = self.submit_proposal(
             title=title,
             target_resource_id=feed_id,
             action_type="REMEDIATE_FEED",
             rationale=rationale,
-            proposed_diff=f"# Recommended Action: {recommended_action}\\n# Target Feed: {feed_id}",
+            proposed_diff=effective_diff,
             mutation_payload={
                 "feed_id": feed_id,
                 "recommended_action": recommended_action,
-                "configuration_patch": configuration_patch or {},
+                "configuration_patch": patch_dict,
             },
             preflight=preflight,
         )
@@ -2249,6 +2347,61 @@ from agents.core.proposal_manager import PreflightProof
             "error_message": err_msg,
         }
 
+    @staticmethod
+    def _validate_cbn_structure(cbn_text: str) -> List[str]:
+        """Validates static Logstash CBN structural syntax (non-empty, filter block, balanced delimiters)."""
+        text = (cbn_text or "").strip()
+        if not text:
+            return ["CBN snippet is empty."]
+        errors: List[str] = []
+        if "filter" not in text:
+            errors.append("CBN snippet must contain a 'filter' block.")
+        brace_depth = 0
+        bracket_depth = 0
+        in_quote: Optional[str] = None
+        escaped = False
+        in_comment = False
+        for ch in text:
+            if in_comment:
+                if ch == "\\n":
+                    in_comment = False
+                continue
+            if escaped:
+                escaped = False
+                continue
+            if ch == "\\\\":
+                escaped = True
+                continue
+            if in_quote:
+                if ch == in_quote:
+                    in_quote = None
+                continue
+            if ch in ("'", '"'):
+                in_quote = ch
+            elif ch == "#":
+                in_comment = True
+            elif ch == "{":
+                brace_depth += 1
+            elif ch == "}":
+                brace_depth -= 1
+                if brace_depth < 0:
+                    errors.append("Unmatched closing '}' in CBN snippet.")
+                    break
+            elif ch == "[":
+                bracket_depth += 1
+            elif ch == "]":
+                bracket_depth -= 1
+                if bracket_depth < 0:
+                    errors.append("Unmatched closing ']' in CBN snippet.")
+                    break
+        if in_quote:
+            errors.append(f"Unterminated {in_quote} string literal in CBN snippet.")
+        if brace_depth > 0:
+            errors.append(f"Unbalanced '{{' braces in CBN snippet (missing {brace_depth} closing '}}').")
+        if bracket_depth > 0:
+            errors.append(f"Unbalanced '[' brackets in CBN snippet (missing {bracket_depth} closing ']').")
+        return errors
+
     def submit_parser_proposal(
         self,
         title: str,
@@ -2257,19 +2410,92 @@ from agents.core.proposal_manager import PreflightProof
         proposed_diff: str,
         patched_cbn_snippet: str,
         issue_id: Optional[str] = None,
+        sample_log_text: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Submits a formal Human-In-The-Loop proposal to Gas Town .proposals/ for CBN parser or extension patch."""
-        preflight = PreflightProof(
-            syntax_verified=True,
-            compiler_diagnostics=[f"CBN syntax verified for {log_type}."],
-        )
+        static_errors = self._validate_cbn_structure(patched_cbn_snippet)
+        preflight = PreflightProof(syntax_verified=False, compiler_diagnostics=list(static_errors))
+        effective_diff = proposed_diff
+
+        if static_errors:
+            preflight.details["preflight_mode"] = "STATIC_SYNTAX_INVALID"
+        elif self.engine:
+            orig_cbn = ""
+            sample_raw = (sample_log_text or "").strip()
+            try:
+                detail = self.engine.get_parser(log_type)
+                orig_cbn = getattr(detail, "cbn_snippet", "") or ""
+                if not sample_raw:
+                    sample_raw = (getattr(detail, "sample_log", "") or "").strip()
+            except Exception as p_err:
+                preflight.compiler_diagnostics.append(f"Could not fetch live parser baseline for '{log_type}': {p_err}")
+
+            if orig_cbn.strip():
+                diff_lines = list(difflib.unified_diff(
+                    orig_cbn.splitlines(keepends=True),
+                    patched_cbn_snippet.splitlines(keepends=True),
+                    fromfile=f"a/{log_type}.cbn",
+                    tofile=f"b/{log_type}.cbn",
+                ))
+                computed_diff = "".join(diff_lines)
+                if not computed_diff.strip():
+                    raise ValueError(
+                        f"Cannot submit parser proposal for '{log_type}': patched CBN snippet is identical to live parser."
+                    )
+                effective_diff = computed_diff
+
+            if not sample_raw:
+                try:
+                    diag = self.engine.diagnose_unparsed_logs(log_type=log_type, lookback_hours=168, limit=1)
+                    if getattr(diag, "diagnostics", None):
+                        first_diag = diag.diagnostics[0]
+                        sample_raw = (getattr(first_diag, "raw_log", "") or getattr(first_diag, "raw_log_preview", "")).strip()
+                except Exception:
+                    pass
+
+            if not sample_raw:
+                preflight.syntax_verified = False
+                preflight.details["preflight_mode"] = "UNVERIFIED_NO_SAMPLE_LOG"
+                preflight.compiler_diagnostics.append(
+                    f"Unverified: no sample raw log available to execute live run_parser preflight for '{log_type}'."
+                )
+            else:
+                try:
+                    run_res = self.run_parser_test(
+                        log_type=log_type,
+                        raw_log_text=sample_raw,
+                        parser_cbn=patched_cbn_snippet,
+                    )
+                    is_ok = bool(run_res.get("success"))
+                    preflight.syntax_verified = is_ok
+                    preflight.details["preflight_mode"] = "LIVE_RUN_PARSER"
+                    preflight.details["parsed_events_count"] = int(run_res.get("parsed_events_count") or 0)
+                    if is_ok:
+                        preflight.compiler_diagnostics = [
+                            f"Verified via live Chronicle run_parser on '{log_type}' "
+                            f"({preflight.details['parsed_events_count']} event(s) normalized)."
+                        ]
+                    else:
+                        preflight.compiler_diagnostics = [
+                            f"Live Chronicle run_parser failed for '{log_type}': {run_res.get('error_message') or '0 events normalized'}."
+                        ]
+                except Exception as r_err:
+                    preflight.syntax_verified = False
+                    preflight.details["preflight_mode"] = "LIVE_RUN_PARSER_ERROR"
+                    preflight.compiler_diagnostics.append(f"Live run_parser preflight raised error for '{log_type}': {r_err}")
+        else:
+            preflight.syntax_verified = True
+            preflight.details["preflight_mode"] = "STATIC_SYNTAX_ONLY"
+            preflight.compiler_diagnostics = [
+                f"Static CBN structure verified offline for '{log_type}' (live SecOpsEngine not attached)."
+            ]
 
         proposal = self.submit_proposal(
             title=title,
             target_resource_id=log_type,
             action_type="PATCH_PARSER_CBN",
             rationale=rationale,
-            proposed_diff=proposed_diff,
+            proposed_diff=effective_diff,
             mutation_payload={
                 "log_type": log_type,
                 "cbn_snippet": patched_cbn_snippet,
@@ -3416,13 +3642,27 @@ from typing import Any, Dict, List, Optional
 
 
 
+    typing_names = {"Any", "Optional"}
+    filtered_import_lines = []
+    for raw_line in custom_imports.splitlines():
+        stripped_line = raw_line.strip()
+        if stripped_line.startswith("from typing import "):
+            for sym in stripped_line[len("from typing import "):].split(","):
+                clean_sym = sym.strip()
+                if clean_sym:
+                    typing_names.add(clean_sym)
+        else:
+            filtered_import_lines.append(raw_line)
+    deduped_custom_imports = ("\n".join(filtered_import_lines).strip() + "\n") if any(line.strip() for line in filtered_import_lines) else ""
+    typing_line = f"from typing import {', '.join(sorted(typing_names))}"
+
     return f'''"""Generated Google ADK 2 Agent: {manifest["name"]}.
 
 Auto-generated from agents/manifests/{key}.yaml. Do not edit directly.
 """
 
-from typing import Any, Optional
-{custom_imports}from agents.core.base_adk_agent import BaseSecOpsAdkAgent
+{typing_line}
+{deduped_custom_imports}from agents.core.base_adk_agent import BaseSecOpsAdkAgent
 from engine.facade import SecOpsEngine
 from agents.core.proposal_manager import ProposalManager
 from agents.core.evidence_store import EvidenceFabricStore

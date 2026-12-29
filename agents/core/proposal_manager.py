@@ -42,6 +42,11 @@ APPLY_STATUS_APPLIED = "APPLIED"
 APPLY_STATUS_MANUAL_REQUIRED = "MANUAL_APPLY_REQUIRED"
 APPLY_STATUS_MANUALLY_APPLIED = "MANUALLY_APPLIED"
 APPLY_STATUS_ABANDONED = "ABANDONED"
+# Write-ahead marker: set on the OPEN proposal just before the SecOps write and cleared
+# only if the write fails. If it survives (crash or bookkeeping failure after the write),
+# the change may already be live, so approve_and_merge refuses to apply it again.
+APPLY_STATUS_APPLYING = "APPLYING"
+APPLIED_NOT_RECORDED = "APPLIED_NOT_RECORDED"
 MERGED_MANUAL_APPLY_REQUIRED = "MERGED_MANUAL_APPLY_REQUIRED"
 
 MIN_MANUAL_APPLY_NOTE_LEN = 10
@@ -280,13 +285,12 @@ class ProposalManager:
                 os.write(fd, f"{os.getpid()}\n".encode("ascii"))
                 yield
             finally:
+                # Keep the lock file: unlinking it on release lets a process holding the old
+                # inode and one creating a new file both believe they hold the lock.
                 try:
-                    lock_file.unlink(missing_ok=True)
+                    _fcntl.flock(fd, _fcntl.LOCK_UN)
                 finally:
-                    try:
-                        _fcntl.flock(fd, _fcntl.LOCK_UN)
-                    finally:
-                        os.close(fd)
+                    os.close(fd)
             return
 
         try:
@@ -525,6 +529,12 @@ class ProposalManager:
                 raise ValueError(
                     f"Proposal {clean_id} is not in OPEN status (found {proposal.status})."
                 )
+            if proposal.apply_status == APPLY_STATUS_APPLYING:
+                raise ValueError(
+                    f"Proposal {clean_id} has an earlier apply attempt that may already have reached SecOps "
+                    f"(apply_status={APPLY_STATUS_APPLYING}). Check {proposal.target_resource_id} in SecOps, "
+                    f"then reject this proposal and re-submit if the change is still needed."
+                )
 
             actual_sha = compute_proposal_content_sha256(
                 proposal.action_type,
@@ -573,7 +583,8 @@ class ProposalManager:
             if override_preflight and not proposal.preflight.syntax_verified:
                 proposal.preflight_override_reason = (override_reason or "").strip()
 
-            # Stale-target gate: raises before any production mutation.
+            # Stale-target gate: raises before any production mutation (including when the
+            # baseline could not be captured at creation; see target_baseline.capture_baseline).
             proposal.base_verified_at_merge = verify_unchanged(
                 engine, proposal.action_type, proposal.target_resource_id, proposal.base_revision
             )
@@ -581,6 +592,12 @@ class ProposalManager:
             execution_res = None
             action = (proposal.action_type or "").upper()
             manual_apply = not has_executor(action)
+
+            if not manual_apply:
+                # Write-ahead: record that a SecOps write is about to happen.
+                proposal.apply_status = APPLY_STATUS_APPLYING
+                proposal.updated_at = datetime.now(timezone.utc).isoformat()
+                self._atomic_write_text(open_file, self._format_markdown(proposal))
 
             try:
                 # 1. Execute mutation against live Google SecOps API via SecOpsEngine
@@ -636,7 +653,24 @@ class ProposalManager:
                         "action": proposal.action_type,
                         "message": f"No automated write exists for {proposal.action_type}; apply it in SecOps and mark it applied.",
                     }
+            except Exception as e:
+                # The SecOps write itself failed, so nothing was applied: clear the marker.
+                logger.error("Failed to apply proposal %s: %s", clean_id, e)
+                if not manual_apply:
+                    try:
+                        proposal.apply_status = None
+                        proposal.updated_at = datetime.now(timezone.utc).isoformat()
+                        self._atomic_write_text(open_file, self._format_markdown(proposal))
+                    except Exception as reset_err:
+                        logger.error("Could not clear apply marker on %s: %s", clean_id, reset_err)
+                return MergeResult(
+                    proposal_id=clean_id,
+                    success=False,
+                    status="FAILED",
+                    error_message=str(e),
+                )
 
+            try:
                 # 2. Update proposal state
                 proposal.status = "MERGED"
                 proposal.merged_at = datetime.now(timezone.utc).isoformat()
@@ -705,12 +739,18 @@ class ProposalManager:
                 )
 
             except Exception as e:
-                logger.error("Failed to merge proposal %s: %s", clean_id, e)
+                # The SecOps write succeeded but recording the merge failed. The open file keeps
+                # apply_status=APPLYING, so a retry is refused instead of applying twice.
+                logger.error("Applied proposal %s but failed to record the merge: %s", clean_id, e)
                 return MergeResult(
                     proposal_id=clean_id,
                     success=False,
-                    status="FAILED",
-                    error_message=str(e),
+                    status=APPLIED_NOT_RECORDED if not manual_apply else "FAILED",
+                    execution_result=execution_res,
+                    error_message=(
+                        f"The change was applied in SecOps but recording the merge failed: {e}"
+                        if not manual_apply else str(e)
+                    ),
                 )
 
     def _record_applied_change(
@@ -754,6 +794,17 @@ class ProposalManager:
             ValueError: proposal is not waiting for a manual apply, or the note is too short.
             ApprovalPolicyError: ``applied_by`` is an agent handle.
         """
+        proposal_id = self._validate_proposal_id(proposal_id)
+        with self._claim_proposal_lock(proposal_id):
+            return self._mark_manually_applied_locked(proposal_id, applied_by, note, lifecycle_manager)
+
+    def _mark_manually_applied_locked(
+        self,
+        proposal_id: str,
+        applied_by: str,
+        note: str,
+        lifecycle_manager: Any,
+    ) -> ChangeProposal:
         merged_file = self.merged_dir / f"{proposal_id}.md"
         if not merged_file.is_file():
             self.get_proposal(proposal_id)  # raises FileNotFoundError if missing entirely
@@ -777,12 +828,12 @@ class ProposalManager:
         proposal.applied_at = now
         proposal.apply_note = note
         proposal.updated_at = now
-        merged_file.write_text(self._format_markdown(proposal), encoding="utf-8")
+        self._atomic_write_text(merged_file, self._format_markdown(proposal))
 
         commit_hash = self._commit_merged_proposal(proposal, verb="manually applied")
         if commit_hash:
             proposal.merge_commit = commit_hash
-            merged_file.write_text(self._format_markdown(proposal), encoding="utf-8")
+            self._atomic_write_text(merged_file, self._format_markdown(proposal))
 
         if proposal.issue_id and lifecycle_manager:
             try:
@@ -812,6 +863,17 @@ class ProposalManager:
             ValueError: proposal is not waiting for a manual apply, or the reason is too short.
             ApprovalPolicyError: ``abandoned_by`` is an agent handle.
         """
+        proposal_id = self._validate_proposal_id(proposal_id)
+        with self._claim_proposal_lock(proposal_id):
+            return self._abandon_manual_apply_locked(proposal_id, abandoned_by, reason, lifecycle_manager)
+
+    def _abandon_manual_apply_locked(
+        self,
+        proposal_id: str,
+        abandoned_by: str,
+        reason: str,
+        lifecycle_manager: Any,
+    ) -> ChangeProposal:
         merged_file = self.merged_dir / f"{proposal_id}.md"
         if not merged_file.is_file():
             self.get_proposal(proposal_id)  # raises FileNotFoundError if missing entirely
@@ -835,12 +897,12 @@ class ProposalManager:
         proposal.abandoned_at = now
         proposal.abandon_reason = reason
         proposal.updated_at = now
-        merged_file.write_text(self._format_markdown(proposal), encoding="utf-8")
+        self._atomic_write_text(merged_file, self._format_markdown(proposal))
 
         commit_hash = self._commit_merged_proposal(proposal, verb="abandoned")
         if commit_hash:
             proposal.merge_commit = commit_hash
-            merged_file.write_text(self._format_markdown(proposal), encoding="utf-8")
+            self._atomic_write_text(merged_file, self._format_markdown(proposal))
 
         if proposal.issue_id and lifecycle_manager:
             try:

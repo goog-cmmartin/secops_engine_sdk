@@ -31,6 +31,22 @@ from adapters.google_secops import GoogleSecOpsAdapter
 logger = logging.getLogger(__name__)
 
 
+
+_TRANSIENT_HTTP_STATUSES = frozenset({429, 500, 502, 503, 504})
+
+
+def _is_transient_error(exc: BaseException) -> bool:
+    """True for retryable HTTP statuses or a transport-level failure (timeout, reset, ...)."""
+    status = getattr(exc, "status", None)
+    if isinstance(status, int):
+        return status in _TRANSIENT_HTTP_STATUSES
+    import http.client
+
+    import requests
+
+    cause = exc.__cause__ or exc
+    return isinstance(cause, (requests.RequestException, http.client.HTTPException, ConnectionError, TimeoutError))
+
 class ContextAgentReadinessWorkflow:
     """Audits SOAR integration readiness via :executeTest and optionally syncs ContextAgent settings."""
 
@@ -141,7 +157,10 @@ class ContextAgentReadinessWorkflow:
                 return row
             except Exception as exc:
                 err_s = str(exc).replace("\n", " ")
-                if any(k in err_s for k in ("429", "RESOURCE_EXHAUSTED", "500", "502", "503", "timed out")) and attempt < 3:
+                # :executeTest is a POST, so the adapter does not retry it. Retry here on
+                # transient HTTP statuses and transport failures only, judged by type and
+                # status code rather than by matching text in the message.
+                if _is_transient_error(exc) and attempt < 3:
                     time.sleep(2.0 * (2 ** attempt))
                     continue
                 row["status"] = "TEST_ERROR"

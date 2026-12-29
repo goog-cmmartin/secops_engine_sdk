@@ -134,7 +134,7 @@ def create_feed_agent():
         agent = Agent(
             name="secops_feed_health_agent",
             model="gemini-2.5-pro",
-            instructions=SYSTEM_INSTRUCTION,
+            instruction=SYSTEM_INSTRUCTION,
             tools=tools,
         )
         return agent

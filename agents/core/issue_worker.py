@@ -37,6 +37,11 @@ OUTCOME_ESCALATED = "ESCALATED_TO_HUMAN"
 FAILED_OUTCOMES = frozenset({OUTCOME_NO_PROPOSAL, OUTCOME_TIMEOUT, OUTCOME_ERROR, "LEASE_EXPIRED"})
 
 _active_issue: ContextVar[Optional[str]] = ContextVar("secops_active_issue_id", default=None)
+# Callable that reports whether the bound worker still holds its lease. It is copied
+# into asyncio.to_thread contexts, so a run that outlives its timeout can still check.
+_active_lease_check: ContextVar[Optional[Callable[[], bool]]] = ContextVar(
+    "secops_active_lease_check", default=None
+)
 
 
 def autonomous_workers_enabled() -> bool:
@@ -48,12 +53,26 @@ def current_issue_id() -> Optional[str]:
     return _active_issue.get()
 
 
+def current_lease_held() -> bool:
+    """True unless the bound worker has a lease check and no longer holds its lease."""
+    check = _active_lease_check.get()
+    if check is None:
+        return True
+    try:
+        return bool(check())
+    except Exception as e:
+        logger.warning("Lease check failed; treating lease as lost: %s", e)
+        return False
+
+
 @contextmanager
-def bound_issue(issue_id: str) -> Iterator[None]:
+def bound_issue(issue_id: str, lease_check: Optional[Callable[[], bool]] = None) -> Iterator[None]:
     token = _active_issue.set(issue_id)
+    check_token = _active_lease_check.set(lease_check)
     try:
         yield
     finally:
+        _active_lease_check.reset(check_token)
         _active_issue.reset(token)
 
 
@@ -258,7 +277,7 @@ class IssueWorker:
         self.work_queue.update_issue_status(issue.id, IssueLifecycleStatus.EXECUTING.value)
         heartbeat = asyncio.create_task(self._heartbeat(agent, issue.id))
         try:
-            with bound_issue(issue.id):
+            with bound_issue(issue.id, lease_check=lambda: self._holds_lease(issue.id, handle)):
                 reply = await asyncio.wait_for(
                     agent.chat(prompt, stream=stream, topic=topic),
                     timeout=self.run_timeout_seconds,
@@ -284,6 +303,11 @@ class IssueWorker:
 
         self._post_result(agent, issue, outcome, notes, reply, stream, topic)
         return outcome
+
+    def _holds_lease(self, issue_id: str, handle: str) -> bool:
+        current = self.work_queue.get_issue(issue_id)
+        lease = getattr(current, "lease", None)
+        return bool(lease and lease.owner == handle and not lease.is_expired())
 
     def _finish(self, agent: Any, issue: SOCIssue, outcome: str, notes: str) -> None:
         handle = agent.handle

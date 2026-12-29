@@ -41,8 +41,18 @@ def _strip_env_value(raw_val: str) -> str:
 
 # Keys that must come from the real process environment, never from a `.env`
 # file. A `.env` in the working directory is attacker-plantable, so it must not
-# be able to disable the API host check and redirect the bearer token.
-_DOTENV_FORBIDDEN_KEYS = frozenset({"SECOPS_ALLOW_UNSAFE_API_BASE"})
+# be able to disable the API host check (redirecting the bearer token), change
+# how the web server authenticates operators, or move the ledger/state roots.
+_DOTENV_FORBIDDEN_KEYS = frozenset({
+    "SECOPS_ALLOW_UNSAFE_API_BASE",
+    "SECOPS_TRUST_IAP_HEADERS",
+    "SECOPS_IAP_AUDIENCE",
+    "SECOPS_TRUST_LOOPBACK",
+    "SECOPS_OPERATOR_ID",
+    "SECOPS_WEB_API_TOKEN",
+    "SECOPS_WEB_STATE_ROOT",
+    "SECOPS_LEDGER_ROOT",
+})
 
 
 def _load_env_file(env_path: Optional[Path] = None) -> None:

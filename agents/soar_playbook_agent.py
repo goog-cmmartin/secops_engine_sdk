@@ -178,7 +178,7 @@ def create_soar_playbook_agent() -> Any:
         agent = Agent(
             name="secops_soar_playbook_health_agent",
             model="gemini-2.5-pro",
-            instructions=SYSTEM_INSTRUCTION,
+            instruction=SYSTEM_INSTRUCTION,
             tools=tools,
         )
         return agent

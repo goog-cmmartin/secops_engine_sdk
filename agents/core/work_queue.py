@@ -18,6 +18,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import tempfile
 import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -132,6 +133,20 @@ def merge_reobserved_issue(existing: SOCIssue, fresh: SOCIssue, actor: str = "")
             "notes": "Problem observed again after the issue was closed.",
         })
     return existing, reopened
+
+
+def _write_json_atomic(path: Path, data: Any) -> None:
+    """Writes JSON via a temp file and os.replace, so readers never see a truncated file."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=f".{path.stem}.", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp_path, str(path))
+    except BaseException:
+        Path(tmp_path).unlink(missing_ok=True)
+        raise
 
 
 class BaseWorkQueue(ABC):
@@ -343,8 +358,7 @@ class LocalWorkQueue(BaseWorkQueue):
             if not issue.updated_at:
                 issue.updated_at = datetime.now(timezone.utc).isoformat()
             path = self._issue_file(issue.id)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(issue.to_dict(), f, indent=2)
+            _write_json_atomic(path, issue.to_dict())
             logger.info("Published issue %s to LocalWorkQueue (status: %s)", issue.id, issue.status)
             return issue.id
 
@@ -445,8 +459,7 @@ class LocalWorkQueue(BaseWorkQueue):
             issue.updated_at = now.isoformat()
 
             path = self._issue_file(issue.id)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(issue.to_dict(), f, indent=2)
+            _write_json_atomic(path, issue.to_dict())
 
             logger.info("Agent %s acquired lease on %s (gen: %d, expires: %s)", agent_handle, issue_id, gen, expires_at)
             return new_lease
@@ -472,8 +485,7 @@ class LocalWorkQueue(BaseWorkQueue):
             issue.updated_at = now.isoformat()
 
             path = self._issue_file(issue.id)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(issue.to_dict(), f, indent=2)
+            _write_json_atomic(path, issue.to_dict())
 
             logger.debug("Renewed lease on %s for %s until %s", issue_id, agent_handle, expires_at)
             return True
@@ -489,7 +501,8 @@ class LocalWorkQueue(BaseWorkQueue):
             issue = self.get_issue(issue_id)
             if not issue:
                 return False
-            if not force and agent_handle and issue.lease and issue.lease.owner != agent_handle:
+            if not force and agent_handle and (not issue.lease or issue.lease.owner != agent_handle):
+                # Covers a stale worker whose lease was already released or re-claimed.
                 logger.warning("Attempted lease release by non-owner %s on %s", agent_handle, issue_id)
                 return False
 
@@ -506,8 +519,7 @@ class LocalWorkQueue(BaseWorkQueue):
             issue.updated_at = now.isoformat()
 
             path = self._issue_file(issue.id)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(issue.to_dict(), f, indent=2)
+            _write_json_atomic(path, issue.to_dict())
 
             logger.info("Released lease on %s (new status: %s)", issue_id, new_status)
             return True
@@ -535,8 +547,7 @@ class LocalWorkQueue(BaseWorkQueue):
                 issue.closed_at = now.isoformat()
 
             path = self._issue_file(issue.id)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(issue.to_dict(), f, indent=2)
+            _write_json_atomic(path, issue.to_dict())
 
             logger.info("Updated issue %s status to %s", issue_id, new_status)
             return True
@@ -562,8 +573,7 @@ class LocalWorkQueue(BaseWorkQueue):
             issue.attempts.append(attempt)
             issue.updated_at = now.isoformat()
             path = self._issue_file(issue.id)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(issue.to_dict(), f, indent=2)
+            _write_json_atomic(path, issue.to_dict())
 
     def reclaim_expired_leases(self) -> List[str]:
         reclaimed: List[str] = []
@@ -582,8 +592,7 @@ class LocalWorkQueue(BaseWorkQueue):
                 issue.routing.claimed_by = None
                 issue.routing.claim_timestamp = None
                 issue.updated_at = now.isoformat()
-                with open(self._issue_file(issue.id), "w", encoding="utf-8") as f:
-                    json.dump(issue.to_dict(), f, indent=2)
+                _write_json_atomic(self._issue_file(issue.id), issue.to_dict())
                 reclaimed.append(issue.id)
         if reclaimed:
             logger.warning("Reclaimed %d issue(s) with expired leases: %s", len(reclaimed), ", ".join(reclaimed))
@@ -593,8 +602,7 @@ class LocalWorkQueue(BaseWorkQueue):
         with self._lock:
             profile.heartbeat_at = datetime.now(timezone.utc).isoformat()
             path = self._worker_file(profile.agent_handle)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(profile.to_dict(), f, indent=2)
+            _write_json_atomic(path, profile.to_dict())
             logger.info("Registered worker profile: %s", profile.agent_handle)
             return True
 
@@ -799,24 +807,33 @@ class FirestoreWorkQueue(BaseWorkQueue):
         agent_handle: str,
         duration_seconds: int = 300,
     ) -> bool:
-        clean_id = normalize_doc_id(issue_id)
-        doc = self.issues_col.document(clean_id).get()
-        if not doc.exists:
-            return False
-        data = doc.to_dict() or {}
-        issue = SOCIssue.from_dict(data)
-        if not issue.lease or issue.lease.owner != agent_handle or issue.lease.is_expired():
-            return False
+        from google.cloud import firestore
 
-        now = datetime.now(timezone.utc)
-        expires_at = (now + timedelta(seconds=duration_seconds)).isoformat()
-        self.issues_col.document(clean_id).update(
-            {
-                "lease.expires_at": expires_at,
+        clean_id = normalize_doc_id(issue_id)
+        doc_ref = self.issues_col.document(clean_id)
+
+        @firestore.transactional
+        def _txn_renew(transaction: Any) -> bool:
+            # Read and write in one transaction so a concurrent acquire/release
+            # cannot interleave between the ownership check and the update.
+            snapshot = doc_ref.get(transaction=transaction)
+            if not snapshot.exists:
+                return False
+            issue = SOCIssue.from_dict(snapshot.to_dict() or {})
+            if not issue.lease or issue.lease.owner != agent_handle or issue.lease.is_expired():
+                return False
+            now = datetime.now(timezone.utc)
+            transaction.update(doc_ref, {
+                "lease.expires_at": (now + timedelta(seconds=duration_seconds)).isoformat(),
                 "updated_at": now.isoformat(),
-            }
-        )
-        return True
+            })
+            return True
+
+        try:
+            return _txn_renew(self.db.transaction())
+        except Exception as e:
+            logger.error("Transaction failed renewing lease on %s: %s", clean_id, e)
+            return False
 
     def release_lease(
         self,
@@ -825,29 +842,40 @@ class FirestoreWorkQueue(BaseWorkQueue):
         force: bool = False,
         new_status: str = IssueLifecycleStatus.AVAILABLE.value,
     ) -> bool:
+        from google.cloud import firestore
+
         clean_id = normalize_doc_id(issue_id)
-        doc = self.issues_col.document(clean_id).get()
-        if not doc.exists:
-            return False
-        data = doc.to_dict() or {}
-        issue = SOCIssue.from_dict(data)
-        if not force and agent_handle and issue.lease and issue.lease.owner != agent_handle:
-            return False
+        doc_ref = self.issues_col.document(clean_id)
 
-        now = datetime.now(timezone.utc)
-        updates: Dict[str, Any] = {
-            "lease": None,
-            "status": new_status,
-            "updated_at": now.isoformat(),
-        }
-        if issue.lease:
-            updates["references.lease_generation"] = issue.lease.generation
-        if new_status == IssueLifecycleStatus.AVAILABLE.value:
-            updates["routing.claimed_by"] = None
-            updates["routing.claim_timestamp"] = None
+        @firestore.transactional
+        def _txn_release(transaction: Any) -> bool:
+            snapshot = doc_ref.get(transaction=transaction)
+            if not snapshot.exists:
+                return False
+            issue = SOCIssue.from_dict(snapshot.to_dict() or {})
+            if not force and agent_handle and (not issue.lease or issue.lease.owner != agent_handle):
+                # A stale worker must not clear a lease another agent now holds,
+                # or reset an issue whose lease was already released.
+                return False
+            now = datetime.now(timezone.utc)
+            updates: Dict[str, Any] = {
+                "lease": None,
+                "status": new_status,
+                "updated_at": now.isoformat(),
+            }
+            if issue.lease:
+                updates["references.lease_generation"] = issue.lease.generation
+            if new_status == IssueLifecycleStatus.AVAILABLE.value:
+                updates["routing.claimed_by"] = None
+                updates["routing.claim_timestamp"] = None
+            transaction.update(doc_ref, updates)
+            return True
 
-        self.issues_col.document(clean_id).update(updates)
-        return True
+        try:
+            return _txn_release(self.db.transaction())
+        except Exception as e:
+            logger.error("Transaction failed releasing lease on %s: %s", clean_id, e)
+            return False
 
     def update_issue_status(
         self,
@@ -1015,10 +1043,10 @@ def get_work_queue(
     if resolved_project and os.getenv("SECOPS_DISABLE_FIRESTORE") != "1":
         try:
             queue = FirestoreWorkQueue(project_id=resolved_project, database_id=resolved_db)
-            queue.issues_col.document("connectivity_check").set(
-                {"status": "CONNECTED", "checked_at": datetime.now(timezone.utc).isoformat()},
-                merge=True,
-            )
+            # Read-only connectivity probe. (Writing a probe document into soc_issues
+            # made it show up as a malformed issue.)
+            for _ in queue.issues_col.limit(1).stream():
+                break
             return queue
         except Exception as e:
             logger.warning(

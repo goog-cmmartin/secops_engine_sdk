@@ -31,6 +31,10 @@ from engine.workflows.rule_conflict import (
 from engine.workflows.search_udm import SearchUDMWorkflow
 
 
+# Local virtualenvs and build output are not repository source.
+_SKIP_DIR_NAMES = frozenset({"__pycache__", "venv", "env", "build", "dist", "node_modules"})
+
+
 class _DummyCreds:
     def get_token(self) -> str:
         return "tok-test"
@@ -100,7 +104,8 @@ class Phase2CorrectnessTests(unittest.TestCase):
 
         missing: list[str] = []
         for py_file in sorted(repo_root.rglob("*.py")):
-            if any(part.startswith(".") or part == "__pycache__" for part in py_file.relative_to(repo_root).parts):
+            parts = py_file.relative_to(repo_root).parts
+            if any(part.startswith(".") or part in _SKIP_DIR_NAMES or part.endswith(".egg-info") for part in parts):
                 continue
             src = py_file.read_text(encoding="utf-8")
             # Comment out postponed annotations so annotation expressions are symbol-checked too.

@@ -190,7 +190,7 @@ def create_mitre_agent():
         agent = Agent(
             name="secops_mitre_attack_agent",
             model="gemini-2.5-pro",
-            instructions=SYSTEM_INSTRUCTION,
+            instruction=SYSTEM_INSTRUCTION,
             tools=tools,
         )
         return agent

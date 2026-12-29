@@ -280,21 +280,24 @@ def generate_agent_module(manifest: Dict[str, Any]) -> str:
             topic: Target topic within the stream.
             priority: Priority level ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL').
         """
-        todo_id = ""
-        if self.evidence_store:
-            try:
-                todo = self.evidence_store.add_todo(
-                    title=title,
-                    description=description,
-                    assigned_to=assigned_to,
-                    created_by=self.handle,
-                    priority=priority,
-                )
-                todo_id = todo.get("id") if isinstance(todo, dict) else getattr(todo, "id", "")
-            except Exception:
-                pass
+        if not self.evidence_store:
+            return {
+                "status": "ERROR",
+                "message": "Task not delegated: no Evidence Fabric store is configured to record it.",
+            }
+        try:
+            todo = self.evidence_store.add_todo(
+                title=title,
+                description=description,
+                assigned_to=assigned_to,
+                created_by=self.handle,
+                priority=priority,
+            )
+        except Exception as store_err:
+            return {"status": "ERROR", "message": f"Task not delegated: saving it failed: {store_err}"}
+        todo_id = todo.get("id") if isinstance(todo, dict) else getattr(todo, "id", "")
         if not todo_id:
-            todo_id = f"todo-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+            return {"status": "ERROR", "message": "Task not delegated: the store did not return a task id."}
 
         self.executed_tool_calls.append({
             "agent": self.handle,

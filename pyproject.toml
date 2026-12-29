@@ -21,14 +21,6 @@ web = [
     "uvicorn>=0.29.0",
     "httpx>=0.27.0",
 ]
-tui = [
-    "textual>=0.60.0",
-    "rich>=13.7.0",
-]
-desktop = [
-    "PySide6>=6.6.0",
-    "psutil>=5.9.0",
-]
 agents = [
     "google-genai>=0.3.0",
     "google-adk>=0.1.0",
@@ -47,17 +39,14 @@ dev = [
     "fastapi>=0.110.0",
     "uvicorn>=0.29.0",
     "httpx>=0.27.0",
-    "textual>=0.60.0",
     "rich>=13.7.0",
 ]
 
 [project.scripts]
 secops = "clients.cli.secops:main"
-secops-tui = "run_tui:main"
 secops-web = "clients.web.cli:main"
 
 [tool.setuptools]
-py-modules = ["run_tui"]
 include-package-data = true
 
 [tool.setuptools.packages.find]
@@ -73,7 +62,7 @@ include = [
     "knowledge*",
     "schemas*",
 ]
-exclude = ["tests*", "discovery*", "benchmarks*", "examples*", "clients.chrome_extension*"]
+exclude = ["tests*", "discovery*", "examples*"]
 
 [tool.setuptools.package-data]
 "*" = [
@@ -98,7 +87,7 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.ruff]
 target-version = "py310"
 line-length = 120
-extend-exclude = ["protos/secops_protos", "clients/chrome_extension", ".venv"]
+extend-exclude = ["protos/secops_protos", ".venv"]
 
 [tool.ruff.lint]
 select = ["E9", "F63", "F7", "F82", "F811", "B023"]

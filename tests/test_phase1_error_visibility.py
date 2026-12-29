@@ -258,15 +258,7 @@ class TestPhase1AgentChatRaisesOnFailure(unittest.IsolatedAsyncioTestCase):
 
 
 class TestPhase1WebAndDemoHygiene(unittest.TestCase):
-    """Items 3 & 4: Web server disconnected adapter -> 503, clean overview, no demo data in run_tui.py."""
-
-    def test_run_tui_has_no_inline_demo_data_or_banned_terms(self):
-        run_tui_src = (REPO_ROOT / "run_tui.py").read_text(encoding="utf-8")
-        self.assertLess(len(run_tui_src.splitlines()), 80)
-        legacy_proj = "-".join(("sdl", "preview", "americas"))
-        for banned in ("mock", "Mock", "fake", "Fake", "dummy", "Dummy", "sample_data", legacy_proj):
-            self.assertNotIn(banned, run_tui_src)
-        self.assertTrue((REPO_ROOT / "tests" / "tui_demo_engine.py").is_file())
+    """Items 3 & 4: Web server disconnected adapter -> 503 and clean overview."""
 
     def test_web_server_has_no_inert_adapter_or_fabricated_gastown_progress(self):
         legacy_proj = "-".join(("sdl", "preview", "americas"))

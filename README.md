@@ -22,7 +22,6 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
   * Multi-tenancy Environments, Remote Agent execution workers, and Email/Support settings.
 * **Client Interfaces & Integration:**
   * **CLI (`clients.cli.secops`)**: Feature-complete terminal CLI with rich tabular formatting, streaming output, and provenance tracking (including `secops detection baseline|cardinality|cases|test-refinement|tune`).
-  * **Native Desktop GUI (`clients.desktop`)**: Qt / PySide6 desktop application with virtualized table models, faceted search, and async background workers.
   * **Autonomous ADK 2 Agent Fleet (`agents/`)**: 22 specialized AI agents governed by Gas Town human-in-the-loop (HITL) proposal reviews, evidence stores, and real-time streaming chat across `#general`, `#detections`, `#ingestion`, `#identity`, `#briefings`, and `#infrastructure`:
     * `@secops-dispatcher`: Orchestrator and task delegator.
     * `@cloud-status-agent`: Upstream Google Cloud & Google SecOps status incident auditor, regional disruption monitor, and telemetry correlation specialist.
@@ -46,7 +45,7 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
     * `@timestamp-integrity-agent`: Ingestion latency hygiene and NTP clock skew / timestamp drift specialist.
     * `@rule-conflict-agent`: Semantic rule overlap, contradiction, and redundancy (COS) auditor.
     * `@sql-analyst`: Natural language to GoogleSQL / Pipe Syntax security analytics specialist.
-  * **TUI (`clients/tui/`, `run_tui.py`)**: Textual-based two-pane terminal UI for case triage with responsive threading, offline demo mode, and clean domain/presentation separation.
+  * **Web console (`clients/web/`, `secops-web`)**: FastAPI console that hosts the agent fleet runtime (scheduled patrols, chat dispatch, issue lifecycle) and the human approval flow for agent proposals.
   * **Universal Capability Registry (`engine.facade`)**: Modular registered capabilities for direct Python SDK and AI agent integration.
   * **Agent-Safe Metadata**: each capability is classified by `kind`, `domain`, and result-set `cardinality`; collection-returning (`unbounded`) queries carry a `require_filter_for_unbounded_query` policy so MCP tools and autonomous agents cannot enumerate an entire tenant unfiltered.
 
@@ -78,29 +77,18 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
 │   └── workflows/            # Modular workflow implementations
 ├── clients/                  # Multi-tier frontends
 │   ├── cli/                  # Terminal CLI executable (secops.py)
-│   ├── desktop/              # Qt / PySide6 Native Desktop application
-│   ├── tui/                  # Textual TUI proof-of-concept
-│   │   ├── app.py            # Two-pane Textual App with background workers
-│   │   ├── render.py         # Stateless Rich-based rendering (Tables, Panels)
-│   │   ├── requirements-tui.txt # TUI-only dependencies (textual, rich)
-│   │   └── README.md         # TUI design, threading, and demo mode docs
-│   └── web/                  # Real-time WebSocket multi-agent chat interface with generative widgets
+│   └── web/                  # Web console: agent fleet runtime, chat, and proposal approvals (SSE)
 ├── runbooks/                 # Autonomous incident response, threat hunting & operational runbooks
 │   ├── README.md             # Runbook catalog & execution guide
 │   ├── incident_response/    # Automated triage and indicator scoping
 │   └── operations/           # Tenant settings and data table inventory audits
-├── prompts/                  # Version-controlled SecOps AI prompt library & templates
-│   ├── README.md             # Prompt catalog architecture and interpolation conventions
-│   ├── operations/           # Governance & inventory prompt templates
-│   ├── incident_response/    # Triage and forensic prompt templates
-│   └── threat_hunting/       # Retrospective UDM hunt templates
 ├── docs/                     # Documentation & specifications
 │   ├── CAPABILITIES.md       # Full registered SDK capability reference
 │   ├── CLI_REFERENCE.md      # Exhaustive SecOps CLI commands and argument manual
-│   └── WORKFLOW_EXECUTION_GUIDE.md # Live execution guide & real outputs (Case 104982)
+│   ├── WORKFLOW_EXECUTION_GUIDE.md # Live execution guide & real outputs (Case 104982)
+│   └── archive/              # Point-in-time review and planning docs (not maintained)
 ├── specs/                    # Declarative YAML workflow contracts
 ├── schemas/                  # API & domain JSON schemas
-├── benchmarks/               # Performance, memory & stress benchmarks
 ├── discovery/                # Observed network traces & live API notes
 └── tests/                    # Automated live acceptance & unit test suites
 ```
@@ -125,8 +113,8 @@ source .venv/bin/activate
 # Install dependencies
 pip install -r requirements.txt
 
-# (Optional) Install TUI dependencies
-pip install -r clients/tui/requirements-tui.txt
+# (Optional) Web console and agent fleet
+pip install -e ".[web,agents]"
 
 # Configure tenant parameters
 cp .env.example .env
@@ -206,24 +194,14 @@ python3 -m clients.cli.secops soar-ingestion-connectors
 python3 -m clients.cli.secops soar-webhooks
 ```
 
-### 5. Running the Native Desktop GUI
+### 5. Running the web console
 ```bash
-python3 -m clients.desktop.app
+# Binds to loopback by default; a non-loopback bind requires SECOPS_WEB_API_TOKEN in the environment.
+secops-web
 ```
 
-### 6. Running the TUI (Terminal UI)
-```bash
-# Live mode (requires configured credentials):
-python3 run_tui.py
-
-# Offline demo mode (synthetic data, no API calls):
-python3 run_tui.py --demo
-
-# With initial search query:
-python3 run_tui.py --query "Priority:HIGH"
-```
-
-See [`clients/tui/README.md`](clients/tui/README.md) for design notes, threading architecture, and extension patterns.
+> The desktop (PySide6) and terminal (Textual) clients were retired. The CLI and the web console
+> are the supported front ends.
 
 ---
 
@@ -285,6 +263,6 @@ See [`docs/proto-schemas.md`](docs/proto-schemas.md) for:
 # Initialize proto schemas submodule (for fresh clones)
 git submodule update --init protos/secops_protos
 
-# Validate dashboard queries against proto schemas (requires `rich` from clients/tui/requirements-tui.txt)
+# Validate dashboard queries against proto schemas (requires `rich`, included in the dev extra)
 python3 examples/dashboard_query_proto_demo.py all
 ```

@@ -24,11 +24,9 @@ PRODUCTION_PREFIXES = (
     "secops_engine_sdk/",
     "adapters/",
     "agents/",
-    "benchmarks/",
     "clients/",
     "engine/",
     "runbooks/",
-    "run_tui.py",
 )
 
 # Matches standalone words, snake_case segments, and CamelCase segments (e.g. MockAdapter, fake_events, SAMPLE_CASES).
@@ -46,12 +44,9 @@ STRICT_ANTI_MOCK_DIRS = (
     "adapters/",
     "agents/",
     "clients/cli/",
-    "clients/desktop/",
-    "clients/tui/",
     "clients/web/",
     "engine/",
     "runbooks/",
-    "run_tui.py",
 )
 
 # Constructed dynamically so this gate file itself does not contain raw literals.

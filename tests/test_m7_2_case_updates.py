@@ -46,6 +46,16 @@ class TestMilestone72CaseUpdates(unittest.TestCase):
         orig_assignee = orig_case.get("assignee")
         orig_stage = orig_case.get("stage")
         orig_incident = orig_case.get("incident", False)
+        # Marking a case as an incident also raises its priority (observed live: LOW -> CRITICAL),
+        # and un-marking it does not lower it again, so priority must be restored too.
+        orig_priority = orig_case.get("priority")
+
+        # Pick a stage configured on this tenant that differs from the current one.
+        stage_defs = self.engine.adapter.list_case_stage_definitions().get("caseStageDefinitions", [])
+        stage_names = [d.get("displayName") for d in stage_defs if d.get("displayName")]
+        new_stage = next((s for s in stage_names if s != orig_stage), None)
+        if not new_stage:
+            self.skipTest("Tenant has no alternative case stage to transition to.")
 
         try:
             # 1. Test role assignment (@Tier1)
@@ -53,10 +63,12 @@ class TestMilestone72CaseUpdates(unittest.TestCase):
             self.assertEqual(res1.case_id, target_case_id)
             self.assertEqual(res1.assignee, "@Tier1")
 
-            # 2. Test stage transition
-            res2 = self.engine.set_case_stage(case_id=target_case_id, stage="Assessment")
+            # 2. Test stage transition (and that unknown stages are rejected before any API call)
+            with self.assertRaises(ValueError):
+                self.engine.set_case_stage(case_id=target_case_id, stage="Not A Real Stage")
+            res2 = self.engine.set_case_stage(case_id=target_case_id, stage=new_stage)
             self.assertEqual(res2.case_id, target_case_id)
-            self.assertEqual(res2.stage, "Assessment")
+            self.assertEqual(res2.stage, new_stage)
 
             # 3. Test incident marker
             res3 = self.engine.set_case_incident(case_id=target_case_id, incident=True)
@@ -64,24 +76,23 @@ class TestMilestone72CaseUpdates(unittest.TestCase):
             self.assertTrue(res3.incident)
 
         finally:
-            # Restore original state
+            # Restore only fields that differ: the API rejects no-op updates
+            # (e.g. HTTP 400 "The case stage is already set to Triage").
+            current = self.engine.adapter.get_case(target_case_id)
             restore_updates = {}
-            restore_masks = []
-            if orig_assignee is not None:
-                restore_updates["assignee"] = orig_assignee
-                restore_masks.append("assignee")
-            if orig_stage is not None:
-                restore_updates["stage"] = orig_stage
-                restore_masks.append("stage")
-            if orig_incident is not None:
-                restore_updates["incident"] = orig_incident
-                restore_masks.append("incident")
-
+            for field, orig in (
+                ("assignee", orig_assignee),
+                ("stage", orig_stage),
+                ("incident", orig_incident),
+                ("priority", orig_priority),
+            ):
+                if orig is not None and current.get(field) != orig:
+                    restore_updates[field] = orig
             if restore_updates:
                 self.engine.adapter.update_case(
                     case_id=target_case_id,
                     updates=restore_updates,
-                    update_mask=",".join(restore_masks),
+                    update_mask=",".join(restore_updates),
                 )
 
     def test_live_case_alert_priority_update(self):
@@ -183,7 +194,10 @@ class TestMilestone72CaseUpdates(unittest.TestCase):
     def test_live_case_ai_summary_lifecycle(self):
         """Tests retrieving/generating a Gemini AI Case Summary against live endpoints."""
         require_live_writes(self)
-        target_case_id = "104655"
+        cases_batch = self.engine.search_cases(page_size=1)
+        if not cases_batch.results:
+            self.skipTest("No live cases available for AI summary test.")
+        target_case_id = str(cases_batch.results[0].case_id)
 
         # 1. Test get_or_create_case_summary
         summary = self.engine.get_or_create_case_summary(case_id=target_case_id)

@@ -232,10 +232,10 @@ class FeedHealthAgentAgent(BaseSecOpsAdkAgent):
                 preflight.details["preflight_mode"] = "LIVE_FEED_ERROR"
                 preflight.compiler_diagnostics = [f"Live feed verification failed for '{feed_id}': {f_err}"]
         elif schema_ok:
-            preflight.syntax_verified = True
+            preflight.syntax_verified = False
             preflight.details["preflight_mode"] = "STATIC_SCHEMA_ONLY"
             preflight.compiler_diagnostics = [
-                f"Validated feed patch schema offline for '{feed_id}' (live SecOpsEngine not attached)."
+                f"Unverified: feed patch schema checked offline only for '{feed_id}' (live SecOpsEngine not attached)."
             ]
 
         proposal = self.submit_proposal(

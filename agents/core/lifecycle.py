@@ -223,7 +223,6 @@ class SOCLifecycleManager:
     ) -> bool:
         """Records human or policy gate decision."""
         from agents.core.approval_policy import ApprovalPolicyError, is_agent_actor
-        from engine.domain import AuthorityTier
 
         clean_approver = (approver or "").strip()
         if not clean_approver or is_agent_actor(clean_approver):

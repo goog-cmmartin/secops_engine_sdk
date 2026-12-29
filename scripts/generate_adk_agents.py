@@ -2089,10 +2089,10 @@ from agents.core.proposal_manager import PreflightProof
                 preflight.details["preflight_mode"] = "LIVE_FEED_ERROR"
                 preflight.compiler_diagnostics = [f"Live feed verification failed for '{feed_id}': {f_err}"]
         elif schema_ok:
-            preflight.syntax_verified = True
+            preflight.syntax_verified = False
             preflight.details["preflight_mode"] = "STATIC_SCHEMA_ONLY"
             preflight.compiler_diagnostics = [
-                f"Validated feed patch schema offline for '{feed_id}' (live SecOpsEngine not attached)."
+                f"Unverified: feed patch schema checked offline only for '{feed_id}' (live SecOpsEngine not attached)."
             ]
 
         proposal = self.submit_proposal(
@@ -2412,7 +2412,16 @@ from agents.core.proposal_manager import PreflightProof
         issue_id: Optional[str] = None,
         sample_log_text: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Submits a formal Human-In-The-Loop proposal to Gas Town .proposals/ for CBN parser or extension patch."""
+        """Submits a formal Human-In-The-Loop proposal to Gas Town .proposals/ for CBN parser or extension patch.
+
+        Provenance rules:
+        - The reviewed diff is computed from the live parser (``ParserDetail.cbn_code``). If the live
+          baseline cannot be read, the model-supplied diff is kept but labelled UNVERIFIED and
+          ``syntax_verified`` stays False.
+        - The preflight sample log comes from the tenant (``diagnose_unparsed_logs``). A model-supplied
+          ``sample_log_text`` is only used when the tenant has no unparsed sample, and is recorded as such.
+        - Offline (no engine) proposals are never marked ``syntax_verified``.
+        """
         static_errors = self._validate_cbn_structure(patched_cbn_snippet)
         preflight = PreflightProof(syntax_verified=False, compiler_diagnostics=list(static_errors))
         effective_diff = proposed_diff
@@ -2421,12 +2430,14 @@ from agents.core.proposal_manager import PreflightProof
             preflight.details["preflight_mode"] = "STATIC_SYNTAX_INVALID"
         elif self.engine:
             orig_cbn = ""
-            sample_raw = (sample_log_text or "").strip()
+            baseline_ok = False
             try:
                 detail = self.engine.get_parser(log_type)
-                orig_cbn = getattr(detail, "cbn_snippet", "") or ""
-                if not sample_raw:
-                    sample_raw = (getattr(detail, "sample_log", "") or "").strip()
+                orig_cbn = getattr(detail, "cbn_code", None) or ""
+                if not orig_cbn.strip():
+                    preflight.compiler_diagnostics.append(
+                        f"Live parser for '{log_type}' returned no decoded CBN code; diff cannot be verified."
+                    )
             except Exception as p_err:
                 preflight.compiler_diagnostics.append(f"Could not fetch live parser baseline for '{log_type}': {p_err}")
 
@@ -2443,15 +2454,29 @@ from agents.core.proposal_manager import PreflightProof
                         f"Cannot submit parser proposal for '{log_type}': patched CBN snippet is identical to live parser."
                     )
                 effective_diff = computed_diff
+                baseline_ok = True
+            else:
+                effective_diff = (
+                    "# UNVERIFIED: live parser baseline unavailable; diff below is model-supplied "
+                    "and is NOT bound to the applied CBN snippet.\\n" + (proposed_diff or "")
+                )
+            preflight.details["diff_source"] = "LIVE_BASELINE" if baseline_ok else "MODEL_SUPPLIED_UNVERIFIED"
 
-            if not sample_raw:
-                try:
-                    diag = self.engine.diagnose_unparsed_logs(log_type=log_type, lookback_hours=168, limit=1)
-                    if getattr(diag, "diagnostics", None):
-                        first_diag = diag.diagnostics[0]
-                        sample_raw = (getattr(first_diag, "raw_log", "") or getattr(first_diag, "raw_log_preview", "")).strip()
-                except Exception:
-                    pass
+            sample_raw = ""
+            sample_source = "NONE"
+            try:
+                diag = self.engine.diagnose_unparsed_logs(log_type=log_type, lookback_hours=168, limit=1)
+                if getattr(diag, "diagnostics", None):
+                    first_diag = diag.diagnostics[0]
+                    sample_raw = (getattr(first_diag, "raw_log", "") or getattr(first_diag, "raw_log_preview", "")).strip()
+                    if sample_raw:
+                        sample_source = "TENANT_UNPARSED_LOG"
+            except Exception as d_err:
+                preflight.compiler_diagnostics.append(f"Could not fetch tenant unparsed sample for '{log_type}': {d_err}")
+            if not sample_raw and (sample_log_text or "").strip():
+                sample_raw = (sample_log_text or "").strip()
+                sample_source = "MODEL_SUPPLIED"
+            preflight.details["sample_source"] = sample_source
 
             if not sample_raw:
                 preflight.syntax_verified = False
@@ -2467,14 +2492,19 @@ from agents.core.proposal_manager import PreflightProof
                         parser_cbn=patched_cbn_snippet,
                     )
                     is_ok = bool(run_res.get("success"))
-                    preflight.syntax_verified = is_ok
+                    # A passing run_parser only counts as verified when the reviewed diff is bound to the payload.
+                    preflight.syntax_verified = is_ok and baseline_ok
                     preflight.details["preflight_mode"] = "LIVE_RUN_PARSER"
                     preflight.details["parsed_events_count"] = int(run_res.get("parsed_events_count") or 0)
                     if is_ok:
                         preflight.compiler_diagnostics = [
-                            f"Verified via live Chronicle run_parser on '{log_type}' "
-                            f"({preflight.details['parsed_events_count']} event(s) normalized)."
+                            f"Live Chronicle run_parser passed on '{log_type}' "
+                            f"({preflight.details['parsed_events_count']} event(s) normalized, sample: {sample_source})."
                         ]
+                        if not baseline_ok:
+                            preflight.compiler_diagnostics.append(
+                                "Not marked verified: the reviewed diff could not be computed from the live parser."
+                            )
                     else:
                         preflight.compiler_diagnostics = [
                             f"Live Chronicle run_parser failed for '{log_type}': {run_res.get('error_message') or '0 events normalized'}."
@@ -2484,10 +2514,11 @@ from agents.core.proposal_manager import PreflightProof
                     preflight.details["preflight_mode"] = "LIVE_RUN_PARSER_ERROR"
                     preflight.compiler_diagnostics.append(f"Live run_parser preflight raised error for '{log_type}': {r_err}")
         else:
-            preflight.syntax_verified = True
+            preflight.syntax_verified = False
             preflight.details["preflight_mode"] = "STATIC_SYNTAX_ONLY"
+            preflight.details["diff_source"] = "MODEL_SUPPLIED_UNVERIFIED"
             preflight.compiler_diagnostics = [
-                f"Static CBN structure verified offline for '{log_type}' (live SecOpsEngine not attached)."
+                f"Unverified: static CBN structure check only for '{log_type}' (live SecOpsEngine not attached)."
             ]
 
         proposal = self.submit_proposal(

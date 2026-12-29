@@ -4157,7 +4157,15 @@ async function handleApproveProposal(proposalId) {
   try {
     const pres = await fetch(`/api/proposals/${encodeURIComponent(proposalId)}`);
     if (pres.ok) proposal = await pres.json();
-  } catch (_) { /* server re-validates; dialog falls back to the generic form */ }
+  } catch (_) { /* handled below */ }
+
+  // The approval is bound to the digest of the diff and payload loaded here. Without it the
+  // server refuses the merge, so do not offer a blind approve.
+  const reviewedDigest = proposal && typeof proposal.content_sha256 === "string" ? proposal.content_sha256 : "";
+  if (!reviewedDigest) {
+    showToast("error", `Cannot approve ${proposalId}: could not load its content digest. Reload and review the proposal again.`);
+    return false;
+  }
 
   const tier = proposal && proposal.required_tier;
   const preflightFailed = !!proposal
@@ -4170,6 +4178,7 @@ async function handleApproveProposal(proposalId) {
   if (proposal && proposal.author) facts.push(["Author", proposal.author]);
   const baselineText = describeBaseline(proposal);
   if (baselineText) facts.push(["Target check", baselineText]);
+  facts.push(["Content digest", `${reviewedDigest.slice(0, 12)}…`]);
   const manual = !!proposal && !proposalHasExecutor(proposal);
   if (manual) facts.push(["Apply", "Manual — no automated write for this change type"]);
   const factsHtml = facts.length
@@ -4210,7 +4219,10 @@ async function handleApproveProposal(proposalId) {
   });
   if (!result) return false;
 
-  const payload = { merged_by: "secops-operator", approval_note: result.note || null };
+  const payload = {
+    approval_note: result.note || null,
+    expected_content_sha256: reviewedDigest,
+  };
   if (preflightFailed) {
     payload.override_preflight = true;
     payload.override_reason = result.override_reason;

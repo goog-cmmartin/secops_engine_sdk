@@ -115,7 +115,6 @@ def _resolve_entity_type(raw_type: Optional[str], raw_val: str) -> Optional[Enti
         return EntityType.EMAIL
     if val_lower.startswith(("http://", "https://")):
         return EntityType.URL
-    import re
     if re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", val_lower):
         return EntityType.IP
     if len(val_lower) == 64 and all(c in "0123456789abcdef" for c in val_lower):

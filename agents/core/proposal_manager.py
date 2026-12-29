@@ -532,7 +532,14 @@ class ProposalManager:
                 proposal.proposed_diff,
                 proposal.mutation_payload,
             )
-            if proposal.content_sha256 and proposal.content_sha256 != actual_sha:
+            if not proposal.content_sha256:
+                # Fail closed: a missing digest means the diff/payload binding was stripped or the
+                # proposal predates digest binding. Either way the reviewed content cannot be trusted.
+                raise ValueError(
+                    f"Proposal {clean_id} has no content_sha256 digest; cannot verify the reviewed diff "
+                    f"matches the payload. Re-submit the proposal."
+                )
+            if proposal.content_sha256 != actual_sha:
                 raise ValueError(
                     f"Proposal {clean_id} content integrity check failed: diff/payload digest mismatch."
                 )

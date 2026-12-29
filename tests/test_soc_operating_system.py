@@ -521,6 +521,8 @@ class TestSOCOperatingSystem(unittest.TestCase):
             engine=None,
             merged_by="secops_operator@example.com",
             lifecycle_manager=self.lifecycle,
+            override_preflight=True,
+            override_reason="Offline proposal; peer replay of 500 samples validated by @logjammer-agent.",
         )
         # No automated parser write exists: merge records approval only (N3).
         self.assertEqual(merge_res.status, "MERGED_MANUAL_APPLY_REQUIRED")

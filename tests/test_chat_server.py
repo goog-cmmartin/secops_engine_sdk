@@ -529,7 +529,11 @@ class FastApiServerEndpointsTest(unittest.TestCase):
         with unittest.mock.patch.dict(os.environ, {"SECOPS_OPERATOR_ID": "secops-analyst-test"}, clear=False):
             res_approve = self.client.post(
                 f"/api/proposals/{prop_id}/approve",
-                json={"merged_by": "spoofed-body-ignored", "approval_note": "Validated against 7d replay"},
+                json={
+                    "merged_by": "spoofed-body-ignored",
+                    "approval_note": "Validated against 7d replay",
+                    "expected_content_sha256": proposal_manager.get_proposal(prop_id).content_sha256,
+                },
             )
         self.assertEqual(res_approve.status_code, 200)
         merge_data = res_approve.json()
@@ -563,7 +567,10 @@ class FastApiServerEndpointsTest(unittest.TestCase):
             self.assertFalse(listed[prop_id]["has_executor"])
 
             with unittest.mock.patch.dict(os.environ, {"SECOPS_OPERATOR_ID": "alice@corp"}, clear=False):
-                res = self.client.post(f"/api/proposals/{prop_id}/approve", json={})
+                res = self.client.post(
+                    f"/api/proposals/{prop_id}/approve",
+                    json={"expected_content_sha256": proposal_manager.get_proposal(prop_id).content_sha256},
+                )
             self.assertEqual(res.status_code, 200)
             self.assertEqual(res.json()["status"], "MERGED_MANUAL_APPLY_REQUIRED")
             detail = self.client.get(f"/api/proposals/{prop_id}").json()
@@ -588,6 +595,31 @@ class FastApiServerEndpointsTest(unittest.TestCase):
             for d in (proposal_manager.open_dir, proposal_manager.merged_dir):
                 (d / f"{prop_id}.md").unlink(missing_ok=True)
 
+    def test_approve_requires_reviewed_content_digest(self):
+        """Approval must carry the digest of the reviewed diff/payload; missing or stale digests are refused."""
+        prop_id = proposal_manager.create_proposal(ChangeProposal(
+            id="",
+            title="Digest-bound approval",
+            author="@feed-medic",
+            subsystem="feeds",
+            target_resource_id="feed-digest",
+            action_type="REMEDIATE_FEED",
+            mutation_payload={"feed_id": "feed-digest"},
+            preflight=PreflightProof(syntax_verified=True),
+        ))
+        try:
+            with unittest.mock.patch.dict(os.environ, {"SECOPS_OPERATOR_ID": "alice@corp"}, clear=False):
+                missing = self.client.post(f"/api/proposals/{prop_id}/approve", json={})
+                self.assertEqual(missing.status_code, 422)
+                self.assertEqual(missing.json()["detail"]["code"], "CONTENT_DIGEST_REQUIRED")
+                stale = self.client.post(f"/api/proposals/{prop_id}/approve",
+                                         json={"expected_content_sha256": "0" * 64})
+                self.assertNotEqual(stale.status_code, 200)
+            self.assertEqual(proposal_manager.get_proposal(prop_id).status, "OPEN")
+        finally:
+            for d in (proposal_manager.open_dir, proposal_manager.merged_dir):
+                (d / f"{prop_id}.md").unlink(missing_ok=True)
+
     def test_abandon_manual_apply_endpoint(self):
         """An approved manual-apply proposal can be abandoned; it then shows as ABANDONED."""
         prop_id = proposal_manager.create_proposal(ChangeProposal(
@@ -604,8 +636,9 @@ class FastApiServerEndpointsTest(unittest.TestCase):
             self.assertEqual(self.client.post(f"/api/proposals/{prop_id}/abandon",
                                               json={"reason": "Not approved yet anyway"}).status_code, 409)
             with unittest.mock.patch.dict(os.environ, {"SECOPS_OPERATOR_ID": "alice@corp"}, clear=False):
+                digest = proposal_manager.get_proposal(prop_id).content_sha256
                 self.assertEqual(self.client.post(f"/api/proposals/{prop_id}/approve",
-                                                  json={}).status_code, 200)
+                                                  json={"expected_content_sha256": digest}).status_code, 200)
             self.assertEqual(self.client.post(f"/api/proposals/{prop_id}/abandon",
                                               json={"reason": "short"}).status_code, 409)
             with unittest.mock.patch.dict(os.environ, {"SECOPS_OPERATOR_ID": "@feed-medic"}, clear=False):

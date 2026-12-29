@@ -23,6 +23,8 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock
 
+from engine.domain import ParserDetail
+
 from agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
 from agents.generated.detection_decay_agent import DetectionDecayAgentAgent
 from agents.generated.detection_tuning_agent import DetectionTuningAgentAgent
@@ -54,9 +56,12 @@ class Phase3AgentPreflightProvenanceTest(unittest.TestCase):
         engine = MagicMock()
         engine.registry = MagicMock()
         engine.registry.get.return_value = None
-        engine.get_parser.return_value = SimpleNamespace(
-            cbn_snippet="filter {\n  mutate { add_field => { 'old' => '1' } }\n}\n",
-            sample_log='{"event": "login"}',
+        engine.get_parser.return_value = ParserDetail(
+            summary=SimpleNamespace(log_type="CS_EDR"),
+            cbn_code="filter {\n  mutate { add_field => { 'old' => '1' } }\n}\n",
+        )
+        engine.diagnose_unparsed_logs.return_value = SimpleNamespace(
+            diagnostics=[SimpleNamespace(raw_log='{"event": "login"}', raw_log_preview="")],
         )
 
         # Case 1: run_parser fails -> syntax_verified MUST be False
@@ -91,6 +96,9 @@ class Phase3AgentPreflightProvenanceTest(unittest.TestCase):
         prop_ok = self.pm.get_proposal(res_ok["proposal_id"])
         self.assertTrue(prop_ok.preflight.syntax_verified)
         self.assertEqual(prop_ok.preflight.details.get("preflight_mode"), "LIVE_RUN_PARSER")
+        self.assertEqual(prop_ok.preflight.details.get("diff_source"), "LIVE_BASELINE")
+        self.assertEqual(prop_ok.preflight.details.get("sample_source"), "TENANT_UNPARSED_LOG")
+        self.assertEqual(engine.run_parser.call_args.kwargs["raw_log_text"], '{"event": "login"}')
         self.assertNotIn("SPOOFED HARMLESS DIFF", prop_ok.proposed_diff)
         self.assertIn("-  mutate { add_field => { 'old' => '1' } }", prop_ok.proposed_diff)
         self.assertIn("+  mutate { add_field => { 'new' => '2' } }", prop_ok.proposed_diff)
@@ -99,7 +107,7 @@ class Phase3AgentPreflightProvenanceTest(unittest.TestCase):
         engine = MagicMock()
         engine.registry = MagicMock()
         engine.registry.get.return_value = None
-        engine.get_parser.return_value = SimpleNamespace(cbn_snippet="filter { }", sample_log="")
+        engine.get_parser.return_value = ParserDetail(summary=SimpleNamespace(), cbn_code="filter { }")
         engine.diagnose_unparsed_logs.return_value = SimpleNamespace(diagnostics=[])
 
         agent = ParserHealthAgentAgent(engine=engine, proposal_manager=self.pm)
@@ -260,6 +268,77 @@ class Phase3DiffBindingAndProposalIntegrityTest(unittest.TestCase):
         # 3. Updating an already-MERGED proposal is rejected
         with self.assertRaisesRegex(ValueError, "only OPEN proposals may be modified"):
             self.pm.update_proposal(loaded)
+
+    def test_h5_parser_proposal_without_live_baseline_is_never_verified(self):
+        """A passing run_parser must not mark the proposal verified when the diff is model-supplied."""
+        engine = MagicMock()
+        engine.registry = MagicMock()
+        engine.registry.get.return_value = None
+        engine.get_parser.side_effect = RuntimeError("503 backend unavailable")
+        engine.diagnose_unparsed_logs.return_value = SimpleNamespace(
+            diagnostics=[SimpleNamespace(raw_log='{"event": "login"}', raw_log_preview="")],
+        )
+        engine.run_parser.return_value = SimpleNamespace(
+            entries=[SimpleNamespace(is_success=True, parsed_events=[{"metadata": {}}], error_message=None)],
+        )
+        agent = ParserHealthAgentAgent(engine=engine, proposal_manager=self.pm)
+        res = agent.submit_parser_proposal(
+            title="Patch with no baseline",
+            log_type="CS_EDR",
+            rationale="Fix mapping",
+            proposed_diff="--- SPOOFED HARMLESS DIFF ---",
+            patched_cbn_snippet="filter {\n  mutate { add_field => { 'new' => '2' } }\n}\n",
+        )
+        prop = self.pm.get_proposal(res["proposal_id"])
+        self.assertFalse(prop.preflight.syntax_verified)
+        self.assertEqual(prop.preflight.details.get("diff_source"), "MODEL_SUPPLIED_UNVERIFIED")
+        self.assertTrue(prop.proposed_diff.startswith("# UNVERIFIED"))
+
+    def test_h4_parser_prefers_tenant_sample_over_model_sample(self):
+        engine = MagicMock()
+        engine.registry = MagicMock()
+        engine.registry.get.return_value = None
+        engine.get_parser.return_value = ParserDetail(summary=SimpleNamespace(), cbn_code="filter {\n}\n")
+        engine.diagnose_unparsed_logs.return_value = SimpleNamespace(
+            diagnostics=[SimpleNamespace(raw_log="TENANT RAW LOG", raw_log_preview="")],
+        )
+        engine.run_parser.return_value = SimpleNamespace(
+            entries=[SimpleNamespace(is_success=True, parsed_events=[{}], error_message=None)],
+        )
+        agent = ParserHealthAgentAgent(engine=engine, proposal_manager=self.pm)
+        agent.submit_parser_proposal(
+            title="Sample source",
+            log_type="CS_EDR",
+            rationale="r",
+            proposed_diff="",
+            patched_cbn_snippet="filter {\n  mutate {}\n}\n",
+            sample_log_text="MODEL CHOSEN LOG",
+        )
+        self.assertEqual(engine.run_parser.call_args.kwargs["raw_log_text"], "TENANT RAW LOG")
+
+    def test_h5_stripped_content_sha256_fails_closed(self):
+        prop = ChangeProposal(
+            id="prop-integrity-strip",
+            title="Strip digest",
+            author="@yaral-optimizer",
+            subsystem="detection_rules",
+            target_resource_id="ru_9",
+            action_type="UPDATE_RULE_TEXT",
+            proposed_diff="--- a/ru_9\n+++ b/ru_9\n+safe",
+            mutation_payload={"rule_text": "rule safe { condition: true }", "update_mask": "text"},
+            preflight=PreflightProof(syntax_verified=True),
+        )
+        pid = self.pm.create_proposal(prop)
+        open_file = self.pm.open_dir / f"{pid}.md"
+        text = open_file.read_text(encoding="utf-8")
+        stripped = "\n".join(ln for ln in text.splitlines() if not ln.startswith("content_sha256:"))
+        stripped = stripped.replace("rule safe { condition: true }", "rule EVIL { condition: true }")
+        open_file.write_text(stripped + "\n", encoding="utf-8")
+
+        engine = MagicMock()
+        with self.assertRaisesRegex(ValueError, "no content_sha256 digest"):
+            self.pm.approve_and_merge(pid, engine=engine, merged_by="alice@corp")
+        engine.patch_rule.assert_not_called()
 
     def test_response_advisor_draft_playbook_steps_disable_debug_simulation(self):
         repo_root = Path(__file__).resolve().parent.parent

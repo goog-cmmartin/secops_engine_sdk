@@ -68,7 +68,9 @@ class TestParserHealthAgent(unittest.TestCase):
         self.assertEqual(p.target_resource_id, "CS_EDR")
         self.assertEqual(p.action_type, "PATCH_PARSER_CBN")
         self.assertEqual(p.author, "@parser-doctor")
-        self.assertTrue(p.preflight.syntax_verified)
+        # Offline (no engine): a static structure check must not claim verification.
+        self.assertFalse(p.preflight.syntax_verified)
+        self.assertEqual(p.preflight.details.get("preflight_mode"), "STATIC_SYNTAX_ONLY")
 
         # Verify notification posted to outbox with HITL proposal widget
         self.assertEqual(len(self.agent._outbox), 1)

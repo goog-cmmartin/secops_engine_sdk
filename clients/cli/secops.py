@@ -1047,12 +1047,24 @@ over the allow-listed fields only. Bounds: --hours <= 168, --limit <= 2000, <= 2
         ],
         help="Name of the runbook to execute",
     )
-    runbook_run.add_argument("--case-id", "-c", default="104655", help="Target SecOps case ID (default: 104655)")
+    runbook_run.add_argument("--case-id", "-c", help="Target SecOps case ID (required for case-ai-triage)")
     runbook_run.add_argument("--lookback-days", type=int, default=14, help="Threat hunt telemetry lookback days (default: 14)")
     runbook_run.add_argument("--limit", type=int, default=50, help="Per-query threat hunt event cap (default: 50)")
     runbook_run.add_argument("--timeout", type=float, default=90.0, help="Summary polling timeout in seconds (default: 90)")
     runbook_run.add_argument("--out", "-o", help="Filepath to save report output (for tenant-settings-audit)")
-    runbook_run.add_argument("--dry-run", action="store_true", help="Execute in read-only preview mode")
+    runbook_mode = runbook_run.add_mutually_exclusive_group()
+    runbook_mode.add_argument(
+        "--dry-run", dest="dry_run", action="store_true", default=True,
+        help="Execute in read-only preview mode (default)",
+    )
+    runbook_mode.add_argument(
+        "--apply", "--no-dry-run", dest="dry_run", action="store_false",
+        help="Apply live case mutations (case-ai-triage escalates only when hunt hits corroborate)",
+    )
+    runbook_run.add_argument(
+        "--force-escalate", action="store_true",
+        help="case-ai-triage: escalate even without hunt hits (requires --apply)",
+    )
 
     # Entity command group
     entity_grp = subparsers.add_parser("entity", help="Search UDM Entity Graph, summarize entities, and run composite investigations")
@@ -1988,7 +2000,7 @@ def run_runbook_cli(args):
         print("  1. case-ai-triage (autonomous_case_ai_triage)")
         print("     Category : Incident Response")
         print("     Summary  : 4-stage loop: Gemini AI Summary -> Indicator Extraction -> UDM Threat Hunt -> Incident Escalation & Audit Comment")
-        print("     Usage    : secops runbook run case-ai-triage --case-id <ID> [--dry-run]")
+        print("     Usage    : secops runbook run case-ai-triage --case-id <ID> [--apply] [--force-escalate]")
         print()
         print("  2. tenant-settings-audit (tenant_settings_audit)")
         print("     Category : Operations & Governance")
@@ -2022,6 +2034,12 @@ def run_runbook_cli(args):
         print()
     elif args.runbook_action == "run":
         if args.name in ("case-ai-triage", "autonomous_case_ai_triage"):
+            if not (args.case_id or "").strip():
+                print("Error: --case-id is required for case-ai-triage.", file=sys.stderr)
+                sys.exit(2)
+            if args.force_escalate and args.dry_run:
+                print("Error: --force-escalate requires --apply.", file=sys.stderr)
+                sys.exit(2)
             from runbooks.incident_response.autonomous_case_ai_triage import run_autonomous_case_ai_triage
             run_autonomous_case_ai_triage(
                 case_id=args.case_id,
@@ -2029,6 +2047,7 @@ def run_runbook_cli(args):
                 hunt_receive_limit=args.limit,
                 summary_timeout_sec=args.timeout,
                 dry_run=args.dry_run,
+                force_escalate=args.force_escalate,
             )
         elif args.name in ("tenant-settings-audit", "tenant_settings_audit"):
             import json

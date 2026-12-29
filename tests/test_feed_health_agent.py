@@ -64,7 +64,9 @@ class TestFeedHealthAgent(unittest.TestCase):
         self.assertEqual(p.target_resource_id, "feed-aws-s3-prod-01")
         self.assertEqual(p.action_type, "REMEDIATE_FEED")
         self.assertEqual(p.author, "@feed-agent")
-        self.assertTrue(p.preflight.syntax_verified)
+        # Offline (no engine): schema-only checks must not claim verification.
+        self.assertFalse(p.preflight.syntax_verified)
+        self.assertEqual(p.preflight.details.get("preflight_mode"), "STATIC_SCHEMA_ONLY")
 
         # Verify notification posted to outbox with HITL proposal widget
         self.assertEqual(len(self.agent._outbox), 1)

@@ -364,7 +364,10 @@ class ApproveProposalRequest(BaseModel):
     approval_note: Optional[str] = Field(default=None, description="Operator justification recorded with the merge")
     override_preflight: bool = Field(default=False, description="Explicitly approve despite a failed syntax preflight")
     override_reason: Optional[str] = Field(default=None, description="Required justification when override_preflight is set")
-    expected_content_sha256: Optional[str] = Field(default=None, description="Optional SHA-256 digest of reviewed diff and payload")
+    expected_content_sha256: Optional[str] = Field(
+        default=None,
+        description="SHA-256 digest of the reviewed diff and payload (content_sha256 from GET /api/proposals/{id}). Required.",
+    )
 
 
 class MarkAppliedRequest(BaseModel):
@@ -791,6 +794,15 @@ async def approve_proposal(
         proposal = proposal_manager.get_proposal(proposal_id)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail=f"Proposal '{proposal_id}' not found.")
+
+    if not (body.expected_content_sha256 or "").strip():
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "CONTENT_DIGEST_REQUIRED",
+                "message": "expected_content_sha256 is required: approve the exact diff and payload you reviewed.",
+            },
+        )
 
     try:
         res = proposal_manager.approve_and_merge(

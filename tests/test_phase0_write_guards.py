@@ -299,7 +299,10 @@ class Phase0WebServerSecurityTest(unittest.TestCase):
                 preflight=PreflightProof(syntax_verified=True),
             ))
             try:
-                resp = spoof_req.post(f"/api/proposals/{prop_id}/approve", json={})
+                resp = spoof_req.post(
+                    f"/api/proposals/{prop_id}/approve",
+                    json={"expected_content_sha256": srv.proposal_manager.get_proposal(prop_id).content_sha256},
+                )
                 self.assertEqual(resp.status_code, 200)
                 merged = srv.proposal_manager.get_proposal(prop_id)
                 self.assertEqual(merged.merged_by, "real-local-operator")

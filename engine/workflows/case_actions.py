@@ -182,13 +182,27 @@ class SetCaseStageWorkflow:
         self.adapter = adapter
         self.update_workflow = UpdateCaseWorkflow(adapter=self.adapter)
 
+    def _tenant_stage_names(self) -> list:
+        raw = self.adapter.list_case_stage_definitions()
+        items = raw.get("caseStageDefinitions", []) if isinstance(raw, dict) else []
+        return [str(i.get("displayName")) for i in items if isinstance(i, dict) and i.get("displayName")]
+
     def execute(self, case_id: str, stage: str) -> CaseUpdateResult:
         if not stage or not stage.strip():
             raise ValueError("stage must be a non-empty string.")
+        requested = stage.strip()
+        # An unknown stage makes the API return an opaque HTTP 500, so check it against the
+        # tenant's configured stages first (case-insensitive) and use the canonical name.
+        names = self._tenant_stage_names()
+        canonical = next((n for n in names if n.lower() == requested.lower()), None)
+        if canonical is None:
+            raise ValueError(
+                f"Unknown case stage '{requested}'. Stages configured on this tenant: {names or 'none'}."
+            )
 
         return self.update_workflow.execute(
             case_id=case_id,
-            stage=stage.strip(),
+            stage=canonical,
             update_mask="stage",
         )
 

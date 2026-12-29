@@ -5,6 +5,8 @@ Covers:
   blocked every live CLI call made from the repo root); enforced by the CI layer gate.
 - fetch_enriched_event accepts real standard-base64 event IDs containing '/' and '+'.
 - A missing google-genai package is reported as such, not as missing credentials.
+- set_case_stage validates the stage against the tenant's stage definitions (an unknown stage
+  made the API return an opaque HTTP 500 in the live write run).
 """
 
 from __future__ import annotations
@@ -79,6 +81,31 @@ class MissingGenaiMessageTest(unittest.TestCase):
             msg = asyncio.run(agent.chat("hello"))
         self.assertIn("google-genai", msg.content)
         self.assertNotIn("requires Google Cloud ADC", msg.content)
+
+
+
+class CaseStageValidationTest(unittest.TestCase):
+    def _wf(self):
+        from engine.workflows.case_actions import SetCaseStageWorkflow
+
+        adapter = MagicMock()
+        adapter.list_case_stage_definitions.return_value = {
+            "caseStageDefinitions": [{"displayName": "Triage"}, {"displayName": "Analysis"}]
+        }
+        wf = SetCaseStageWorkflow(adapter=adapter)
+        wf.update_workflow = MagicMock()
+        return wf
+
+    def test_unknown_stage_is_rejected_before_update(self):
+        wf = self._wf()
+        with self.assertRaisesRegex(ValueError, "Triage"):
+            wf.execute(case_id="1", stage="Assessment")
+        wf.update_workflow.execute.assert_not_called()
+
+    def test_stage_name_is_canonicalised(self):
+        wf = self._wf()
+        wf.execute(case_id="1", stage="  analysis ")
+        self.assertEqual(wf.update_workflow.execute.call_args.kwargs["stage"], "Analysis")
 
 
 if __name__ == "__main__":

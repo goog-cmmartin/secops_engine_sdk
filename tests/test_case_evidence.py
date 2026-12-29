@@ -68,7 +68,18 @@ class TestCaseEvidenceLive(unittest.TestCase):
         if not cases.results:
             self.skipTest("No cases available in live tenant.")
         case_id = str(cases.results[0].case_id)
-        test_event_id = "AAAAADnuNlSqbJAaUjOTUTv2Tm4AAAAADgAAAAAAAAA="
+        # Use a real event from this tenant (a hard-coded ID from another tenant returns 404).
+        batches = []
+        self.engine.search_udm(
+            query='metadata.event_type = "USER_LOGIN"', limit=1,
+            on_batch=lambda b, s: batches.append(b),
+        )
+        events = [e for b in batches for e in (b.events or [])]
+        if not events:
+            self.skipTest("No UDM events available in live tenant to attach.")
+        test_event_id = (events[0].get("event", {}) or {}).get("metadata", {}).get("id")
+        if not test_event_id:
+            self.skipTest("First UDM event has no metadata.id.")
 
         # 1. Attach
         attach_res = self.engine.attach_events_to_case(

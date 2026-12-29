@@ -89,33 +89,39 @@ class TestRemediationPlanLive(unittest.TestCase):
         self.engine = get_live_engine()
 
     def test_live_list_and_get_remediation_plans(self):
-        cases = self.engine.search_cases(page_size=5)
+        cases = self.engine.search_cases(page_size=10)
         if not cases.results:
             self.skipTest("No live cases available in tenant.")
-        target_case_id = int(str(cases.results[0].case_id))
-        try:
-            batch = self.engine.list_remediation_plans(case_id=target_case_id)
-        except Exception as exc:
-            if "Remediation Agent" in str(exc) and "not enabled" in str(exc):
-                self.skipTest(f"Remediation Agent feature is disabled on this tenant: {exc}")
-            raise
-        self.assertIsInstance(batch, RemediationPlanBatch)
-        if not batch.plans:
-            self.skipTest(f"No remediation plans exist on case {target_case_id} in live tenant.")
-        top_plan = batch.plans[0]
-        self.assertEqual(top_plan.case_id, target_case_id)
-
-        # Retrieve detailed plan
-        detailed = self.engine.get_remediation_plan(top_plan.plan_id)
-        self.assertIsInstance(detailed, RemediationPlan)
-        self.assertEqual(detailed.plan_id, top_plan.plan_id)
+        # Plans for alerts classified as "Other" are created with no actions (remediation
+        # planning skipped; see statusDetails), so look for a plan that has actions.
+        target_case_id, case_plan_ids, detailed = None, [], None
+        for case in cases.results:
+            case_id = int(str(case.case_id))
+            try:
+                batch = self.engine.list_remediation_plans(case_id=case_id)
+            except Exception as exc:
+                if "Remediation Agent" in str(exc) and "not enabled" in str(exc):
+                    self.skipTest(f"Remediation Agent feature is disabled on this tenant: {exc}")
+                raise
+            self.assertIsInstance(batch, RemediationPlanBatch)
+            for plan in batch.plans:
+                self.assertEqual(plan.case_id, case_id)
+                full = self.engine.get_remediation_plan(plan.plan_id)
+                self.assertIsInstance(full, RemediationPlan)
+                self.assertEqual(full.plan_id, plan.plan_id)
+                if full.actions:
+                    target_case_id, case_plan_ids, detailed = case_id, [p.plan_id for p in batch.plans], full
+                    break
+            if detailed:
+                break
+        if detailed is None:
+            self.skipTest("No remediation plan with actions on the newest cases in the live tenant.")
         self.assertGreater(len(detailed.actions), 0)
 
-        # Composed agentic response plan resolution
+        # Composed agentic response plan resolution returns one of that case's plans.
         resolved = self.engine.get_agentic_response_plan(case_id=target_case_id)
-        self.assertIsNotNone(resolved)
-        self.assertEqual(resolved.plan_id, top_plan.plan_id)
-        self.assertGreater(len(resolved.actions), 0)
+        self.assertIsInstance(resolved, RemediationPlan)
+        self.assertIn(resolved.plan_id, case_plan_ids)
 
 
 if __name__ == "__main__":

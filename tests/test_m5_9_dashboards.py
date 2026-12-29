@@ -10,7 +10,6 @@ Verifies:
 """
 
 from tests.test_helpers import get_live_adapter, get_live_engine
-import os
 import unittest
 from datetime import datetime
 
@@ -167,23 +166,9 @@ outcome:
             self.assertIn(exp, cap_ids)
 
         # Anti-mock scan across production source code
-        banned_terms = ["mock", "dummy", "fake", "fixture", "sampleData", "placeholderData"]
-        src_dirs = ["engine", "adapters", "clients"]
-        for src_dir in src_dirs:
-            if not os.path.exists(src_dir):
-                continue
-            for root, _, files in os.walk(src_dir):
-                for file in files:
-                    if file.endswith(".py"):
-                        fpath = os.path.join(root, file)
-                        with open(fpath, "r", encoding="utf-8") as f:
-                            content = f.read()
-                            for term in banned_terms:
-                                self.assertNotIn(
-                                    term.lower(),
-                                    content.lower(),
-                                    f"Banned mock term '{term}' found in production file: {fpath}",
-                                )
+        import scripts.ci_checks as ci_checks
+
+        self.assertEqual(ci_checks.check_anti_mock_terms(), [])
 
 
 if __name__ == "__main__":

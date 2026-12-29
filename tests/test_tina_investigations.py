@@ -108,16 +108,18 @@ class TestLiveTinaWorkflow(unittest.TestCase):
         self.engine = get_live_engine()
 
     def test_live_list_tina_investigations(self):
-        batch = self.engine.list_tina_investigations(page_size=3)
+        batch = self.engine.list_tina_investigations(page_size=25)
         self.assertIsInstance(batch, TinaInvestigationBatch)
-        if len(batch.investigations) > 0:
-            first_inv = batch.investigations[0]
-            self.assertIsInstance(first_inv, TinaInvestigation)
-            self.assertTrue(first_inv.id)
-
-            fetched = self.engine.get_tina_investigation(first_inv.id)
-            self.assertEqual(fetched.id, first_inv.id)
-            self.assertGreater(len(fetched.investigation_steps), 0)
+        for inv in batch.investigations:
+            self.assertIsInstance(inv, TinaInvestigation)
+            self.assertTrue(inv.id)
+        # Pending investigations have no steps yet; only completed ones must.
+        completed = [i for i in batch.investigations if str(getattr(i, "status", "")).startswith("STATUS_COMPLETED")]
+        if not completed:
+            self.skipTest("No completed TINA investigations in the first page of the live tenant.")
+        fetched = self.engine.get_tina_investigation(completed[0].id)
+        self.assertEqual(fetched.id, completed[0].id)
+        self.assertGreater(len(fetched.investigation_steps), 0)
 
 
 if __name__ == "__main__":

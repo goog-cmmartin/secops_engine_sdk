@@ -790,13 +790,22 @@ class BaseSecOpsAdkAgent:
         if target_model in ("gemini-flash-3.8", "flash-3.8"):
             target_model = "gemini-3.8-flash"
 
+        if genai is None:
+            error_content = (
+                f"**Agent Configuration Error**: `{self.handle}` needs the `google-genai` package for LLM "
+                "reasoning, and it is not installed. Install the agents extra: `pip install -e '.[agents]'`."
+            )
+            return self.post_message(content=error_content, stream=stream, topic=topic)
+
         # Initialize clients to try: Vertex AI location="global" first, then AI Studio API key
         clients_to_try = []
+        client_errors: List[str] = []
         if project_id:
             try:
                 clients_to_try.append(("vertexai_global", genai.Client(vertexai=True, project=project_id, location="global")))
             except Exception as v_err:
-                logger.debug("Vertex AI global client init failed: %s", v_err)
+                logger.warning("Vertex AI global client init failed for %s: %s", self.handle, v_err)
+                client_errors.append(f"Vertex AI ({project_id}): {v_err}")
         else:
             logger.debug("No GCP project configured; skipping Vertex AI client for %s", self.handle)
 
@@ -807,6 +816,7 @@ class BaseSecOpsAdkAgent:
             error_content = (
                 f"**Agent Configuration Error**: `{self.handle}` requires Google Cloud ADC "
                 f"or `GOOGLE_API_KEY` / `GEMINI_API_KEY` to run autonomous LLM reasoning with live tools."
+                + (f" Client errors: {'; '.join(client_errors)}" if client_errors else "")
             )
             return self.post_message(content=error_content, stream=stream, topic=topic)
 

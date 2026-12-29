@@ -97,6 +97,10 @@ class TestYaralOptimizerLive(unittest.TestCase):
         """Executes full autonomous reasoning loop with Gemini 3.8 Flash, compiling and proposing changes."""
         if not self.engine:
             self.skipTest("Live SecOps engine not available.")
+        try:
+            from google import genai  # noqa: F401
+        except ImportError:
+            self.skipTest("google-genai not installed (agents extra).")
 
         rules_batch = self.engine.list_rules(page_size=5)
         if not rules_batch.rules:

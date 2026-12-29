@@ -10,6 +10,7 @@ import http.client
 import json
 import random
 import re
+import sys
 import threading
 import time
 import urllib.error
@@ -693,13 +694,12 @@ class GoogleSecOpsAdapter:
                     return int(http_err.code), err_body, err_hdrs
 
             # Production path: pooled requests.Session (reuses TLS keep-alive connections).
-            # Check test live_guard before opening a socket so offline tests fail fast with LiveCallBlocked.
-            try:
-                from tests import live_guard as _lg
-                if getattr(_lg, "_installed", False):
-                    _lg.check_request(method.upper(), url)
-            except ImportError:
-                pass
+            # Honour the test live_guard only if the test harness already loaded it. Never import
+            # it here: importing the `tests` package runs tests/__init__.py -> conftest, which
+            # installs the guard and blocked every live call made by the CLI from the repo root.
+            _lg = sys.modules.get("tests.live_guard")
+            if _lg is not None and getattr(_lg, "_installed", False):
+                _lg.check_request(method.upper(), url)
 
             session = self._get_session()
             resp = session.request(
@@ -1261,12 +1261,12 @@ class GoogleSecOpsAdapter:
             c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F for c in event_id
         ):
             raise ValueError(f"Invalid event_id '{event_id}': whitespace and control characters are forbidden.")
-        clean_raw = self._validate_segment(event_id, "event_id", strip_resource_prefix=False)
-        # Convert standard base64 to RFC 4648 section 5 URL-safe unpadded base64 and percent-encode
-        b64url_id = urllib.parse.quote(
-            clean_raw.rstrip("=").replace("+", "-").replace("/", "_"),
-            safe="-_",
-        )
+        # Event IDs are standard base64 (may contain '+' and '/'). Convert to RFC 4648 section 5
+        # URL-safe unpadded base64 first, then require that alphabet, which also rules out
+        # path or query injection ('?', '#', '..', '%').
+        b64url_id = event_id.rstrip("=").replace("+", "-").replace("/", "_")
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", b64url_id):
+            raise ValueError(f"Invalid event_id '{event_id}': expected a base64 event identifier.")
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}/events/{b64url_id}:fetchEnrichedEvent"
         res = self._expect_dict(self._request("GET", path), "fetch_enriched_event")
         if "udm" in res and isinstance(res["udm"], dict):

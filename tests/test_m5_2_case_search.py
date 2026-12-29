@@ -11,7 +11,6 @@ Verifies:
 """
 
 from tests.test_helpers import get_live_adapter, get_live_engine
-import os
 import unittest
 
 from adapters.google_secops import GoogleSecOpsAdapter
@@ -143,24 +142,9 @@ class TestMilestone52CaseSearch(unittest.TestCase):
 
     def test_case_search_007_anti_mock_audit(self):
         """Audits all production code for banned mock identifiers."""
-        banned = ["mock", "dummy", "fake", "fixture", "sample_data"]
-        production_dirs = ["engine", "adapters", "clients"]
+        import scripts.ci_checks as ci_checks
 
-        base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-        for pdir in production_dirs:
-            full_path = os.path.join(base_dir, pdir)
-            for root, _, files in os.walk(full_path):
-                for f in files:
-                    if f.endswith(".py"):
-                        fpath = os.path.join(root, f)
-                        with open(fpath, "r", encoding="utf-8") as fh:
-                            content = fh.read().lower()
-                            for b in banned:
-                                self.assertNotIn(
-                                    b,
-                                    content,
-                                    f"Banned term '{b}' found in production file: {fpath}",
-                                )
+        self.assertEqual(ci_checks.check_anti_mock_terms(), [])
 
 
 if __name__ == "__main__":

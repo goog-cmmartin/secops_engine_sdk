@@ -13,6 +13,10 @@ def main() -> None:
     parser.add_argument("--reload", action="store_true", help="Enable auto-reload for development")
     args = parser.parse_args()
 
+    from clients.web.server import validate_web_bind_host
+
+    validate_web_bind_host(args.host)
+
     print("=" * 70)
     print(" Google SecOps Multi-Agent Fleet & Actions Proposal Engine")
     print("=" * 70)

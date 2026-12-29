@@ -685,7 +685,14 @@ class DiagnoseAndTuneDetectionWorkflow:
 
         # 1. Fetch rule logic
         if is_curated:
-            rule_data = self.adapter.get_featured_content_rule(clean_rule_id)
+            from adapters.google_secops import SecOpsApiError
+
+            try:
+                rule_data = self.adapter.get_featured_content_rule(clean_rule_id)
+            except SecOpsApiError as api_err:
+                if api_err.status != 404:
+                    raise
+                rule_data = None
             if rule_data:
                 meta = rule_data.get("contentMetadata") or {}
                 rule_name = (
@@ -1124,7 +1131,14 @@ class SynthesizeTuningProposalWorkflow:
         rule_name = clean_rule_id
         orig_text = ""
         if is_curated:
-            r_data = self.adapter.get_featured_content_rule(clean_rule_id)
+            from adapters.google_secops import SecOpsApiError
+
+            try:
+                r_data = self.adapter.get_featured_content_rule(clean_rule_id)
+            except SecOpsApiError as api_err:
+                if api_err.status != 404:
+                    raise
+                r_data = None
             if r_data:
                 meta = r_data.get("contentMetadata") or {}
                 rule_name = r_data.get("displayName") or meta.get("displayName") or clean_rule_id

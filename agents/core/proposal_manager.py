@@ -7,6 +7,7 @@ frontmatter serialization, unified diffs, pre-flight verification proofs, and au
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime, timezone
+import hashlib
 import json
 import logging
 import os
@@ -61,6 +62,23 @@ def _refinement_query(payload: Dict[str, Any]) -> str:
     return "\n".join(lines).strip()
 
 
+def compute_proposal_content_sha256(
+    action_type: str,
+    target_resource_id: str,
+    proposed_diff: str,
+    mutation_payload: Optional[Dict[str, Any]],
+) -> str:
+    """Computes a canonical SHA-256 digest binding the reviewed diff to the applied mutation payload."""
+    canonical = {
+        "action_type": (action_type or "").strip().upper(),
+        "target_resource_id": (target_resource_id or "").strip(),
+        "proposed_diff": (proposed_diff or "").strip().replace("\r\n", "\n"),
+        "mutation_payload": mutation_payload or {},
+    }
+    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def _as_dict(result: Any) -> Dict[str, Any]:
     if isinstance(result, dict):
         return result
@@ -106,6 +124,7 @@ class ChangeProposal:
     base_verified_at_merge: Optional[bool] = None
     rationale: str = ""
     proposed_diff: str = ""
+    content_sha256: Optional[str] = None
     issue_id: Optional[str] = None
     preflight: PreflightProof = field(default_factory=PreflightProof)
     mutation_payload: Dict[str, Any] = field(default_factory=dict)
@@ -173,6 +192,7 @@ class ProposalManager:
             "preflight_override_reason": proposal.preflight_override_reason,
             "base_revision": proposal.base_revision,
             "base_verified_at_merge": proposal.base_verified_at_merge,
+            "content_sha256": proposal.content_sha256,
             "preflight": asdict(proposal.preflight),
             "mutation_payload": proposal.mutation_payload,
             "apply_status": proposal.apply_status,
@@ -353,6 +373,7 @@ class ProposalManager:
             preflight_override_reason=frontmatter.get("preflight_override_reason"),
             base_revision=frontmatter.get("base_revision"),
             base_verified_at_merge=frontmatter.get("base_verified_at_merge"),
+            content_sha256=frontmatter.get("content_sha256"),
             rationale=rationale,
             proposed_diff=diff,
             preflight=preflight,
@@ -392,6 +413,12 @@ class ProposalManager:
             proposal.base_revision = capture_baseline(
                 engine, proposal.action_type, proposal.target_resource_id
             )
+        proposal.content_sha256 = compute_proposal_content_sha256(
+            proposal.action_type,
+            proposal.target_resource_id,
+            proposal.proposed_diff,
+            proposal.mutation_payload,
+        )
 
         target_file = self.open_dir / f"{proposal.id}.md"
         content = self._format_markdown(proposal)
@@ -400,19 +427,24 @@ class ProposalManager:
         return proposal.id
 
     def update_proposal(self, proposal: ChangeProposal) -> None:
-        """Updates an existing proposal file in place (e.g. enriching preflight proofs)."""
+        """Updates an existing OPEN proposal file in place under exclusive lock."""
         clean_id = self._validate_proposal_id(proposal.id)
-        target_file = self.open_dir / f"{clean_id}.md"
-        if not target_file.is_file():
-            for d in [self.merged_dir, self.rejected_dir]:
-                candidate = d / f"{clean_id}.md"
-                if candidate.is_file():
-                    target_file = candidate
-                    break
-        proposal.updated_at = datetime.now(timezone.utc).isoformat()
-        content = self._format_markdown(proposal)
-        self._atomic_write_text(target_file, content)
-        logger.info("Updated proposal %s at %s", proposal.id, target_file)
+        with self._claim_proposal_lock(clean_id):
+            target_file = self.open_dir / f"{clean_id}.md"
+            if not target_file.is_file():
+                raise ValueError(
+                    f"Cannot update proposal '{clean_id}': only OPEN proposals may be modified."
+                )
+            proposal.updated_at = datetime.now(timezone.utc).isoformat()
+            proposal.content_sha256 = compute_proposal_content_sha256(
+                proposal.action_type,
+                proposal.target_resource_id,
+                proposal.proposed_diff,
+                proposal.mutation_payload,
+            )
+            content = self._format_markdown(proposal)
+            self._atomic_write_text(target_file, content)
+            logger.info("Updated proposal %s at %s", proposal.id, target_file)
 
     def get_proposal(self, proposal_id: str) -> ChangeProposal:
         """Finds and parses a proposal from open, merged, or rejected directories."""
@@ -466,6 +498,7 @@ class ProposalManager:
         approval_note: Optional[str] = None,
         override_preflight: bool = False,
         override_reason: Optional[str] = None,
+        expected_content_sha256: Optional[str] = None,
     ) -> MergeResult:
         """Applies mutation via SecOpsEngine, moves proposal to merged/, and records git commit.
 
@@ -492,6 +525,23 @@ class ProposalManager:
                 raise ValueError(
                     f"Proposal {clean_id} is not in OPEN status (found {proposal.status})."
                 )
+
+            actual_sha = compute_proposal_content_sha256(
+                proposal.action_type,
+                proposal.target_resource_id,
+                proposal.proposed_diff,
+                proposal.mutation_payload,
+            )
+            if proposal.content_sha256 and proposal.content_sha256 != actual_sha:
+                raise ValueError(
+                    f"Proposal {clean_id} content integrity check failed: diff/payload digest mismatch."
+                )
+            if expected_content_sha256 and expected_content_sha256.strip() != actual_sha:
+                raise ValueError(
+                    f"Proposal {clean_id} changed since review (expected digest {expected_content_sha256[:12]}..., "
+                    f"found {actual_sha[:12]}...). Re-review before approving."
+                )
+            proposal.content_sha256 = actual_sha
 
             stored_tier = proposal.required_tier
             if proposal.issue_id and lifecycle_manager is not None:

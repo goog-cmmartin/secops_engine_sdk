@@ -139,21 +139,21 @@ class TimestampIntegrityWorkflow:
         total_skewed = 0
         total_delayed = 0
 
-        for r in rows:
-            def _get_val(key: str, default: Any = None) -> Any:
-                if key in r:
-                    return r[key]
-                if f"${key}" in r:
-                    return r[f"${key}"]
-                return default
+        def _row_val(row: Any, key: str, default: Any = None) -> Any:
+            if key in row:
+                return row[key]
+            if f"${key}" in row:
+                return row[f"${key}"]
+            return default
 
-            lt = str(_get_val("log_type", "UNKNOWN") or "UNKNOWN")
-            total = int(_get_val("total", 0) or 0)
-            avg_diff = float(_get_val("average_difference_minutes", 0.0) or 0.0)
-            cnt_lt_0 = int(_get_val("cnt_lt_0_hours", 0) or 0)
-            cnt_0_1 = int(_get_val("cnt_0_1_hours", 0) or 0)
-            cnt_1_2 = int(_get_val("cnt_1_2_hours", 0) or 0)
-            cnt_gt_2 = int(_get_val("cnt_gt_2_hours", 0) or 0)
+        for r in rows:
+            lt = str(_row_val(r, "log_type", "UNKNOWN") or "UNKNOWN")
+            total = int(_row_val(r, "total", 0) or 0)
+            avg_diff = float(_row_val(r, "average_difference_minutes", 0.0) or 0.0)
+            cnt_lt_0 = int(_row_val(r, "cnt_lt_0_hours", 0) or 0)
+            cnt_0_1 = int(_row_val(r, "cnt_0_1_hours", 0) or 0)
+            cnt_1_2 = int(_row_val(r, "cnt_1_2_hours", 0) or 0)
+            cnt_gt_2 = int(_row_val(r, "cnt_gt_2_hours", 0) or 0)
 
             is_anomaly = (avg_diff > 60.0) or (cnt_lt_0 > 0)
             had_issue = False

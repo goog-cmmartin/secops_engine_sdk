@@ -3,12 +3,11 @@
 Auto-generated from agents/manifests/detection_tuning_agent.yaml. Do not edit directly.
 """
 
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
 import difflib
 from datetime import datetime, timezone
 import json
 import logging
-from typing import Any, Dict, List, Optional
 from agents.core.proposal_manager import PreflightProof
 from agents.core.base_adk_agent import BaseSecOpsAdkAgent
 from engine.facade import SecOpsEngine
@@ -364,6 +363,39 @@ class DetectionTuningAgentAgent(BaseSecOpsAdkAgent):
                             f"Refinement query could not be verified ({reason}); re-run preflight before approving."
                         ]
 
+        # Deterministically derive reviewed diff from the exact payload that merge applies (H5)
+        if is_curated:
+            q_lines = [ln for ln in refinement_query.splitlines() if ln.strip()]
+            if not q_lines:
+                raise ValueError(f"Cannot submit refinement proposal for '{rule_id}': refinement_query is empty.")
+            effective_diff = (
+                f"--- a/refinements/{rule_id}.udm\n"
+                f"+++ b/refinements/{rule_id}.udm\n"
+                f"@@ -0,0 +1,{len(q_lines)} @@\n"
+                + "\n".join(f"+{ln}" for ln in q_lines)
+                + "\n"
+            )
+        elif self.engine:
+            r_detail = self.engine.get_rule(rule_id, view="FULL")
+            orig_text = getattr(r_detail, "rule_text", "") or getattr(r_detail, "text", "")
+            if not orig_text or not str(orig_text).strip():
+                raise ValueError(
+                    f"Cannot submit tuning proposal for '{rule_id}': baseline rule text is empty or unavailable."
+                )
+            diff_lines = list(difflib.unified_diff(
+                orig_text.splitlines(keepends=True),
+                tuned_rule_text.splitlines(keepends=True),
+                fromfile=f"a/{rule_id}.yaral",
+                tofile=f"b/{rule_id}.yaral",
+            ))
+            effective_diff = "".join(diff_lines)
+            if not effective_diff.strip():
+                raise ValueError(
+                    f"Cannot submit tuning proposal for '{rule_id}': tuned rule text is identical to current live rule."
+                )
+        else:
+            effective_diff = proposed_diff
+
         mutation_payload = {
             "rule_id": rule_id,
             "action_type": action_type,
@@ -381,7 +413,7 @@ class DetectionTuningAgentAgent(BaseSecOpsAdkAgent):
             target_resource_id=rule_id,
             action_type=action_type,
             rationale=rationale,
-            proposed_diff=proposed_diff,
+            proposed_diff=effective_diff,
             mutation_payload=mutation_payload,
             preflight=preflight,
         )

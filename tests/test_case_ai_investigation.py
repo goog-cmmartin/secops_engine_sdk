@@ -114,5 +114,36 @@ class TestCaseAiInvestigationWorkflow(unittest.TestCase):
             self.assertNotIn(term, code, f"Banned identifier '{term}' found in {path}")
 
 
+class TestAutonomousTriageRunbookDefaults(unittest.TestCase):
+    """Hermetic unit tests verifying safe defaults on autonomous_case_ai_triage (H6)."""
+
+    def test_requires_non_empty_case_id(self):
+        from runbooks.incident_response.autonomous_case_ai_triage import run_autonomous_case_ai_triage
+
+        with self.assertRaises(ValueError):
+            run_autonomous_case_ai_triage(case_id="")
+
+    def test_defaults_to_dry_run_and_findings_gated_escalation(self):
+        from unittest.mock import MagicMock
+        from runbooks.incident_response.autonomous_case_ai_triage import run_autonomous_case_ai_triage
+
+        engine = MagicMock()
+        engine.ai_investigate_case.return_value = CaseAiInvestigationResult(
+            case_id="25125",
+            summary_state="SUCCESSFUL",
+            summary_text="Test summary",
+            extracted_ips=[],
+            extracted_users=[],
+            extracted_hashes=[],
+            hunt_results={},
+            dry_run=True,
+        )
+
+        run_autonomous_case_ai_triage(case_id="25125", engine=engine)
+        call_kwargs = engine.ai_investigate_case.call_args.kwargs
+        self.assertTrue(call_kwargs["dry_run"])
+        self.assertTrue(call_kwargs["escalate_only_on_findings"])
+
+
 if __name__ == "__main__":
     unittest.main()

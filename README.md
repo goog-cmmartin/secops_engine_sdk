@@ -40,6 +40,12 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
     * `@log-cost-agent`: Multi-tier FinOps pricing analysis and telemetry volume bloat optimizer.
     * `@raw-log-agent`: Unparsed log discovery, product source volume profiling, and raw payload investigator.
     * `@namespace-label-agent`: Ingestion label consistency, UDM namespace hygiene, and Data RBAC alignment auditor.
+    * `@gcp-telemetry-agent`: Google Cloud Logging & Cloud Monitoring pipeline telemetry and ingestion diagnostics specialist.
+    * `@tenant-posture-agent`: Tenant configuration baseline snapshots, drift fingerprinting, and governance auditor.
+    * `@playbook-decay-agent`: SOAR playbook inventory, 100-point static resilience scoring, and 30-day execution decay specialist.
+    * `@timestamp-integrity-agent`: Ingestion latency hygiene and NTP clock skew / timestamp drift specialist.
+    * `@rule-conflict-agent`: Semantic rule overlap, contradiction, and redundancy (COS) auditor.
+    * `@sql-analyst`: Natural language to GoogleSQL / Pipe Syntax security analytics specialist.
   * **TUI (`clients/tui/`, `run_tui.py`)**: Textual-based two-pane terminal UI for case triage with responsive threading, offline demo mode, and clean domain/presentation separation.
   * **Universal Capability Registry (`engine.facade`)**: Modular registered capabilities for direct Python SDK and AI agent integration.
   * **Agent-Safe Metadata**: each capability is classified by `kind`, `domain`, and result-set `cardinality`; collection-returning (`unbounded`) queries carry a `require_filter_for_unbounded_query` policy so MCP tools and autonomous agents cannot enumerate an entire tenant unfiltered.
@@ -168,11 +174,11 @@ from adapters.google_secops import GoogleSecOpsAdapter
 engine = SecOpsEngine()
 
 # Search UDM Events
-result = engine.search_udm(
+session = engine.search_udm(
     query="metadata.event_type = 'PROCESS_UNCATEGORIZED'",
-    page_size=20
+    limit=20,
 )
-for event in result:
+for event in session.events:
     print(event.event_type, event.timestamp)
 
 # Search SOAR Cases

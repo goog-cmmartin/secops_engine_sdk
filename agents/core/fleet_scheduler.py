@@ -68,10 +68,27 @@ def unroutable_issue_types(fleet: Dict[str, BaseSecOpsAdkAgent]) -> Dict[str, st
         if not in_plane:
             problems[issue_type] = f"no agent operates in plane '{plane}'"
         elif not any(p.satisfies(required) for p in in_plane):
-            best = max(in_plane, key=lambda p: sum(1 for c in required if p.capabilities.get(c, 0) >= required[c]))
+            best = max(
+                in_plane,
+                key=lambda p, req=required: sum(1 for c in req if p.capabilities.get(c, 0) >= req[c]),
+            )
             missing = sorted(c for c, lvl in required.items() if best.capabilities.get(c, 0) < lvl)
             problems[issue_type] = f"no '{plane}' agent has all of {sorted(required)}; closest {best.agent_handle} lacks {missing}"
     return problems
+
+
+ALLOWED_SCHEDULE_ACTIONS = frozenset({
+    "audit_feeds",
+    "audit_parsers",
+    "find_noisy_rules",
+    "audit_rules",
+    "run_decay_synchronization",
+    "run_identity_drift_audit",
+    "audit_tenant_posture",
+    "audit_playbook_decay",
+    "audit_timestamp_integrity",
+    "audit_cloud_service_status",
+})
 
 
 DEFAULT_AGENT_SCHEDULES: Dict[str, Dict[str, Any]] = {
@@ -257,6 +274,12 @@ class FleetScheduler:
 
     def update_schedule(self, agent_handle: str, updates: Dict[str, Any]) -> Dict[str, Any]:
         """Updates and persists the schedule configuration for an agent."""
+        if "action" in updates and updates["action"] is not None:
+            cand_action = str(updates["action"]).strip()
+            if cand_action and cand_action not in ALLOWED_SCHEDULE_ACTIONS:
+                raise ValueError(
+                    f"Disallowed schedule action '{cand_action}'; must be one of {sorted(ALLOWED_SCHEDULE_ACTIONS)}."
+                )
         curr = self.get_schedule(agent_handle)
         curr.update(updates)
         curr["agent_handle"] = agent_handle
@@ -1044,9 +1067,11 @@ class FleetScheduler:
                     from engine.workflows.cloud_status import audit_cloud_service_status
                     rep = audit_cloud_service_status(lookback_days=lookback)
                     result = rep.to_dict()
-            elif hasattr(agent, action or ""):
-                method = getattr(agent, action)
-                result = method()
+            elif action == "audit_timestamp_integrity" and hasattr(agent, "audit_timestamp_integrity"):
+                lookback = sched.get("lookback_days", 7)
+                result = agent.audit_timestamp_integrity(days=lookback)
+            elif action and action not in ALLOWED_SCHEDULE_ACTIONS:
+                raise ValueError(f"Refusing to execute non-allowlisted schedule action '{action}'.")
             else:
                 # Chat invocation fallback
                 msg = await agent.chat(

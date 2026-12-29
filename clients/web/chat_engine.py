@@ -551,8 +551,8 @@ class AgentDispatcher:
             )
 
             # Attach dynamic status callback for intermediate tool executions
-            def _status_cb(status_text: str) -> None:
-                self.chat_store.update_job(job.job_id, step=status_text)
+            def _status_cb(status_text: str, _job_id: str = job.job_id) -> None:
+                self.chat_store.update_job(_job_id, step=status_text)
             agent.status_callback = _status_cb
 
             try:

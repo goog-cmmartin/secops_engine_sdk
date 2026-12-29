@@ -3,11 +3,10 @@
 Auto-generated from agents/manifests/tenant_posture.yaml. Do not edit directly.
 """
 
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
 import json
 import logging
-from typing import Any, Dict, List, Optional
 from agents.core.evidence_store import compute_tenant_subsystem_hashes, diff_tenant_baselines
 from agents.core.base_adk_agent import BaseSecOpsAdkAgent
 from engine.facade import SecOpsEngine

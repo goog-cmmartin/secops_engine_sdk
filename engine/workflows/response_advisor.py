@@ -450,16 +450,12 @@ class ResponseAdvisorWorkflow:
                 "workflowIdentifier": pb_id,
                 "isAutomatic": True,
                 "autoSkipOnFailure": True,
-                "isDebugMockData": True,
+                "isDebugMockData": False,
                 "isTouchedByAi": True,
                 "creationTimeUnixTimeInMs": now_ms,
                 "modificationTimeUnixTimeInMs": now_ms,
-                "debugData": {
-                    "originalWorkflowIdentifier": pb_id,
-                    "originalStepIdentifier": osid,
-                    "resultValue": "True",
-                },
             })
+            a_step.pop("debugData", None)
             self._set_step_param(a_step, "ScriptName", full_act_name)
             self._set_step_param(a_step, "ScriptParametersEntityFields", json.dumps(act.get("parameters") or {}))
             self._set_step_param(a_step, "SelectedScopeName", act.get("target_scope") or "All entities")

@@ -541,6 +541,73 @@ class CorrelateSilentDetectionsWorkflow:
         self.search_workflow = SearchUDMWorkflow(adapter=self.adapter)
         self.attach_workflow = AttachCaseEvidenceWorkflow(adapter=self.adapter)
 
+    @staticmethod
+    def _extract_event_anchors(ev_obj: Dict[str, Any], sec_items: List[Any]) -> Set[str]:
+        anchors: Set[str] = set()
+
+        def _add_anchor(raw_val: Any) -> None:
+            if raw_val and isinstance(raw_val, str) and raw_val.strip():
+                s_val = raw_val.strip()
+                anchors.add(s_val.upper())
+                if "\\" in s_val or "/" in s_val:
+                    base_name = s_val.replace("\\", "/").rsplit("/", 1)[-1]
+                    if base_name:
+                        anchors.add(base_name.upper())
+
+        def _harvest_file(f_obj: Any) -> None:
+            if not isinstance(f_obj, dict):
+                return
+            for fk in ("sha256", "md5", "sha1", "fullPath", "full_path"):
+                _add_anchor(f_obj.get(fk))
+
+        def _harvest_noun_obj(noun: Any) -> None:
+            if not isinstance(noun, dict):
+                return
+            _add_anchor(noun.get("hostname"))
+            _add_anchor(noun.get("url"))
+            _add_anchor(noun.get("administrativeDomain"))
+            dom_obj = noun.get("domain")
+            if isinstance(dom_obj, dict):
+                _add_anchor(dom_obj.get("name"))
+            elif isinstance(dom_obj, str):
+                _add_anchor(dom_obj)
+            for ip in noun.get("ip") or []:
+                _add_anchor(ip)
+            usr = noun.get("user")
+            if isinstance(usr, dict):
+                _add_anchor(usr.get("userid"))
+                _add_anchor(usr.get("userDisplayName"))
+                for email in usr.get("emailAddresses") or []:
+                    _add_anchor(email)
+            _harvest_file(noun.get("file"))
+            proc = noun.get("process")
+            if isinstance(proc, dict):
+                _add_anchor(proc.get("commandLine"))
+                _harvest_file(proc.get("file"))
+                parent_proc = proc.get("parentProcess")
+                if isinstance(parent_proc, dict):
+                    _harvest_file(parent_proc.get("file"))
+
+        for noun_key in ("principal", "target", "src", "observer", "intermediary"):
+            _harvest_noun_obj(ev_obj.get(noun_key))
+        for ab in ev_obj.get("about") or []:
+            _harvest_noun_obj(ab)
+        net = ev_obj.get("network")
+        if isinstance(net, dict):
+            dns = net.get("dns")
+            if isinstance(dns, dict):
+                for q in dns.get("questions") or []:
+                    if isinstance(q, dict):
+                        _add_anchor(q.get("name"))
+            http = net.get("http")
+            if isinstance(http, dict):
+                _add_anchor(http.get("referralUrl"))
+        for sec_item in sec_items:
+            if isinstance(sec_item, dict):
+                _add_anchor(sec_item.get("threatId") or sec_item.get("threat_id"))
+                _add_anchor(sec_item.get("urlBackToProduct"))
+        return anchors
+
     def execute(
         self,
         case_id: Union[str, int],
@@ -756,7 +823,11 @@ class CorrelateSilentDetectionsWorkflow:
 
             stream_detections_by_id: Dict[str, Dict[str, Any]] = {}
 
-            def _capture_stream_detections(batch_res: Any, _session: Any) -> None:
+            def _capture_stream_detections(
+                batch_res: Any,
+                _session: Any,
+                _dets: Dict[str, Dict[str, Any]] = stream_detections_by_id,
+            ) -> None:
                 raw_resp = getattr(batch_res, "raw_response", None)
                 if not raw_resp:
                     return
@@ -788,7 +859,7 @@ class CorrelateSilentDetectionsWorkflow:
                             if isinstance(det_arr, list) and det_arr and isinstance(det_arr[0], dict)
                             else {}
                         )
-                        stream_detections_by_id[d_id] = d_info
+                        _dets[d_id] = d_info
 
             session = self.search_workflow.execute(
                 request=search_req,
@@ -813,69 +884,7 @@ class CorrelateSilentDetectionsWorkflow:
                 detection_objs = ev.get('detections') or []
 
                 # Check if event touches any case anchor (hostname, user, email, IP, domain, URL, file/hash, threat_id)
-                ev_anchors: Set[str] = set()
-
-                def _add_ev_anchor(raw_val: Any) -> None:
-                    if raw_val and isinstance(raw_val, str) and raw_val.strip():
-                        s_val = raw_val.strip()
-                        ev_anchors.add(s_val.upper())
-                        if "\\" in s_val or "/" in s_val:
-                            base_name = s_val.replace("\\", "/").rsplit("/", 1)[-1]
-                            if base_name:
-                                ev_anchors.add(base_name.upper())
-
-                def _harvest_file_obj(f_obj: Any) -> None:
-                    if not isinstance(f_obj, dict):
-                        return
-                    for fk in ("sha256", "md5", "sha1", "fullPath", "full_path"):
-                        _add_ev_anchor(f_obj.get(fk))
-
-                def _harvest_noun(noun: Any) -> None:
-                    if not isinstance(noun, dict):
-                        return
-                    _add_ev_anchor(noun.get("hostname"))
-                    _add_ev_anchor(noun.get("url"))
-                    _add_ev_anchor(noun.get("administrativeDomain"))
-                    dom_obj = noun.get("domain")
-                    if isinstance(dom_obj, dict):
-                        _add_ev_anchor(dom_obj.get("name"))
-                    elif isinstance(dom_obj, str):
-                        _add_ev_anchor(dom_obj)
-                    for ip in noun.get("ip") or []:
-                        _add_ev_anchor(ip)
-                    usr = noun.get("user")
-                    if isinstance(usr, dict):
-                        _add_ev_anchor(usr.get("userid"))
-                        _add_ev_anchor(usr.get("userDisplayName"))
-                        for email in usr.get("emailAddresses") or []:
-                            _add_ev_anchor(email)
-                    _harvest_file_obj(noun.get("file"))
-                    proc = noun.get("process")
-                    if isinstance(proc, dict):
-                        _add_ev_anchor(proc.get("commandLine"))
-                        _harvest_file_obj(proc.get("file"))
-                        parent_proc = proc.get("parentProcess")
-                        if isinstance(parent_proc, dict):
-                            _harvest_file_obj(parent_proc.get("file"))
-
-                for noun_key in ("principal", "target", "src", "observer", "intermediary"):
-                    _harvest_noun(ev.get(noun_key))
-                for ab in ev.get("about") or []:
-                    _harvest_noun(ab)
-                net = ev.get("network")
-                if isinstance(net, dict):
-                    dns = net.get("dns")
-                    if isinstance(dns, dict):
-                        for q in dns.get("questions") or []:
-                            if isinstance(q, dict):
-                                _add_ev_anchor(q.get("name"))
-                    http = net.get("http")
-                    if isinstance(http, dict):
-                        _add_ev_anchor(http.get("referralUrl"))
-                for sec_item in sec_results:
-                    if isinstance(sec_item, dict):
-                        _add_ev_anchor(sec_item.get("threatId") or sec_item.get("threat_id"))
-                        _add_ev_anchor(sec_item.get("urlBackToProduct"))
+                ev_anchors = self._extract_event_anchors(ev, sec_results)
 
                 is_corroborated = bool(ev_anchors.intersection(case_anchors))
                 has_any_detection = False

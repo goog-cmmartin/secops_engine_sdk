@@ -42,5 +42,26 @@ jobs:
       - name: Run repository invariant gates (symtable, anti-mock, tenant scrub, doc & agent freshness)
         run: python scripts/ci_checks.py
 
+      - name: Verify wheel build packages static assets, manifests, knowledge, and protos
+        run: |
+          python -c "
+          import tempfile, zipfile
+          from pathlib import Path
+          from setuptools import build_meta
+          with tempfile.TemporaryDirectory() as td:
+              whl = build_meta.build_wheel(td)
+              with zipfile.ZipFile(Path(td) / whl) as zf:
+                  names = set(zf.namelist())
+                  for req in (
+                      'secops_engine_sdk/__init__.py',
+                      'clients/web/static/index.html',
+                      'clients/web/static/app.js',
+                      'agents/manifests/parser_health_agent.yaml',
+                      'knowledge/index.md',
+                      'schemas/protos/udm.proto',
+                  ):
+                      assert req in names, f'Missing wheel asset: {req}'
+          "
+
       - name: Run hermetic offline test suite
         run: pytest

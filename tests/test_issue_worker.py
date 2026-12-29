@@ -3,7 +3,7 @@
 import asyncio
 import tempfile
 import unittest
-import unittest.mock
+from unittest.mock import patch
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -302,14 +302,14 @@ class TestSchedulerFeatureFlag(unittest.TestCase):
         )
 
     def test_disabled_by_default(self) -> None:
-        with unittest.mock.patch.dict("os.environ", {AUTONOMOUS_WORKERS_ENV_VAR: ""}):
+        with patch.dict("os.environ", {AUTONOMOUS_WORKERS_ENV_VAR: ""}):
             sched = self._scheduler()
         self.assertIsNone(sched.issue_worker)
         self.assertFalse(sched.get_worker_status()["enabled"])
         self.assertEqual(asyncio.run(sched._dispatch_issue_work()), [])
 
     def test_enabled_by_env(self) -> None:
-        with unittest.mock.patch.dict("os.environ", {AUTONOMOUS_WORKERS_ENV_VAR: "1"}):
+        with patch.dict("os.environ", {AUTONOMOUS_WORKERS_ENV_VAR: "1"}):
             sched = self._scheduler()
         self.assertIsNotNone(sched.issue_worker)
         self.assertIn("parser_drop_spike", sched.get_worker_status()["playbooks"])

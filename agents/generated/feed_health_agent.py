@@ -3,11 +3,11 @@
 Auto-generated from agents/manifests/feed_health_agent.yaml. Do not edit directly.
 """
 
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
+import difflib
 from datetime import datetime, timezone
 import json
 import logging
-from typing import Any, Dict, List, Optional
 from agents.core.proposal_manager import PreflightProof
 from agents.core.base_adk_agent import BaseSecOpsAdkAgent
 from engine.facade import SecOpsEngine
@@ -173,21 +173,81 @@ class FeedHealthAgentAgent(BaseSecOpsAdkAgent):
         configuration_patch: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Submits a formal Human-In-The-Loop proposal to Gas Town .proposals/ for feed remediation."""
-        preflight = PreflightProof(
-            syntax_verified=True,
-            compiler_diagnostics=[f"Feed remediation verified for feed {feed_id}."],
+        patch_dict = dict(configuration_patch or {})
+        diagnostics: List[str] = []
+        schema_ok = True
+
+        if not str(feed_id or "").strip():
+            schema_ok = False
+            diagnostics.append("feed_id must be non-empty.")
+        if not str(recommended_action or "").strip():
+            schema_ok = False
+            diagnostics.append("recommended_action must be non-empty.")
+        if "poll_interval_seconds" in patch_dict:
+            try:
+                if float(patch_dict["poll_interval_seconds"]) <= 0:
+                    schema_ok = False
+                    diagnostics.append("poll_interval_seconds must be > 0.")
+            except (TypeError, ValueError):
+                schema_ok = False
+                diagnostics.append("poll_interval_seconds must be numeric.")
+        try:
+            json.dumps(patch_dict)
+        except (TypeError, ValueError) as ser_err:
+            schema_ok = False
+            diagnostics.append(f"configuration_patch is not JSON-serializable: {ser_err}")
+
+        preflight = PreflightProof(syntax_verified=False, compiler_diagnostics=diagnostics)
+        effective_diff = (
+            f"# Target Feed: {feed_id}\n"
+            f"# Recommended Action: {recommended_action}\n"
+            + json.dumps(patch_dict, indent=2, sort_keys=True)
         )
+
+        if schema_ok and self.engine:
+            try:
+                detail = self.engine.get_feed(feed_id)
+                live_cfg = dict(getattr(detail, "details", None) or {})
+                merged_cfg = {**live_cfg, **patch_dict}
+                before_json = json.dumps(live_cfg, indent=2, sort_keys=True).splitlines(keepends=True)
+                after_json = json.dumps(merged_cfg, indent=2, sort_keys=True).splitlines(keepends=True)
+                diff_lines = list(difflib.unified_diff(
+                    before_json,
+                    after_json,
+                    fromfile=f"a/feeds/{feed_id}.json",
+                    tofile=f"b/feeds/{feed_id}.json",
+                ))
+                if diff_lines:
+                    effective_diff = (
+                        f"# Recommended Action: {recommended_action}\n"
+                        + "".join(diff_lines)
+                    )
+                preflight.syntax_verified = True
+                preflight.details["preflight_mode"] = "LIVE_FEED_VERIFIED"
+                preflight.compiler_diagnostics = [
+                    f"Verified live feed '{feed_id}' ({getattr(detail.summary, 'state', 'UNKNOWN')}) and configuration patch schema."
+                ]
+            except Exception as f_err:
+                preflight.syntax_verified = False
+                preflight.details["preflight_mode"] = "LIVE_FEED_ERROR"
+                preflight.compiler_diagnostics = [f"Live feed verification failed for '{feed_id}': {f_err}"]
+        elif schema_ok:
+            preflight.syntax_verified = True
+            preflight.details["preflight_mode"] = "STATIC_SCHEMA_ONLY"
+            preflight.compiler_diagnostics = [
+                f"Validated feed patch schema offline for '{feed_id}' (live SecOpsEngine not attached)."
+            ]
 
         proposal = self.submit_proposal(
             title=title,
             target_resource_id=feed_id,
             action_type="REMEDIATE_FEED",
             rationale=rationale,
-            proposed_diff=f"# Recommended Action: {recommended_action}\n# Target Feed: {feed_id}",
+            proposed_diff=effective_diff,
             mutation_payload={
                 "feed_id": feed_id,
                 "recommended_action": recommended_action,
-                "configuration_patch": configuration_patch or {},
+                "configuration_patch": patch_dict,
             },
             preflight=preflight,
         )

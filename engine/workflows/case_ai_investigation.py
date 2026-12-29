@@ -93,6 +93,7 @@ class InvestigateCaseWithAIWorkflow:
         escalate_alert_priority: Optional[str] = None,
         post_comment: bool = False,
         dry_run: bool = False,
+        escalate_only_on_findings: bool = False,
     ) -> CaseAiInvestigationResult:
         """Executes the autonomous AI case investigation.
 
@@ -220,12 +221,16 @@ class InvestigateCaseWithAIWorkflow:
         incident_marked = False
         alert_escalated = False
         comment_posted = False
+        findings_corroborated = summary.state == "SUCCESSFUL" and any(
+            count > 0 for count in hunt_results.values()
+        )
+        allow_escalation = (not escalate_only_on_findings) or findings_corroborated
 
-        if escalate_incident and not dry_run:
+        if escalate_incident and allow_escalation and not dry_run:
             res = self.incident_workflow.execute(case_id=clean_case_id, incident=True)
             incident_marked = bool(res.incident)
 
-        if primary_alert_id and escalate_alert_priority and not dry_run:
+        if primary_alert_id and escalate_alert_priority and allow_escalation and not dry_run:
             self.update_alert_workflow.execute(
                 case_id=clean_case_id,
                 alert_id=primary_alert_id,

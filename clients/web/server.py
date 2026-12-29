@@ -231,11 +231,38 @@ def _is_authenticated_api_request(request: Request) -> bool:
     return False
 
 
+def _verify_iap_jwt_email(request: Request) -> Optional[str]:
+    """Verifies a signed Cloud IAP JWT assertion when SECOPS_TRUST_IAP_HEADERS=1."""
+    iap_jwt = (request.headers.get("x-goog-iap-jwt-assertion") or "").strip()
+    iap_audience = os.environ.get("SECOPS_IAP_AUDIENCE", "").strip()
+    if not iap_jwt or not iap_audience:
+        raise HTTPException(
+            status_code=401,
+            detail="SECOPS_TRUST_IAP_HEADERS requires SECOPS_IAP_AUDIENCE and a signed x-goog-iap-jwt-assertion header.",
+        )
+    try:
+        from google.auth.transport.requests import Request as GoogleAuthRequest
+        from google.oauth2 import id_token
+
+        claims = id_token.verify_token(
+            iap_jwt,
+            GoogleAuthRequest(),
+            audience=iap_audience,
+            certs_url="https://www.gstatic.com/iap/verify/public_key",
+        )
+        email = str(claims.get("email") or "").strip()
+        if not email:
+            raise ValueError("IAP JWT missing 'email' claim.")
+        return email
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail=f"Invalid IAP JWT assertion: {exc}")
+
+
 def _resolve_session_operator(request: Request) -> str:
     """Derives the human approver identity from authenticated server/session context."""
     trust_iap = os.environ.get(TRUST_IAP_ENV_VAR, "").strip().lower() in ("1", "true", "yes")
     if trust_iap:
-        iap_user = (request.headers.get("x-goog-authenticated-user-email") or "").strip()
+        iap_user = _verify_iap_jwt_email(request)
         if iap_user:
             if ":" in iap_user:
                 iap_user = iap_user.split(":", 1)[1].strip()
@@ -244,8 +271,7 @@ def _resolve_session_operator(request: Request) -> str:
                     status_code=403,
                     detail={"code": "HUMAN_REQUIRED", "message": "Agent handles cannot act as session operator."},
                 )
-            if iap_user:
-                return iap_user
+            return iap_user
     env_op = os.environ.get(OPERATOR_ID_ENV_VAR, "").strip()
     if env_op:
         if env_op.startswith("@"):
@@ -292,6 +318,12 @@ async def enforce_api_auth_and_headers(request: Request, call_next: Any) -> Any:
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self'; "
+        "object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    )
     if path.startswith("/static/") or path == "/":
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         response.headers["Pragma"] = "no-cache"
@@ -332,6 +364,7 @@ class ApproveProposalRequest(BaseModel):
     approval_note: Optional[str] = Field(default=None, description="Operator justification recorded with the merge")
     override_preflight: bool = Field(default=False, description="Explicitly approve despite a failed syntax preflight")
     override_reason: Optional[str] = Field(default=None, description="Required justification when override_preflight is set")
+    expected_content_sha256: Optional[str] = Field(default=None, description="Optional SHA-256 digest of reviewed diff and payload")
 
 
 class MarkAppliedRequest(BaseModel):
@@ -442,25 +475,78 @@ async def list_messages(
     return [asdict(m) for m in messages]
 
 
+ALLOWED_WIDGET_TYPES = frozenset({
+    "hitl_proposal_card",
+    "log_replay_card",
+    "identity_governance_card",
+    "rule_decay_card",
+    "rule_decay_sync_card",
+    "noise_tuning_card",
+    "feed_health_card",
+    "parser_health_card",
+    "unparsed_diagnostic_card",
+    "data_table",
+    "sql_query_card",
+    "gcp_telemetry_card",
+    "tenant_drift_card",
+    "playbook_health_card",
+    "timestamp_integrity_card",
+    "rule_conflict_card",
+    "rule_conflict_batch_card",
+    "rule_audit_card",
+    "finops_cost_card",
+    "raw_log_search_card",
+    "mitre_coverage_card",
+})
+
+FORBIDDEN_AGENT_CONFIG_KEYS = frozenset({
+    "system_instruction",
+    "system_prompt",
+    "prompt_override",
+    "instruction",
+    "tools",
+    "_tools",
+    "capabilities",
+    "_capabilities",
+})
+
+
 @app.post("/api/messages")
 async def post_message(
     body: PostMessageRequest,
     background_tasks: BackgroundTasks,
+    request: Request,
 ) -> Dict[str, Any]:
-    """Posts a message and triggers autonomous agent dispatch."""
+    """Posts a human operator message and triggers autonomous agent dispatch."""
+    clean_handle = (body.sender_handle or "@operator").strip()
+    if clean_handle in fleet:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Cannot impersonate registered fleet agent handle '{clean_handle}'.",
+        )
+    validated_widget: Optional[Dict[str, Any]] = None
+    if body.widget is not None:
+        wtype = str(body.widget.get("type") or "").strip()
+        if wtype not in ALLOWED_WIDGET_TYPES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported widget type '{wtype}'.",
+            )
+        if len(json.dumps(body.widget, default=str)) > 65536:
+            raise HTTPException(status_code=400, detail="Widget payload exceeds 64 KB limit.")
+        validated_widget = body.widget
+
     user_msg = chat_store.add_message(
         stream=body.stream,
         topic=body.topic,
-        sender_handle=body.sender_handle,
-        sender_type=body.sender_type,
+        sender_handle=clean_handle,
+        sender_type="user",
         content=body.content,
         proposal_id=body.proposal_id,
-        widget=body.widget,
+        widget=validated_widget,
     )
 
-    # Dispatch to agents asynchronously if posted by human user
-    if body.sender_type == "user":
-        background_tasks.add_task(dispatcher.dispatch, user_msg)
+    background_tasks.add_task(dispatcher.dispatch, user_msg)
 
     return {
         "status": "sent",
@@ -657,6 +743,7 @@ def _proposal_to_dict(p: Any) -> Dict[str, Any]:
         "preflight_override_reason": p.preflight_override_reason,
         "base_revision": p.base_revision,
         "base_verified_at_merge": p.base_verified_at_merge,
+        "content_sha256": getattr(p, "content_sha256", None),
         "apply_status": p.apply_status,
         "applied_by": p.applied_by,
         "applied_at": p.applied_at,
@@ -714,6 +801,7 @@ async def approve_proposal(
             approval_note=body.approval_note,
             override_preflight=body.override_preflight,
             override_reason=body.override_reason,
+            expected_content_sha256=body.expected_content_sha256,
         )
     except ApprovalPolicyError as policy_err:
         status = 422 if policy_err.code in (
@@ -916,13 +1004,15 @@ def _cascade_resolve_todos(proposal: Any, resolved_by: str, resolution: str) -> 
 async def reject_proposal(
     proposal_id: str,
     body: RejectProposalRequest,
+    request: Request,
 ) -> Dict[str, Any]:
     """Rejects a change proposal."""
+    operator_actor = getattr(request.state, "operator_id", None) or _resolve_session_operator(request)
     try:
         proposal = proposal_manager.reject_proposal(
             proposal_id=proposal_id,
             reason=body.reason,
-            rejected_by=body.rejected_by,
+            rejected_by=operator_actor,
             lifecycle_manager=lifecycle_manager,
         )
     except Exception as e:
@@ -940,7 +1030,7 @@ async def reject_proposal(
                         evidence_store.update_todo_status(
                             todo_id=tid,
                             status="RESOLVED",
-                            resolved_by=body.rejected_by,
+                            resolved_by=operator_actor,
                             proposal_id=proposal_id,
                             resolution=f"Dismissed via rejected proposal {proposal_id}: {body.reason}",
                         )
@@ -955,7 +1045,7 @@ async def reject_proposal(
         sender_type="agent",
         content=(
             f"❌ **Change Proposal Rejected**: `{proposal_id}`\n\n"
-            f"- **Rejected By**: {body.rejected_by}\n"
+            f"- **Rejected By**: {operator_actor}\n"
             f"- **Reason**: {body.reason}"
         ),
         proposal_id=proposal_id,
@@ -1092,15 +1182,17 @@ class UpdateTodoStatusRequest(BaseModel):
 async def update_todo_status_endpoint(
     todo_id: str,
     body: UpdateTodoStatusRequest,
+    request: Request,
 ) -> Dict[str, Any]:
     """Updates the status of a remediation task."""
+    operator_actor = getattr(request.state, "operator_id", None) or _resolve_session_operator(request)
     todo = evidence_store.get_todo(todo_id)
     if not todo:
         raise HTTPException(status_code=404, detail=f"Task {todo_id} not found")
     evidence_store.update_todo_status(
         todo_id=todo_id,
         status=body.status,
-        resolved_by=body.resolved_by,
+        resolved_by=operator_actor,
         resolution=body.resolution,
     )
     return {"status": "SUCCESS", "todo_id": todo_id, "new_status": body.status}
@@ -1148,10 +1240,24 @@ async def get_agent_config(agent_handle: str) -> Dict[str, Any]:
 
 
 @app.put("/api/configs/agents/{agent_handle}")
-async def update_agent_config(agent_handle: str, body: Dict[str, Any]) -> Dict[str, Any]:
-    """Updates runtime configuration and prompt overrides for a specific agent."""
+async def update_agent_config(
+    agent_handle: str,
+    body: Dict[str, Any],
+    request: Request,
+) -> Dict[str, Any]:
+    """Updates validated runtime configuration for a specific agent."""
+    operator_actor = getattr(request.state, "operator_id", None) or _resolve_session_operator(request)
+    if agent_handle not in fleet:
+        raise HTTPException(status_code=404, detail=f"Unknown agent handle '{agent_handle}'.")
+    bad_keys = sorted(k for k in body.keys() if str(k).startswith("_") or str(k) in FORBIDDEN_AGENT_CONFIG_KEYS)
+    if bad_keys:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Forbidden agent configuration override keys: {bad_keys}",
+        )
+    logger.info("Operator %s updated runtime config for %s: keys=%s", operator_actor, agent_handle, sorted(body.keys()))
     evidence_store.save_agent_config(agent_handle, body)
-    return {"status": "UPDATED", "agent_handle": agent_handle, "config": body}
+    return {"status": "UPDATED", "agent_handle": agent_handle, "updated_by": operator_actor, "config": body}
 
 
 # --- Gas Town Control Center & Board Endpoints ---
@@ -1426,13 +1532,30 @@ async def get_gastown_overview() -> Dict[str, Any]:
 
 
 @app.post("/api/gastown/escalations/{escalation_id}/ack")
-async def ack_escalation(escalation_id: str, body: AckEscalationRequest) -> Dict[str, Any]:
+async def ack_escalation(
+    escalation_id: str,
+    body: AckEscalationRequest,
+    request: Request,
+) -> Dict[str, Any]:
     """Records an operator acknowledgement for an escalation (persisted across restarts)."""
     if not escalation_id.startswith("esc_"):
         raise HTTPException(status_code=400, detail="Invalid escalation id.")
+    session_bound = bool(
+        os.environ.get(OPERATOR_ID_ENV_VAR, "").strip()
+        or os.environ.get(TRUST_IAP_ENV_VAR, "").strip().lower() in ("1", "true", "yes")
+    )
+    operator_actor = getattr(request.state, "operator_id", None) or _resolve_session_operator(request)
+    if not session_bound and body.acked_by and body.acked_by.strip():
+        cand = body.acked_by.strip()
+        if cand.startswith("@"):
+            raise HTTPException(
+                status_code=403,
+                detail={"code": "HUMAN_REQUIRED", "message": "Agent handles cannot acknowledge escalations."},
+            )
+        operator_actor = cand[:64]
     acks = _load_escalation_acks()
     record = {
-        "acked_by": body.acked_by,
+        "acked_by": operator_actor,
         "acked_at": datetime.now(timezone.utc).isoformat(),
         "note": body.note,
     }
@@ -1698,47 +1821,65 @@ async def release_soc_issue(issue_id: str, body: ReleaseIssueRequest) -> Dict[st
 
 
 @app.post("/api/soc/issues/{issue_id}/decide")
-async def decide_soc_issue(issue_id: str, body: DecideIssueRequest) -> Dict[str, Any]:
+async def decide_soc_issue(
+    issue_id: str,
+    body: DecideIssueRequest,
+    request: Request,
+) -> Dict[str, Any]:
     """Records an approval or rejection decision across the durability boundary."""
+    operator_actor = getattr(request.state, "operator_id", None) or _resolve_session_operator(request)
     issue = work_queue.get_issue(issue_id)
     if not issue:
         raise HTTPException(status_code=404, detail=f"Issue '{issue_id}' not found.")
-    
-    ok = lifecycle_manager.decide_issue(
-        issue_id=issue_id,
-        decision=body.decision.upper(),
-        approver=body.approver,
-        rationale=body.rationale,
-        commit=False,
-    )
+
+    try:
+        ok = lifecycle_manager.decide_issue(
+            issue_id=issue_id,
+            decision=body.decision.upper(),
+            approver=operator_actor,
+            rationale=body.rationale,
+            commit=False,
+        )
+    except ApprovalPolicyError as policy_err:
+        raise HTTPException(status_code=403, detail=policy_err.to_dict())
     if not ok:
         raise HTTPException(status_code=400, detail="Failed to record issue decision.")
-    
-    return {"status": "DECIDED", "decision": body.decision.upper(), "issue_id": issue_id}
+
+    return {"status": "DECIDED", "decision": body.decision.upper(), "approver": operator_actor, "issue_id": issue_id}
 
 
 @app.post("/api/soc/issues/{issue_id}/requeue")
-async def requeue_soc_issue(issue_id: str, body: RequeueIssueRequest) -> Dict[str, Any]:
+async def requeue_soc_issue(
+    issue_id: str,
+    body: RequeueIssueRequest,
+    request: Request,
+) -> Dict[str, Any]:
     """Returns an escalated/blocked issue to the worker pool with a fresh retry budget."""
+    operator_actor = getattr(request.state, "operator_id", None) or _resolve_session_operator(request)
     issue = work_queue.get_issue(issue_id)
     if not issue:
         raise HTTPException(status_code=404, detail=f"Issue '{issue_id}' not found.")
     if issue.status not in ATTENTION_STATUSES:
         raise HTTPException(status_code=409, detail=f"Issue '{issue_id}' is {issue.status}; only issues needing attention can be requeued.")
-    if not lifecycle_manager.requeue_issue(issue_id, operator=body.operator, guidance=body.guidance, commit=False):
+    if not lifecycle_manager.requeue_issue(issue_id, operator=operator_actor, guidance=body.guidance, commit=False):
         raise HTTPException(status_code=400, detail="Failed to requeue issue.")
-    return {"status": "AVAILABLE", "issue_id": issue_id}
+    return {"status": "AVAILABLE", "operator": operator_actor, "issue_id": issue_id}
 
 
 @app.post("/api/soc/issues/{issue_id}/close")
-async def close_soc_issue(issue_id: str, body: CloseIssueRequest) -> Dict[str, Any]:
+async def close_soc_issue(
+    issue_id: str,
+    body: CloseIssueRequest,
+    request: Request,
+) -> Dict[str, Any]:
     """Closes an issue an operator resolved or dismissed outside the fleet."""
+    operator_actor = getattr(request.state, "operator_id", None) or _resolve_session_operator(request)
     issue = work_queue.get_issue(issue_id)
     if not issue:
         raise HTTPException(status_code=404, detail=f"Issue '{issue_id}' not found.")
-    if not lifecycle_manager.close_issue_manually(issue_id, operator=body.operator, reason=body.reason, commit=False):
+    if not lifecycle_manager.close_issue_manually(issue_id, operator=operator_actor, reason=body.reason, commit=False):
         raise HTTPException(status_code=409, detail=f"Issue '{issue_id}' is already closed.")
-    return {"status": "CLOSED", "issue_id": issue_id}
+    return {"status": "CLOSED", "operator": operator_actor, "issue_id": issue_id}
 
 
 @app.get("/api/soc/workers")
@@ -1951,7 +2092,7 @@ async def list_feeds_health(lookback_days: int = Query(7), refresh: bool = Query
         }
     agent = fleet.get("@feed-agent")
     if hasattr(agent, "audit_feeds"):
-        res = agent.audit_feeds(lookback_days=lookback_days)
+        res = await asyncio.to_thread(agent.audit_feeds, lookback_days=lookback_days)
         _cached_feed_audit = res
         return {
             "status": "SUCCESS",
@@ -1962,13 +2103,18 @@ async def list_feeds_health(lookback_days: int = Query(7), refresh: bool = Query
 
 
 @app.get("/api/feeds/audit")
+async def audit_feed_health_get_disallowed() -> Dict[str, Any]:
+    """Blocks state-mutating audit execution over cookie-authenticated GET."""
+    raise HTTPException(status_code=405, detail="Method Not Allowed; use POST /api/feeds/audit.")
+
+
 @app.post("/api/feeds/audit")
 async def audit_feed_health(lookback_days: int = Query(7)) -> Dict[str, Any]:
     """Audits ingestion feeds and posts findings to #ingestion > feed-health."""
     global _cached_feed_audit
     agent = fleet.get("@feed-agent")
     if hasattr(agent, "audit_feeds"):
-        res = agent.audit_feeds(lookback_days=lookback_days)
+        res = await asyncio.to_thread(agent.audit_feeds, lookback_days=lookback_days)
         _cached_feed_audit = res
         widget = res.get("widget")
         summary = res.get("summary", {})
@@ -2014,7 +2160,7 @@ async def list_parsers_health(lookback_days: int = Query(7), refresh: bool = Que
         }
     agent = fleet.get("@parser-doctor")
     if hasattr(agent, "audit_parsers"):
-        res = agent.audit_parsers(lookback_days=lookback_days)
+        res = await asyncio.to_thread(agent.audit_parsers, lookback_days=lookback_days)
         _cached_parser_audit = res
         return {
             "status": "SUCCESS",
@@ -2024,14 +2170,13 @@ async def list_parsers_health(lookback_days: int = Query(7), refresh: bool = Que
     return {"status": "ERROR", "message": "@parser-doctor not active", "parsers": [], "summary": {}}
 
 
-@app.get("/api/parsers/audit")
 @app.post("/api/parsers/audit")
 async def audit_parser_health(lookback_days: int = Query(7)) -> Dict[str, Any]:
     """Audits SIEM parsers and extensions and posts findings to #ingestion > parser-drops."""
     global _cached_parser_audit
     agent = fleet.get("@parser-doctor")
     if hasattr(agent, "audit_parsers"):
-        res = agent.audit_parsers(lookback_days=lookback_days)
+        res = await asyncio.to_thread(agent.audit_parsers, lookback_days=lookback_days)
         _cached_parser_audit = res
         widget = res.get("widget")
         summary = res.get("summary", {})
@@ -2070,7 +2215,9 @@ async def diagnose_unparsed_logs(log_type: str, lookback_hours: int = Query(168)
     """Queries live unparsed raw logs (raw = /.*/ parsed = false) and tests them against active CBN parser."""
     agent = fleet.get("@parser-doctor")
     if hasattr(agent, "diagnose_unparsed_logs"):
-        res = agent.diagnose_unparsed_logs(log_type=log_type, lookback_hours=lookback_hours, limit=limit)
+        res = await asyncio.to_thread(
+            agent.diagnose_unparsed_logs, log_type=log_type, lookback_hours=lookback_hours, limit=limit
+        )
         widget = res.get("widget")
         chat_store.add_message(
             stream="ingestion",
@@ -2090,6 +2237,12 @@ async def diagnose_unparsed_logs(log_type: str, lookback_hours: int = Query(168)
 
 
 @app.get("/api/playbooks/audit")
+async def audit_playbooks_get_disallowed() -> Dict[str, Any]:
+    """Blocks state-mutating playbook audit execution over cookie-authenticated GET."""
+    raise HTTPException(status_code=405, detail="Method Not Allowed; use POST /api/playbooks/audit.")
+
+
+@app.post("/api/playbooks/audit")
 async def audit_playbooks(
     workflow_identifier: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
@@ -2099,7 +2252,8 @@ async def audit_playbooks(
     """Audits SOAR playbooks for 100-pt static resilience, 30-day telemetry, and decay."""
     agent = fleet.get("@playbook-decay-agent")
     if hasattr(agent, "audit_playbook_decay"):
-        res = agent.audit_playbook_decay(
+        res = await asyncio.to_thread(
+            agent.audit_playbook_decay,
             workflow_identifier=workflow_identifier,
             category=category,
             lookback_days=lookback_days,
@@ -2158,7 +2312,12 @@ async def get_agent_schedule(agent_handle: str) -> Dict[str, Any]:
 @app.put("/api/configs/agents/{agent_handle}/schedule")
 async def update_agent_schedule(agent_handle: str, body: Dict[str, Any]) -> Dict[str, Any]:
     """Updates schedule and automation settings for an agent."""
-    return fleet_scheduler.update_schedule(agent_handle, body)
+    if agent_handle not in fleet:
+        raise HTTPException(status_code=404, detail=f"Unknown agent handle '{agent_handle}'.")
+    try:
+        return fleet_scheduler.update_schedule(agent_handle, body)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/configs/agents/{agent_handle}/trigger")
@@ -2615,6 +2774,8 @@ async def root_view(request: Request) -> HTMLResponse:
     if not index_file.is_file():
         raise HTTPException(status_code=404, detail="Web UI assets not built yet.")
     raw_html = index_file.read_text(encoding="utf-8")
+    csp_nonce = secrets.token_urlsafe(16)
+    raw_html = raw_html.replace("<script>", f'<script nonce="{csp_nonce}">', 1)
     active_token = os.environ.get(API_TOKEN_ENV_VAR, "").strip() or WEB_API_TOKEN
     client_host = (request.client.host if request.client else "").strip().lower()
     trust_loopback = os.environ.get(TRUST_LOOPBACK_ENV_VAR, "1").strip().lower() not in ("0", "false", "no")
@@ -2628,6 +2789,12 @@ async def root_view(request: Request) -> HTMLResponse:
         meta_tag = f'  <meta name="secops-api-token" content="{html.escape(active_token, quote=True)}">\n'
         raw_html = raw_html.replace("<head>\n", f"<head>\n{meta_tag}", 1)
     resp = HTMLResponse(raw_html)
+    resp.headers["Content-Security-Policy"] = (
+        f"default-src 'self'; script-src 'self' 'nonce-{csp_nonce}'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; "
+        "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    )
     if inject_token:
         resp.set_cookie(
             key=SESSION_COOKIE_NAME,

@@ -34,6 +34,8 @@ class TestRuleDecayWorkflow(unittest.TestCase):
         self.assertGreater(days_stale, 90)
 
     def test_calculate_decay_score_healthy(self):
+        from datetime import datetime, timezone
+
         rule = {
             "id": "ru_healthy",
             "name": "Active Firing Rule",
@@ -45,9 +47,11 @@ class TestRuleDecayWorkflow(unittest.TestCase):
             detection_telemetry_90d={"count": 520, "last_seen": "2026-09-18T10:00:00Z"},
             syntax_verified=True,
             compiler_diagnostics=[],
+            now=datetime(2026, 9, 20, 0, 0, 0, tzinfo=timezone.utc),
         )
         self.assertIn("HEALTHY", flags)
         self.assertEqual(recommendation, "KEEP_ACTIVE")
+        self.assertEqual(days_stale, 19)
         # 5 (healthy) + 30 (live) = 35
         self.assertEqual(score, 35)
 

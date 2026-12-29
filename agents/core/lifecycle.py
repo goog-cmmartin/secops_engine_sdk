@@ -222,6 +222,17 @@ class SOCLifecycleManager:
         commit: bool = True,
     ) -> bool:
         """Records human or policy gate decision."""
+        from agents.core.approval_policy import ApprovalPolicyError, is_agent_actor
+        from engine.domain import AuthorityTier
+
+        clean_approver = (approver or "").strip()
+        if not clean_approver or is_agent_actor(clean_approver):
+            raise ApprovalPolicyError(
+                ApprovalPolicyError.HUMAN_REQUIRED,
+                f"Issue decision requires an authenticated human operator; got '{approver}'.",
+                required_tier=AuthorityTier.TIER_3_HUMAN_APPROVAL.value,
+            )
+
         target_status = (
             IssueLifecycleStatus.APPROVED.value
             if decision.upper() == "APPROVED"

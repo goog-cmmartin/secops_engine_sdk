@@ -3,10 +3,9 @@
 Auto-generated from agents/manifests/logjammer_agent.yaml. Do not edit directly.
 """
 
-from typing import Any, Optional
+from typing import Any, Dict, List, Optional
 from datetime import datetime, timezone
 import logging
-from typing import List, Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 from agents.core.base_adk_agent import BaseSecOpsAdkAgent

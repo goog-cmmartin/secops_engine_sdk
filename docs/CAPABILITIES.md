@@ -3,7 +3,7 @@
 
 # Capability Reference
 
-_Generated 2026-11-17 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
+_Generated 2026-12-29 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
 **244 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
@@ -24,8 +24,8 @@ _Generated 2026-11-17 from `engine/registry.py` via `scripts/generate_capabiliti
 | cardinality | count |
 | :--- | ----: |
 | single | 63 |
-| bounded | 24 |
-| unbounded | 70 |
+| bounded | 37 |
+| unbounded | 57 |
 | (n/a — workflows/primitive) | 87 |
 
 ## Workflows
@@ -132,11 +132,11 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `case_config.alert_grouping.settings.get` | query | `single` | `get_alert_grouping_settings` | Retrieves global SOAR alert grouping configuration parameters including timeframes and algorithms. |
 | `case_config.calculated_field.get` | query | `single` | `get_calculated_field` | Retrieves deep inspection of a single calculated field definition. |
 | `case_config.calculated_field.search` | query | `unbounded` | `search_calculated_fields` | Lists and filters calculated field formula definitions. |
-| `case_config.close_definition.list` | query | `unbounded` | `list_case_close_definitions` | Catalogs predefined close reasons and root causes for closing cases. |
-| `case_config.close_parameter.list` | query | `unbounded` | `list_case_close_dynamic_parameters` | Discovers dynamic form fields and custom field schemas required when closing cases. |
+| `case_config.close_definition.list` | query | `bounded` | `list_case_close_definitions` | Catalogs predefined close reasons and root causes for closing cases. |
+| `case_config.close_parameter.list` | query | `bounded` | `list_case_close_dynamic_parameters` | Discovers dynamic form fields and custom field schemas required when closing cases. |
 | `case_config.custom_field.get` | query | `single` | `get_custom_field` | Retrieves deep inspection of a single custom field definition and ordered option values. |
 | `case_config.custom_field.search` | query | `unbounded` | `search_custom_fields` | Lists and filters custom typed fields across Case and Alert scopes. |
-| `case_config.stage.list` | query | `unbounded` | `list_case_stage_definitions` | Lists ordered SOC case lifecycle pipeline stages. |
+| `case_config.stage.list` | query | `bounded` | `list_case_stage_definitions` | Lists ordered SOC case lifecycle pipeline stages. |
 | `case_config.tag.search` | query | `unbounded` | `search_case_tag_definitions` | Discovers and filters case tag classification rules and criteria. |
 | `case_config.title_settings.get` | query | `single` | `get_case_title_settings` | Retrieves priority rules for automated SOAR case naming. |
 | `case_config.view.get` | query | `single` | `get_case_view` | Retrieves deep inspection of a specific view layout template and widget hierarchy. |
@@ -146,7 +146,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
-| `content_pack.categories` | query | `unbounded` | `list_content_pack_categories` | Discovers and aggregates the taxonomy of Content Hub categories with pack counts. |
+| `content_pack.categories` | query | `bounded` | `list_content_pack_categories` | Discovers and aggregates the taxonomy of Content Hub categories with pack counts. |
 | `content_pack.get` | query | `single` | `get_content_pack` | Retrieves complete Content Pack details and bundled playbooks, integrations, dashboards, rulesets, and queries. |
 | `content_pack.search` | query | `unbounded` | `search_content_packs` | Searches, lists, and filters Content Hub Marketplace Content Packs across categories and pack types. |
 
@@ -160,13 +160,13 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `curated_detections.refinements.create` | primitive | — | `create_findings_refinement` | Creates a new UDM findings refinement exclusion for curated rules or tenant-wide detections. |
 | `curated_detections.refinements.delete` | primitive | — | `delete_findings_refinement` | Removes an active UDM findings refinement exclusion. |
 | `curated_detections.set_deployment` | primitive | — | `set_curated_ruleset_deployment` | Updates enabled and alerting states for a Curated Rule Set precision deployment. |
-| `curated_detections.deployments.list` | query | `unbounded` | `list_curated_rule_set_deployments` | Lists every curated rule set BROAD/PRECISE deployment (enabled, alerting) in one bulk call, optionally joined with rule set display names. |
+| `curated_detections.deployments.list` | query | `bounded` | `list_curated_rule_set_deployments` | Lists every curated rule set BROAD/PRECISE deployment (enabled, alerting) in one bulk call, optionally joined with rule set display names. |
 | `curated_detections.get_rule` | query | `single` | `get_curated_rule` | Retrieves an individual Curated Rule, its MITRE techniques, false positives, and raw YARA-L logic. |
 | `curated_detections.get_ruleset` | query | `single` | `get_curated_ruleset` | Deep-inspects a Curated Rule Set, its broad/precise deployments, member rules, and detection telemetry. |
 | `curated_detections.metrics` | query | `single` | `get_curated_detection_metrics` | Aggregates detection firing counts and retrieves tenant-wide rule quotas and telemetry. |
-| `curated_detections.refinements.list` | query | `unbounded` | `list_findings_refinements` | Lists active UDM findings refinements and detection exclusions across the tenant. |
+| `curated_detections.refinements.list` | query | `bounded` | `list_findings_refinements` | Lists active UDM findings refinements and detection exclusions across the tenant. |
 | `curated_detections.refinements.test` | query | `bounded` | `test_findings_refinement` | Simulates and dry-runs an exclusion query against historical detections to compute noise suppression ratio. |
-| `curated_detections.rules.list` | query | `unbounded` | `list_curated_rules` | Lists individual Google-curated rules with page-token pagination (slow endpoint; cache results). |
+| `curated_detections.rules.list` | query | `bounded` | `list_curated_rules` | Lists individual Google-curated rules with page-token pagination (slow endpoint; cache results). |
 | `curated_detections.rulesets.list` | query | `unbounded` | `list_curated_rulesets` | Lists Curated Rule Sets with page-token pagination (all_pages / max_results). |
 | `curated_detections.search_rulesets` | query | `unbounded` | `search_curated_rulesets` | Discovers and searches Google SecOps Curated Rule Sets with MITRE ATT&CK mappings and log sources. |
 | `curated_detections.tuning.case_history` | query | `bounded` | `cross_reference_rule_cases` | Cross-references historical SOAR cases associated with a detection rule to extract analyst resolutions and root causes. |
@@ -213,7 +213,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `data_table.delete_row` | primitive | — | `delete_data_table_row` | Deletes a single row from a Chronicle SIEM Data Table by row ID. |
 | `data_table.patch` | primitive | — | `patch_data_table` | Updates description, TTL, or scope info of an existing Chronicle SIEM Data Table. |
 | `data_table.get` | query | `single` | `get_data_table` | Retrieves schema, columns, TTL, and metadata for a Chronicle SIEM Data Table. |
-| `data_table.list` | query | `unbounded` | `list_data_tables` | Lists all structured Data Tables defined in Chronicle SIEM. |
+| `data_table.list` | query | `bounded` | `list_data_tables` | Lists all structured Data Tables defined in Chronicle SIEM. |
 | `data_table.list_rows` | query | `unbounded` | `list_data_table_rows` | Queries and filters rows contained within a Chronicle SIEM Data Table. |
 
 ### detection_engineering  (1: primitive=1)
@@ -254,7 +254,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `feed.get_timestamp_integrity` | query | `single` | `get_latest_timestamp_integrity` | Retrieves latest stored timestamp integrity baseline and progression metrics from Evidence Fabric. |
 | `feed.search` | query | `unbounded` | `search_feeds` | Searches, lists, and filters push/pull ingestion feeds across source types and log types. |
 | `feed_schema.list_log_types` | query | `unbounded` | `list_feed_log_type_schemas` | Lists log types supported by a specific feed source with lean payload handling. |
-| `feed_schema.list_sources` | query | `unbounded` | `list_feed_source_type_schemas` | Lists all supported feed source types and collection mechanisms. |
+| `feed_schema.list_sources` | query | `bounded` | `list_feed_source_type_schemas` | Lists all supported feed source types and collection mechanisms. |
 
 ### gcp_logging  (1: query=1)
 
@@ -336,7 +336,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `log_cost.analyze` | workflow | — | `analyze_log_costs` | Analyzes ingestion telemetry from Chronicle, isolates bloated log types, models costs across Standard/Enterprise/Enterprise Plus tiers, and synthesizes FinOps recommendations. |
-| `log.product_sources.stats` | query | `unbounded` | `query_product_source_stats` | Queries product log sources, data ingestion volumes, and active sources in the tenant. |
+| `log.product_sources.stats` | query | `bounded` | `query_product_source_stats` | Queries product log sources, data ingestion volumes, and active sources in the tenant. |
 | `log.query.validate_query` | query | `bounded` | `validate_raw_log_query` | Validates raw log search query syntax against Chronicle query compiler. |
 | `log.raw_logs.search` | query | `unbounded` | `search_raw_logs` | Searches unparsed or unnormalized raw log records matching queries, log types, and time ranges. |
 | `log_cost.get_latest` | query | `single` | `get_latest_log_costs` | Retrieves the most recent log cost and FinOps analysis report from Evidence Fabric. |
@@ -383,7 +383,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `playbook.attach` | primitive | — | `attach_playbook_to_alert` | Manually attaches and starts a playbook on one alert of a case. |
 | `playbook.delete` | primitive | — | `delete_playbooks` | Deletes one or more SOAR playbooks by UUID identifier, numeric ID, or name. |
 | `playbook.save` | primitive | — | `save_playbook` | Creates or updates a SOAR playbook or block workflow definition with automatic category ID/name synchronization. |
-| `playbook.categories` | query | `unbounded` | `list_playbook_categories` | Lists all SOAR Playbook folder categories. |
+| `playbook.categories` | query | `bounded` | `list_playbook_categories` | Lists all SOAR Playbook folder categories. |
 | `playbook.get` | query | `single` | `get_playbook` | Retrieves complete playbook definition, trigger conditions, and step execution DAG. |
 | `playbook.instances` | query | `unbounded` | `get_alert_playbook_instances` | Retrieves authoritative per-alert playbook run instances and the executed step DAG. |
 | `playbook.search` | query | `unbounded` | `search_playbooks` | Searches, lists, and filters SOAR playbooks across categories, triggers, and environments. |
@@ -412,7 +412,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `rule.case_environments` | query | `bounded` | `get_rule_case_environments` | Counts distinct SOAR cases per (detection rule_id, case.environment) over a lookback window in one dashboard query. |
 | `rule.decay.telemetry` | query | `bounded` | `get_rule_detection_counts` | Queries 90-day detection count aggregations using authoritative native detection schema. |
 | `rule.deployment.get` | query | `single` | `get_rule_deployment` | Retrieves deployment, frequency, and alerting status of a rule. |
-| `rule.deployment.list` | query | `unbounded` | `list_rule_deployments` | Lists deployment, frequency, and alerting status for all detection rules. |
+| `rule.deployment.list` | query | `bounded` | `list_rule_deployments` | Lists deployment, frequency, and alerting status for all detection rules. |
 | `rule.detection_series` | query | `bounded` | `get_rule_detection_series` | Per-rule detection counts bucketed by hour or day (UTC) over a lookback window, in one dashboard query. |
 | `rule.errors` | query | `unbounded` | `list_rule_errors` | Lists runtime and execution errors across detection rules. |
 | `rule.get` | query | `single` | `get_rule` | Retrieves full details and YARA-L logic of a detection rule. |
@@ -473,7 +473,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `soar.request_template.search` | query | `unbounded` | `search_request_templates` | Discovers and filters SOAR manual case request form templates. |
 | `soar.sla_definition.get` | query | `single` | `get_sla_definition` | Retrieves complete SLA parameters for a single SLA rule. |
 | `soar.sla_definition.search` | query | `unbounded` | `search_sla_definitions` | Discovers and filters Service Level Agreement definitions across stages and priorities. |
-| `soar.soc_role.list` | query | `unbounded` | `list_soc_roles` | Lists configured SOC roles and workflow assignment access hierarchy. |
+| `soar.soc_role.list` | query | `bounded` | `list_soc_roles` | Lists configured SOC roles and workflow assignment access hierarchy. |
 | `soar.support_settings.get` | query | `single` | `get_support_settings` | Retrieves Google Support access delegation parameters including roles, environments, and expiry. |
 | `soar.user.get` | query | `single` | `get_soar_user` | Retrieves deep profile details of a single SOAR user including roles, permission groups, and environment access. |
 | `soar.user.search` | query | `unbounded` | `search_soar_users` | Discovers and filters SOAR users and external identity profiles. |

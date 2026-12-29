@@ -16,6 +16,7 @@ import logging
 import os
 from pathlib import Path
 import secrets
+import threading
 from typing import Any, Dict, List, Optional
 
 from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, Query, Request
@@ -34,7 +35,7 @@ from agents.core.proposal_manager import (
     has_executor,
 )
 from agents.core.evidence_store import get_evidence_store, EvidenceFabricStore
-from agents.core.fleet_scheduler import FleetScheduler
+from agents.core.fleet_scheduler import FleetScheduler, SCHEDULE_UPDATE_FIELDS
 from agents.core.work_queue import get_work_queue, BaseWorkQueue, ATTENTION_STATUSES
 from agents.core.materializer import IssueMaterializer
 from agents.core.lifecycle import SOCLifecycleManager
@@ -231,6 +232,47 @@ def _is_authenticated_api_request(request: Request) -> bool:
     return False
 
 
+IAP_CERTS_URL = "https://www.gstatic.com/iap/verify/public_key"
+IAP_ISSUER = "https://cloud.google.com/iap"
+_IAP_CERTS_TTL_SECONDS = 3600.0
+_iap_certs_cache: Dict[str, Any] = {"certs": None, "fetched_at": 0.0}
+_iap_certs_lock = threading.Lock()
+
+
+def _get_iap_certs(force_refresh: bool = False) -> Dict[str, str]:
+    """Returns Cloud IAP public keys (kid -> PEM), cached for an hour.
+
+    Verification then runs locally, so normal requests make no outbound call. The
+    cache is refreshed on expiry or when a token names an unknown key id (rotation).
+    """
+    import time
+
+    with _iap_certs_lock:
+        cached = _iap_certs_cache["certs"]
+        fresh = time.monotonic() - _iap_certs_cache["fetched_at"] < _IAP_CERTS_TTL_SECONDS
+        if cached and fresh and not force_refresh:
+            return cached
+        from google.auth.transport.requests import Request as GoogleAuthRequest
+
+        resp = GoogleAuthRequest()(url=IAP_CERTS_URL, method="GET", timeout=10)
+        if resp.status != 200:
+            raise RuntimeError(f"Fetching IAP public keys failed with HTTP {resp.status}.")
+        certs = json.loads(resp.data.decode("utf-8"))
+        if not isinstance(certs, dict) or not certs:
+            raise RuntimeError("IAP public key response was empty or malformed.")
+        _iap_certs_cache["certs"] = certs
+        _iap_certs_cache["fetched_at"] = time.monotonic()
+        return certs
+
+
+def _iap_certs_need_fetch() -> bool:
+    import time
+
+    return not _iap_certs_cache["certs"] or (
+        time.monotonic() - _iap_certs_cache["fetched_at"] >= _IAP_CERTS_TTL_SECONDS
+    )
+
+
 def _verify_iap_jwt_email(request: Request) -> Optional[str]:
     """Verifies a signed Cloud IAP JWT assertion when SECOPS_TRUST_IAP_HEADERS=1."""
     iap_jwt = (request.headers.get("x-goog-iap-jwt-assertion") or "").strip()
@@ -241,21 +283,23 @@ def _verify_iap_jwt_email(request: Request) -> Optional[str]:
             detail="SECOPS_TRUST_IAP_HEADERS requires SECOPS_IAP_AUDIENCE and a signed x-goog-iap-jwt-assertion header.",
         )
     try:
-        from google.auth.transport.requests import Request as GoogleAuthRequest
-        from google.oauth2 import id_token
+        from google.auth import jwt as google_jwt
 
-        claims = id_token.verify_token(
-            iap_jwt,
-            GoogleAuthRequest(),
-            audience=iap_audience,
-            certs_url="https://www.gstatic.com/iap/verify/public_key",
-        )
+        header = google_jwt.decode_header(iap_jwt)
+        certs = _get_iap_certs()
+        if header.get("kid") not in certs:
+            certs = _get_iap_certs(force_refresh=True)
+        claims = google_jwt.decode(iap_jwt, certs=certs, audience=iap_audience, clock_skew_in_seconds=30)
+        if claims.get("iss") != IAP_ISSUER:
+            raise ValueError(f"unexpected issuer {claims.get('iss')!r}")
         email = str(claims.get("email") or "").strip()
         if not email:
             raise ValueError("IAP JWT missing 'email' claim.")
         return email
     except Exception as exc:
-        raise HTTPException(status_code=401, detail=f"Invalid IAP JWT assertion: {exc}")
+        # Log the reason; do not echo verifier internals to the client.
+        logger.warning("Rejected IAP JWT assertion: %s", exc)
+        raise HTTPException(status_code=401, detail="Invalid IAP JWT assertion.")
 
 
 def _resolve_session_operator(request: Request) -> str:
@@ -309,6 +353,14 @@ async def enforce_api_auth_and_headers(request: Request, call_next: Any) -> Any:
                 headers={"WWW-Authenticate": "Bearer"},
             )
         try:
+            trust_iap = os.environ.get(TRUST_IAP_ENV_VAR, "").strip().lower() in ("1", "true", "yes")
+            if trust_iap and _iap_certs_need_fetch():
+                # Only the (hourly) key fetch does network I/O; do it off the event loop.
+                # A failure here is logged and surfaces as a 401 from the verification below.
+                try:
+                    await asyncio.to_thread(_get_iap_certs)
+                except Exception as fetch_err:
+                    logger.warning("IAP public key prefetch failed: %s", fetch_err)
             request.state.operator_id = _resolve_session_operator(request)
         except HTTPException as exc:
             return JSONResponse(
@@ -513,6 +565,25 @@ FORBIDDEN_AGENT_CONFIG_KEYS = frozenset({
     "_capabilities",
 })
 
+_FLEET_HANDLES_LOWER = frozenset(str(h).lower() for h in fleet)
+# Zero-width and bidi control characters that make a handle look like another one.
+_INVISIBLE_HANDLE_CHARS = dict.fromkeys(
+    map(ord, "\u200b\u200c\u200d\u200e\u200f\u2060\ufeff\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"),
+    None,
+)
+
+
+def _normalize_sender_handle(raw: Optional[str]) -> str:
+    """Normalizes a client-supplied sender handle for impersonation checks (NFKC, no invisibles)."""
+    import unicodedata
+
+    handle = unicodedata.normalize("NFKC", raw or "@operator").translate(_INVISIBLE_HANDLE_CHARS).strip()
+    if not handle:
+        return "@operator"
+    if len(handle) > 64 or any(unicodedata.category(ch).startswith("C") for ch in handle):
+        raise HTTPException(status_code=400, detail="Invalid sender_handle.")
+    return handle
+
 
 @app.post("/api/messages")
 async def post_message(
@@ -521,23 +592,27 @@ async def post_message(
     request: Request,
 ) -> Dict[str, Any]:
     """Posts a human operator message and triggers autonomous agent dispatch."""
-    clean_handle = (body.sender_handle or "@operator").strip()
-    if clean_handle in fleet:
+    # Widgets are rendered as rich cards and are produced only by agents on the server
+    # side (chat engine). Human posts never carry one, so reject them outright instead
+    # of trying to validate every field of every widget type.
+    if body.widget is not None:
+        wtype = str(body.widget.get("type") or "").strip() if isinstance(body.widget, dict) else ""
+        detail = (
+            f"Unsupported widget type '{wtype}'."
+            if wtype not in ALLOWED_WIDGET_TYPES
+            else "Widgets can only be attached by agents, not posted by operators."
+        )
+        raise HTTPException(status_code=400, detail=detail)
+
+    clean_handle = _normalize_sender_handle(body.sender_handle)
+    if clean_handle.lower() in _FLEET_HANDLES_LOWER or (
+        clean_handle.startswith("@") and clean_handle.lower() != "@operator"
+    ):
         raise HTTPException(
             status_code=403,
-            detail=f"Cannot impersonate registered fleet agent handle '{clean_handle}'.",
+            detail=f"Cannot post as '{clean_handle}': only '@operator' or a plain operator name is accepted.",
         )
     validated_widget: Optional[Dict[str, Any]] = None
-    if body.widget is not None:
-        wtype = str(body.widget.get("type") or "").strip()
-        if wtype not in ALLOWED_WIDGET_TYPES:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Unsupported widget type '{wtype}'.",
-            )
-        if len(json.dumps(body.widget, default=str)) > 65536:
-            raise HTTPException(status_code=400, detail="Widget payload exceeds 64 KB limit.")
-        validated_widget = body.widget
 
     user_msg = chat_store.add_message(
         stream=body.stream,
@@ -1267,8 +1342,19 @@ async def update_agent_config(
             status_code=400,
             detail=f"Forbidden agent configuration override keys: {bad_keys}",
         )
+    # The schedule lives in the same config document and is merged into the scheduler
+    # at load time, so schedule fields must go through the validated /schedule route.
+    schedule_keys = sorted(k for k in body.keys() if str(k) in SCHEDULE_UPDATE_FIELDS)
+    if schedule_keys:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Schedule fields {schedule_keys} must be set via PUT /api/configs/agents/{{handle}}/schedule.",
+        )
     logger.info("Operator %s updated runtime config for %s: keys=%s", operator_actor, agent_handle, sorted(body.keys()))
-    evidence_store.save_agent_config(agent_handle, body)
+    # Merge rather than replace: the local store overwrites the whole document, which
+    # would otherwise wipe the agent's persisted schedule.
+    merged_cfg = {**(evidence_store.get_agent_config(agent_handle) or {}), **body}
+    evidence_store.save_agent_config(agent_handle, merged_cfg)
     return {"status": "UPDATED", "agent_handle": agent_handle, "updated_by": operator_actor, "config": body}
 
 

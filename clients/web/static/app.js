@@ -1621,23 +1621,23 @@ function renderIdentityWidget(widget) {
       <!-- 5-Column High-Density KPI Grid -->
       <div class="kpi-grid" style="grid-template-columns: repeat(5, 1fr);">
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-info);">${widget.users_count || 0}</div>
+          <div class="kpi-val" style="color:var(--c-info);">${num(widget.users_count, 0)}</div>
           <div class="kpi-lbl">Users</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-indigo);">${widget.groups_count || 0}</div>
+          <div class="kpi-val" style="color:var(--c-indigo);">${num(widget.groups_count, 0)}</div>
           <div class="kpi-lbl">Groups</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-ok);">${widget.service_accounts_count || 0}</div>
+          <div class="kpi-val" style="color:var(--c-ok);">${num(widget.service_accounts_count, 0)}</div>
           <div class="kpi-lbl">Svc Accounts</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-violet);">${widget.workforce_pools_count || 0}</div>
+          <div class="kpi-val" style="color:var(--c-violet);">${num(widget.workforce_pools_count, 0)}</div>
           <div class="kpi-lbl">Workforce</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-warn);">${widget.custom_roles_count || 0}</div>
+          <div class="kpi-val" style="color:var(--c-warn);">${num(widget.custom_roles_count, 0)}</div>
           <div class="kpi-lbl">Custom Roles</div>
         </div>
       </div>
@@ -1711,11 +1711,11 @@ function renderDecayAuditWidget(widget) {
           <div class="kpi-lbl">DPS Score</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-info);">${widget.detection_count_90d || 0}</div>
+          <div class="kpi-val" style="color:var(--c-info);">${num(widget.detection_count_90d, 0)}</div>
           <div class="kpi-lbl">90d Detections</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-warn);">${widget.days_stale || 0}d</div>
+          <div class="kpi-val" style="color:var(--c-warn);">${num(widget.days_stale, 0)}d</div>
           <div class="kpi-lbl">Staleness</div>
         </div>
         <div class="kpi-card">
@@ -1764,7 +1764,7 @@ function renderDecaySyncWidget(widget) {
         <td style="padding:6px 8px; text-align:center;">
           <span style="font-weight:700; color:${dpsColor}; background:var(--surface-inset); padding:2px 6px; border-radius:4px;">${dps}</span>
         </td>
-        <td style="padding:6px 8px; text-align:center;">${c.detection_count_90d || 0}</td>
+        <td style="padding:6px 8px; text-align:center;">${num(c.detection_count_90d, 0)}</td>
         <td style="padding:6px 8px; text-align:center;" title="${c.is_live ? 'Live in production' : 'Not live / disabled'}">
           <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background-color:${c.is_live ? 'var(--c-ok-solid)' : 'var(--c-neutral-solid)'}; box-shadow:${c.is_live ? '0 0 6px var(--c-ok-bd)' : 'none'}; vertical-align:middle;"></span>
         </td>
@@ -1792,19 +1792,19 @@ function renderDecaySyncWidget(widget) {
 
       <div class="kpi-grid" style="grid-template-columns: repeat(5, 1fr); margin: 8px 0;">
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-info);">${widget.total_rules || 0}</div>
+          <div class="kpi-val" style="color:var(--c-info);">${num(widget.total_rules, 0)}</div>
           <div class="kpi-lbl">Audited</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-danger);">${widget.broken_count || 0}</div>
+          <div class="kpi-val" style="color:var(--c-danger);">${num(widget.broken_count, 0)}</div>
           <div class="kpi-lbl">Broken</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-warn);">${widget.silent_count || 0}</div>
+          <div class="kpi-val" style="color:var(--c-warn);">${num(widget.silent_count, 0)}</div>
           <div class="kpi-lbl">Silent (0 det)</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" style="color:var(--c-violet);">${widget.stale_count || 0}</div>
+          <div class="kpi-val" style="color:var(--c-violet);">${num(widget.stale_count, 0)}</div>
           <div class="kpi-lbl">Stale (&gt;90d)</div>
         </div>
         <div class="kpi-card">
@@ -2594,7 +2594,7 @@ function renderPlaybookHealthWidget(widget) {
                 <div style="color:var(--text-dim); font-size:11px;">${escapeHtml(f.description)}</div>
                 ${affectedStr}
               </td>
-              <td style="padding:5px 6px; font-weight:700; color:var(--c-danger); text-align:right;">-${f.deduction} pts</td>
+              <td style="padding:5px 6px; font-weight:700; color:var(--c-danger); text-align:right;">-${num(f.deduction)} pts</td>
             </tr>
           `;
         }).join("");
@@ -2611,7 +2611,7 @@ function renderPlaybookHealthWidget(widget) {
                 <div style="font-weight:700; font-size:12.5px; color:var(--text-main);">${escapeHtml(pb.name || "Playbook")}</div>
                 <div style="font-size:11px; color:var(--text-muted); display:flex; gap:6px; align-items:center; margin-top:2px;">
                   <span class="badge" style="background:var(--c-info-bg); color:var(--c-info); font-size:11px; padding:1px 5px;">${escapeHtml(pb.category || "General")}</span>
-                  <span class="badge" style="background:var(--c-neutral-bg); color:var(--text-muted); font-size:11px; padding:1px 5px;">P${pb.priority ?? 2}</span>
+                  <span class="badge" style="background:var(--c-neutral-bg); color:var(--text-muted); font-size:11px; padding:1px 5px;">P${num(pb.priority, 2)}</span>
                   ${pb.is_enabled ? '<span style="color:var(--c-ok);">● Active</span>' : '<span style="color:var(--c-neutral);">○ Inactive</span>'}
                   ${pb.is_debug_mode ? '<span style="color:var(--c-danger); font-weight:700;">[DEBUG MODE]</span>' : ''}
                 </div>
@@ -2619,17 +2619,17 @@ function renderPlaybookHealthWidget(widget) {
             </div>
             <div style="text-align:right;">
               <div style="font-size:15px; font-weight:800; color:${gradeColor};">${score}<span style="font-size:11px; color:var(--text-muted);">/100</span></div>
-              <div style="font-size:11px; color:var(--text-muted);">${pb.step_count || 0} steps | ${pb.relation_count || 0} edges</div>
+              <div style="font-size:11px; color:var(--text-muted);">${num(pb.step_count, 0)} steps | ${num(pb.relation_count, 0)} edges</div>
             </div>
           </div>
 
           <!-- 30-Day Telemetry Strip -->
           <div style="display:flex; gap:8px; margin-bottom:8px; background:var(--surface-inset); padding:6px 8px; border-radius:4px; font-size:11px;">
-            <div style="flex:1;"><span style="color:var(--text-muted);">30d Runs:</span> <b style="color:var(--text-main);">${tel.total_runs || 0}</b></div>
-            <div style="flex:1;"><span style="color:var(--text-muted);">Completed:</span> <b style="color:var(--c-ok);">${tel.completed_runs || 0}</b></div>
-            <div style="flex:1;"><span style="color:var(--text-muted);">Failed:</span> <b style="color:${tel.failed_runs ? 'var(--c-danger)' : 'var(--c-ok)'};">${tel.failed_runs || 0}</b></div>
+            <div style="flex:1;"><span style="color:var(--text-muted);">30d Runs:</span> <b style="color:var(--text-main);">${num(tel.total_runs, 0)}</b></div>
+            <div style="flex:1;"><span style="color:var(--text-muted);">Completed:</span> <b style="color:var(--c-ok);">${num(tel.completed_runs, 0)}</b></div>
+            <div style="flex:1;"><span style="color:var(--text-muted);">Failed:</span> <b style="color:${tel.failed_runs ? 'var(--c-danger)' : 'var(--c-ok)'};">${num(tel.failed_runs, 0)}</b></div>
             <div style="flex:1;"><span style="color:var(--text-muted);">Failure Rate:</span> <b style="color:${failColor};">${failRate}%</b></div>
-            <div style="flex:1;"><span style="color:var(--text-muted);">Avg Dur:</span> <b style="color:var(--c-info);">${tel.avg_duration_seconds || 0}s</b></div>
+            <div style="flex:1;"><span style="color:var(--text-muted);">Avg Dur:</span> <b style="color:var(--c-info);">${num(tel.avg_duration_seconds, 0)}s</b></div>
           </div>
 
           <!-- Findings Table -->
@@ -2786,7 +2786,7 @@ function renderTimestampIntegrityWidget(widget) {
         <tr style="border-bottom:1px solid var(--border-subtle); font-size:11px;">
           <td style="padding:6px 8px; font-weight:700; font-family:var(--font-mono); color:var(--text-main);">${escapeHtml(r.log_type)}</td>
           <td style="padding:6px 8px; color:var(--text-muted); text-align:right;">${(r.total || 0).toLocaleString()}</td>
-          <td style="padding:6px 8px; color:${avgColor}; font-weight:700; text-align:right;">${r.average_difference_minutes}m</td>
+          <td style="padding:6px 8px; color:${avgColor}; font-weight:700; text-align:right;">${num(r.average_difference_minutes)}m</td>
           <td style="padding:6px 8px; color:${skewColor}; font-weight:${r.cnt_lt_0_hours > 0 ? '700' : '400'}; text-align:right;">${(r.cnt_lt_0_hours || 0).toLocaleString()}</td>
           <td style="padding:6px 8px; color:var(--text-dim); text-align:right;">${(r.cnt_0_1_hours || 0).toLocaleString()}</td>
           <td style="padding:6px 8px; color:var(--text-dim); text-align:right;">${(r.cnt_1_2_hours || 0).toLocaleString()}</td>
@@ -3199,7 +3199,7 @@ function renderRuleAuditCard(widget) {
                       <span style="font-weight:600; font-size:12px; color:var(--text-main);">${escapeHtml(f.rule_name || f.rule_id)}</span>
                     </div>
                     <div style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim); margin-top:1px;">
-                      ${escapeHtml(f.rule_id)} &bull; DPS: <strong>${Math.round(f.dps_score || 0)}</strong> &bull; 90d Det: <strong>${f.detection_count_90d || 0}</strong>
+                      ${escapeHtml(f.rule_id)} &bull; DPS: <strong>${Math.round(f.dps_score || 0)}</strong> &bull; 90d Det: <strong>${num(f.detection_count_90d, 0)}</strong>
                     </div>
                   </div>
                   <div style="display:flex; align-items:center; gap:6px;">
@@ -3538,7 +3538,7 @@ function renderMitreCoverageCard(widget) {
                   <span style="font-size:11.5px; font-weight:600; color:var(--text-main);">${escapeHtml(t.name || '')}</span>
                 </div>
                 <div style="font-size:11px; color:var(--text-muted);">
-                  Risk Weight: <strong style="color:var(--c-warn);">${t.risk_weight || 5}</strong>
+                  Risk Weight: <strong style="color:var(--c-warn);">${num(t.risk_weight, 5)}</strong>
                 </div>
               </div>
             `).join('')}
@@ -4598,8 +4598,8 @@ async function renderDecayDrawer() {
           ${escapeHtml(item.rule_id)}
         </div>
         <div style="font-size:11px; color:var(--text-muted); display:flex; gap:10px; margin-top:4px;">
-          <span>90d Dets: <strong>${item.detection_count_90d || 0}</strong></span>
-          <span>Stale: <strong>${item.days_stale || 0}d</strong></span>
+          <span>90d Dets: <strong>${num(item.detection_count_90d, 0)}</strong></span>
+          <span>Stale: <strong>${num(item.days_stale, 0)}d</strong></span>
           <span>Live: <strong>${item.is_live ? '🟢 Yes' : '⚪ No'}</strong></span>
         </div>
         <div style="margin-top:6px; display:flex; justify-content:flex-end;">
@@ -4949,6 +4949,13 @@ function setupActions() {
         showToast("error", `Action failed: ${err?.message || err}`);
       });
   });
+}
+
+// Renders a server-supplied numeric field safely: finite numbers only, otherwise the fallback.
+// Use this (not escapeHtml) for counts so that 0 still renders.
+function num(value, fallback = 0) {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : fallback;
 }
 
 function escapeHtml(str) {
@@ -6399,7 +6406,7 @@ async function renderIngestionPage(forceRefresh = false) {
         ? "Feed audit unavailable"
         : totalFeeds === 0
           ? "No feeds configured"
-          : `${feedSummary.healthy_count ?? totalFeeds} healthy • ${feedSummary.failed_count || 0} failed`;
+          : `${feedSummary.healthy_count ?? totalFeeds} healthy • ${num(feedSummary.failed_count, 0)} failed`;
     }
 
     const elP95Latency = document.getElementById("kpiP95Latency");
@@ -6573,10 +6580,10 @@ async function handleAuditFeedsAction() {
     }
     const data = await res.json();
     const summary = data.summary || {};
-    showToast("success", `Feed audit completed! ${summary.total_feeds_audited || 11} feeds evaluated against Health Hub.`);
+    showToast("success", `Feed audit completed! ${num(summary.total_feeds_audited, 11)} feeds evaluated against Health Hub.`);
     if (banner) {
       banner.innerHTML = `
-        <span><strong>Feed Audit Completed:</strong> Evaluated ${summary.total_feeds_audited || 11} feeds (${summary.healthy_count || 11} healthy, ${summary.irregular_count || 0} warn, ${summary.failed_count || 0} degraded). Transport telemetry posted to <strong>#ingestion > feed-health</strong>.</span>
+        <span><strong>Feed Audit Completed:</strong> Evaluated ${num(summary.total_feeds_audited, 11)} feeds (${num(summary.healthy_count, 11)} healthy, ${num(summary.irregular_count, 0)} warn, ${num(summary.failed_count, 0)} degraded). Transport telemetry posted to <strong>#ingestion > feed-health</strong>.</span>
         <button class="btn btn-sm btn-ghost" ${act("switchTopicAndChat", "ingestion", "feed-health")}>View in Chat →</button>
       `;
     }
@@ -6614,10 +6621,10 @@ async function handleAuditParsersAction() {
     }
     const data = await res.json();
     const summary = data.summary || {};
-    showToast("success", `Parser audit completed! ${summary.total_parsers_audited || 0} normalizers evaluated.`);
+    showToast("success", `Parser audit completed! ${num(summary.total_parsers_audited, 0)} normalizers evaluated.`);
     if (banner) {
       banner.innerHTML = `
-        <span><strong>Parser Audit Completed:</strong> Evaluated ${summary.total_parsers_audited || 0} parsers (${summary.healthy_count || 0} healthy, ${summary.version_drift_count || 0} version drifts, ${summary.extension_conflict_count || 0} conflicts). Normalization report posted to <strong>#ingestion > parser-drops</strong>.</span>
+        <span><strong>Parser Audit Completed:</strong> Evaluated ${num(summary.total_parsers_audited, 0)} parsers (${num(summary.healthy_count, 0)} healthy, ${num(summary.version_drift_count, 0)} version drifts, ${num(summary.extension_conflict_count, 0)} conflicts). Normalization report posted to <strong>#ingestion > parser-drops</strong>.</span>
         <button class="btn btn-sm btn-ghost" ${act("switchTopicAndChat", "ingestion", "parser-drops")}>View in Chat →</button>
       `;
     }
@@ -6654,10 +6661,10 @@ async function handleAuditRulesPageAction() {
       throw new Error(`HTTP ${res.status}: ${res.statusText}`);
     }
     const report = await res.json();
-    showToast("success", `Rule audit completed! ${report.total_rules_scanned || 0} rules evaluated.`);
+    showToast("success", `Rule audit completed! ${num(report.total_rules_scanned, 0)} rules evaluated.`);
     if (banner) {
       banner.innerHTML = `
-        <span><strong>Rule Repository Audit Completed:</strong> Evaluated ${report.total_rules_scanned || 0} rules (${report.healthy_count || 0} healthy, ${report.silent_decay_count || 0} silent, ${report.failing_count || 0} errors). Results posted to <strong>#detections &gt; decay-review</strong>.</span>
+        <span><strong>Rule Repository Audit Completed:</strong> Evaluated ${num(report.total_rules_scanned, 0)} rules (${num(report.healthy_count, 0)} healthy, ${num(report.silent_decay_count, 0)} silent, ${num(report.failing_count, 0)} errors). Results posted to <strong>#detections &gt; decay-review</strong>.</span>
         <button class="btn btn-sm btn-ghost" ${act("switchTopicAndChat", "detections", "decay-review")}>View in Chat →</button>
       `;
     }
@@ -7076,8 +7083,8 @@ function renderSocKanbanCard(iss, opts = {}) {
         <span class="kanban-card-id" style="color:var(--c-indigo);">${id}</span>
         <div style="display:flex; align-items:center; gap:4px;">
           ${opts.showAge ? renderReviewAgeChip(iss.updated_at || iss.created_at, "Last updated") : ""}
-          <span class="kanban-card-badge" style="background:var(--c-indigo-bg); color:var(--c-indigo); font-size:11px;">${plane}</span>
-          <span class="kanban-card-badge ${sevClass}">${sev}</span>
+          <span class="kanban-card-badge" style="background:var(--c-indigo-bg); color:var(--c-indigo); font-size:11px;">${escapeHtml(plane)}</span>
+          <span class="kanban-card-badge ${sevClass}">${escapeHtml(sev)}</span>
         </div>
       </div>
       <div class="kanban-card-title">${title}</div>
@@ -7130,7 +7137,7 @@ function renderGastownKanban() {
         const topic = item.topic || "decay-review";
         const prompt = item.action_prompt || `${author} audit rule ${target}`;
         const sightingBadge = (item.sighting_count && item.sighting_count > 1)
-          ? `<span class="kanban-card-badge badge-sighting" title="Seen in ${item.sighting_count} audit runs">👁️ ${item.sighting_count}x</span>`
+          ? `<span class="kanban-card-badge badge-sighting" title="Seen in ${num(item.sighting_count)} audit runs">👁️ ${num(item.sighting_count)}x</span>`
           : "";
         return `
           <div class="kanban-card">
@@ -7138,7 +7145,7 @@ function renderGastownKanban() {
               <span class="kanban-card-id">${escapeHtml(id)}</span>
               <div style="display:flex; align-items:center; gap:6px;">
                 ${sightingBadge}
-                <span class="kanban-card-badge ${badgeClass}">${priority} PRIORITY</span>
+                <span class="kanban-card-badge ${badgeClass}">${escapeHtml(priority)} PRIORITY</span>
               </div>
             </div>
             <div class="kanban-card-title">${escapeHtml(item.title || "Remediation Task")}</div>
@@ -7179,7 +7186,7 @@ function renderGastownKanban() {
         const topic = item.topic || "tuning-review";
         const prompt = item.action_prompt || `${author} tune rule ${target}`;
         const sightingBadge = (item.sighting_count && item.sighting_count > 1)
-          ? `<span class="kanban-card-badge badge-sighting" title="Seen in ${item.sighting_count} audit runs">👁️ ${item.sighting_count}x</span>`
+          ? `<span class="kanban-card-badge badge-sighting" title="Seen in ${num(item.sighting_count)} audit runs">👁️ ${num(item.sighting_count)}x</span>`
           : "";
         return `
           <div class="kanban-card">
@@ -7357,19 +7364,19 @@ function renderGastownConvoys() {
     return `
     <tr>
       <td>
-        <span class="badge ${status === 'ACTIVE' ? 'badge-blue' : 'badge-green'}">${status}</span>
+        <span class="badge ${status === 'ACTIVE' ? 'badge-blue' : 'badge-green'}">${escapeHtml(status)}</span>
       </td>
       <td>
         <div style="font-weight:600; color:var(--text-main); font-size:13px;">${escapeHtml(c.title)}</div>
-        <div style="font-family:var(--font-mono); font-size:11px; color:var(--c-info);">${c.id}</div>
+        <div style="font-family:var(--font-mono); font-size:11px; color:var(--c-info);">${escapeHtml(c.id)}</div>
       </td>
       <td>
         <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:600; margin-bottom:2px;">
           <span>Completion</span>
-          <span style="font-family:var(--font-mono);">${c.progress_pct}%</span>
+          <span style="font-family:var(--font-mono);">${Math.min(100, Math.max(0, num(c.progress_pct)))}%</span>
         </div>
         <div class="gt-progress-bar">
-          <div class="gt-progress-fill" style="width: ${c.progress_pct}%;"></div>
+          <div class="gt-progress-fill" style="width: ${Math.min(100, Math.max(0, num(c.progress_pct)))}%;"></div>
         </div>
       </td>
       <td>
@@ -7730,7 +7737,7 @@ async function renderGastownPatrols() {
         : "Last check-in: unknown";
     }
     if (activePatrolsPill) {
-      activePatrolsPill.textContent = `${deacon.active_patrols || schedules.length} scheduled audits (${deacon.total_patrols_run || 0} runs)`;
+      activePatrolsPill.textContent = `${deacon.active_patrols || schedules.length} scheduled audits (${num(deacon.total_patrols_run, 0)} runs)`;
     }
 
     // Agent Avatars & Descriptions
@@ -7766,8 +7773,8 @@ async function renderGastownPatrols() {
                 <div class="patrol-agent-info">
                   <div class="patrol-icon-avatar">${meta.icon}</div>
                   <div>
-                    <div class="patrol-agent-name">${meta.name}</div>
-                    <div class="patrol-agent-handle">${handle}</div>
+                    <div class="patrol-agent-name">${escapeHtml(meta.name)}</div>
+                    <div class="patrol-agent-handle">${escapeHtml(handle)}</div>
                   </div>
                 </div>
                 <span class="patrol-cadence-badge">${formatCadence(sched)}</span>
@@ -7794,7 +7801,7 @@ async function renderGastownPatrols() {
             </div>
             <div class="patrol-card-actions">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span class="badge ${statusClass}">${lastStatus}</span>
+                <span class="badge ${statusClass}">${escapeHtml(lastStatus)}</span>
                 <span style="font-size:11px; color:var(--text-dim);">${isEnabled ? "✓ Enabled" : "Paused"}</span>
               </div>
               <button class="btn btn-primary btn-sm" ${act("triggerGastownAgentPatrol", handle)}>
@@ -7818,17 +7825,17 @@ async function renderGastownPatrols() {
           const handle = log.agent_handle || "@agent";
           const beads = log.created_beads || [];
           const beadMarkup = beads.length > 0
-            ? beads.map((b) => `<code style="font-size:11px; color:var(--c-ok);">${b}</code>`).join(", ")
+            ? beads.map((b) => `<code style="font-size:11px; color:var(--c-ok);">${escapeHtml(b)}</code>`).join(", ")
             : `<span style="color:var(--text-dim); font-size:11px;">None (clean)</span>`;
           return `
             <tr>
               <td style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim);">${ts}</td>
-              <td><span style="font-weight:600; color:var(--c-info);">${handle}</span></td>
-              <td><code style="font-size:11px;">${log.action}</code></td>
-              <td><span style="font-size:11.5px; color:var(--text-muted);">#${log.stream} &gt; ${log.topic}</span></td>
+              <td><span style="font-weight:600; color:var(--c-info);">${escapeHtml(handle)}</span></td>
+              <td><code style="font-size:11px;">${escapeHtml(log.action)}</code></td>
+              <td><span style="font-size:11.5px; color:var(--text-muted);">#${escapeHtml(log.stream)} &gt; ${escapeHtml(log.topic)}</span></td>
               <td><span class="badge ${log.forced ? 'badge-yellow' : 'badge-blue'}">${log.forced ? 'MANUAL' : 'SCHEDULED'}</span></td>
               <td>${beadMarkup}</td>
-              <td><span class="badge ${log.status === 'SUCCESS' ? 'badge-green' : 'badge-red'}">${log.status}</span></td>
+              <td><span class="badge ${log.status === 'SUCCESS' ? 'badge-green' : 'badge-red'}">${escapeHtml(log.status)}</span></td>
             </tr>
           `;
         }).join("");
@@ -7966,7 +7973,7 @@ async function renderGastownWorkQueue() {
                 <div style="font-weight:600; color:var(--text-bright); font-size:12.5px;">${title}</div>
                 <div style="font-size:11px; color:var(--text-dim); font-family:var(--font-mono); margin-top:2px;">${target}</div>
               </td>
-              <td><span class="kanban-card-badge ${sevClass}" style="font-size:11px;">${sev}</span></td>
+              <td><span class="kanban-card-badge ${sevClass}" style="font-size:11px;">${escapeHtml(sev)}</span></td>
               <td><span class="badge ${statusBadgeClass}" style="font-size:11px; font-weight:700;">${escapeHtml(SOC_ATTENTION_LABELS[status] || status)}</span></td>
               <td>${ownerHtml}</td>
               <td>${expiresHtml}</td>
@@ -9146,7 +9153,7 @@ async function loadPostureSnapshot() {
       if (staleSeg) staleSeg.style.width = `${sPct}%`;
     }
     if (legendEl) {
-      legendEl.textContent = `Fresh: ${counts.fresh_under_1h || 0} | Recent: ${counts.recent_1h_to_24h || 0} | Stale: ${counts.stale_over_24h || 0}`;
+      legendEl.textContent = `Fresh: ${num(counts.fresh_under_1h, 0)} | Recent: ${num(counts.recent_1h_to_24h, 0)} | Stale: ${num(counts.stale_over_24h, 0)}`;
     }
 
     // Knowledge gaps

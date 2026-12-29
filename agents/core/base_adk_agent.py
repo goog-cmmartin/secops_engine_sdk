@@ -745,8 +745,14 @@ class BaseSecOpsAdkAgent:
         if self.evidence_store:
             try:
                 cfg = self.evidence_store.get_agent_config(self.handle)
+                # System prompts come only from the agent manifest. A stored override would
+                # let anyone who can write the config document re-prompt the agent, so it is
+                # ignored (the web API also rejects it).
                 if cfg.get("system_instruction"):
-                    active_system_instruction = cfg["system_instruction"]
+                    logger.warning(
+                        "Ignoring stored system_instruction override for %s; prompts come from the manifest.",
+                        self.handle,
+                    )
                 if cfg.get("model"):
                     raw_model = cfg["model"]
             except Exception as cfg_err:

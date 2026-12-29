@@ -892,8 +892,9 @@ class TestFacadeAndRegistry(unittest.TestCase):
         deps = reg.get("curated_detections.deployments.list")
         for cap in (series, env):
             self.assertEqual((cap.kind, cap.cardinality), ("query", "bounded"))
-        self.assertEqual((deps.kind, deps.cardinality), ("query", "unbounded"))
-        self.assertTrue(deps.agent.get("require_filter_for_unbounded_query"))
+        # Deployment inventory is sized by tenant config and audited whole: bounded, not filter-gated.
+        self.assertEqual((deps.kind, deps.cardinality), ("query", "bounded"))
+        self.assertFalse(deps.agent.get("require_filter_for_unbounded_query"))
         for cid in ("curated_detections.rulesets.list", "curated_detections.rules.list"):
             self.assertEqual(reg.get(cid).kind, "query")
         self.assertIn("curated_detections.deployments.list", reg.get("rule.audit_health").uses)

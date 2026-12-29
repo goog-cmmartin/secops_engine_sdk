@@ -1056,6 +1056,9 @@ class SecOpsEngine:
                 handler=self.query_product_source_stats,
                 mcp_tool_name="query_product_source_stats",
                 composed=False,
+                # Explicit: aggregate with one row per product source, not raw events. Time bounds no
+                # longer count as filters, so this would otherwise be uncallable by agents.
+                cardinality="bounded",
                 evidence_path="evidence/log/product_sources_stats",
             )
         )
@@ -1620,6 +1623,9 @@ class SecOpsEngine:
                 handler=self.list_playbook_categories,
                 mcp_tool_name="list_playbook_categories",
                 composed=False,
+                # Explicit: tenant configuration catalog (sized by tenant config, not event volume);
+                # agents need the full list, so it is bounded rather than filter-gated.
+                cardinality="bounded",
                 evidence_path="evidence/playbook/categories",
             )
         )
@@ -1936,6 +1942,9 @@ class SecOpsEngine:
                 handler=self.list_content_pack_categories,
                 mcp_tool_name="list_content_pack_categories",
                 composed=False,
+                # Explicit: tenant configuration catalog (sized by tenant config, not event volume);
+                # agents need the full list, so it is bounded rather than filter-gated.
+                cardinality="bounded",
                 evidence_path="evidence/content_pack/categories",
             )
         )
@@ -1960,6 +1969,9 @@ class SecOpsEngine:
                 handler=self.list_curated_rule_set_deployments,
                 mcp_tool_name="list_curated_rule_set_deployments",
                 composed=False,
+                # Explicit: detection/config inventory sized by tenant configuration (not event volume)
+                # and capped by max_results/page_size; agents audit it as a whole.
+                cardinality="bounded",
                 evidence_path="evidence/curated_detections/deployments_list",
             )
         )
@@ -1984,6 +1996,9 @@ class SecOpsEngine:
                 handler=self.list_curated_rules,
                 mcp_tool_name="list_curated_rules",
                 composed=False,
+                # Explicit: detection/config inventory sized by tenant configuration (not event volume)
+                # and capped by max_results/page_size; agents audit it as a whole.
+                cardinality="bounded",
                 evidence_path="evidence/curated_detections/rules_list",
             )
         )
@@ -2062,6 +2077,9 @@ class SecOpsEngine:
                 handler=self.list_findings_refinements,
                 mcp_tool_name="list_findings_refinements",
                 composed=False,
+                # Explicit: detection/config inventory sized by tenant configuration (not event volume)
+                # and capped by max_results/page_size; agents audit it as a whole.
+                cardinality="bounded",
                 evidence_path="evidence/curated_detections/refinements_list",
             )
         )
@@ -2557,6 +2575,9 @@ class SecOpsEngine:
                 handler=self.list_feed_source_type_schemas,
                 mcp_tool_name="list_feed_source_type_schemas",
                 composed=False,
+                # Explicit: tenant configuration catalog (sized by tenant config, not event volume);
+                # agents need the full list, so it is bounded rather than filter-gated.
+                cardinality="bounded",
                 evidence_path="evidence/feed/schemas/sources",
             )
         )
@@ -2910,6 +2931,9 @@ class SecOpsEngine:
                 handler=self.list_soc_roles,
                 mcp_tool_name="list_soc_roles",
                 composed=False,
+                # Explicit: tenant configuration catalog (sized by tenant config, not event volume);
+                # agents need the full list, so it is bounded rather than filter-gated.
+                cardinality="bounded",
                 evidence_path="evidence/soar_settings/soc_roles/list",
             )
         )
@@ -2946,6 +2970,9 @@ class SecOpsEngine:
                 handler=self.list_case_stage_definitions,
                 mcp_tool_name="list_case_stage_definitions",
                 composed=False,
+                # Explicit: tenant configuration catalog (sized by tenant config, not event volume);
+                # agents need the full list, so it is bounded rather than filter-gated.
+                cardinality="bounded",
                 evidence_path="evidence/case_config/stages/list",
             )
         )
@@ -2958,6 +2985,9 @@ class SecOpsEngine:
                 handler=self.list_case_close_definitions,
                 mcp_tool_name="list_case_close_definitions",
                 composed=False,
+                # Explicit: tenant configuration catalog (sized by tenant config, not event volume);
+                # agents need the full list, so it is bounded rather than filter-gated.
+                cardinality="bounded",
                 evidence_path="evidence/case_config/close_definitions/list",
             )
         )
@@ -2970,6 +3000,9 @@ class SecOpsEngine:
                 handler=self.list_case_close_dynamic_parameters,
                 mcp_tool_name="list_case_close_dynamic_parameters",
                 composed=False,
+                # Explicit: tenant configuration catalog (sized by tenant config, not event volume);
+                # agents need the full list, so it is bounded rather than filter-gated.
+                cardinality="bounded",
                 evidence_path="evidence/case_config/close_parameters/list",
             )
         )
@@ -3414,6 +3447,9 @@ class SecOpsEngine:
                 handler=self.list_data_tables,
                 mcp_tool_name="list_data_tables",
                 composed=False,
+                # Explicit: detection/config inventory sized by tenant configuration (not event volume)
+                # and capped by max_results/page_size; agents audit it as a whole.
+                cardinality="bounded",
                 evidence_path="evidence/data_table/list",
             )
         )
@@ -3615,6 +3651,9 @@ class SecOpsEngine:
                 handler=self.list_rule_deployments,
                 mcp_tool_name="list_rule_deployments",
                 composed=False,
+                # Explicit: detection/config inventory sized by tenant configuration (not event volume)
+                # and capped by max_results/page_size; agents audit it as a whole.
+                cardinality="bounded",
                 evidence_path="evidence/rule/deployment/list",
             )
         )

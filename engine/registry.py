@@ -121,8 +121,10 @@ class WorkflowCapability:
 
 # Explicit allow-list of parameter names recognized as narrowing filters on
 # unbounded queries (Invariant #9). Pagination controls, boolean flags like
-# `all_pages=True` or `include_*`, and lookback windows (`lookback_hours`)
-# are intentionally excluded so they can never satisfy the filter requirement.
+# `all_pages=True` or `include_*`, lookback windows (`lookback_hours`), and
+# time bounds (`since`, `start_time`, `end_time`) are intentionally excluded:
+# a caller-chosen time bound such as `since="1970-01-01"` narrows nothing, so
+# it can never satisfy the filter requirement on its own.
 ALLOWED_FILTER_PARAM_NAMES = frozenset({
     "_arg_0",
     "request",
@@ -177,9 +179,6 @@ ALLOWED_FILTER_PARAM_NAMES = frozenset({
     "mitre_tactic",
     "mitre_technique",
     "log_source",
-    "since",
-    "start_time",
-    "end_time",
     "enabled",
     "enabled_only",
     "is_enabled",
@@ -208,8 +207,9 @@ def _has_effective_filter(
     if isinstance(value, (list, tuple, set, dict)):
         return bool(value)
     if hasattr(value, "__dataclass_fields__"):
-        # SearchRequest carries default time bounds; require an actual query/SQL expression.
-        if "query" in value.__dataclass_fields__ and "receive_limit" in value.__dataclass_fields__:
+        # Search request dataclasses (SearchRequest, StatsSearchRequest, ...) always carry
+        # time bounds; only an actual query/SQL expression narrows them.
+        if "query" in value.__dataclass_fields__ or "user_sql" in value.__dataclass_fields__:
             return _has_effective_filter(getattr(value, "query", None), allowed_fields) or _has_effective_filter(
                 getattr(value, "user_sql", None), allowed_fields
             )

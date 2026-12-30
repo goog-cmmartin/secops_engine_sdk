@@ -40,6 +40,7 @@ from secops_engine_sdk.agents.core.governance import (
     OperationalPlane,
     SOCIssue,
 )
+from secops_engine_sdk.engine.agent_tools import failed_search_result
 from secops_engine_sdk.engine.facade import SecOpsEngine
 from secops_engine_sdk.engine.registry import WorkflowCapability
 from secops_engine_sdk._resources import package_path
@@ -619,7 +620,9 @@ class BaseSecOpsAdkAgent:
                 except Exception:
                     pass
             raw_res = capability.handler(**bound.arguments)
-            serialized = _serialize_for_llm(raw_res)
+            failure = failed_search_result(raw_res)
+            # A FAILED search must not reach the model as an empty, successful result.
+            serialized = failure if failure is not None else _serialize_for_llm(raw_res)
 
             self.executed_tool_calls.append({
                 "agent": self.handle,

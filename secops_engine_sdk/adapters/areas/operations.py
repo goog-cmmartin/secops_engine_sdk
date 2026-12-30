@@ -1,11 +1,25 @@
 """Google SecOps adapter: Cloud Logging and Cloud Monitoring queries."""
 
+import re
 from typing import Any, Dict, List, Optional
 
 
 from secops_engine_sdk.adapters._transport import (
     AdapterTransport,
 )
+
+
+# GCP project ID (6-30 chars: lowercase letter first, letters/digits/hyphens, no trailing
+# hyphen), optionally with a legacy "domain:" prefix, or a numeric project number.
+_PROJECT_ID_RE = re.compile(r"^(?:[a-z][a-z0-9.-]*:)?[a-z][a-z0-9-]{4,28}[a-z0-9]$|^[0-9]{1,20}$")
+
+
+def _validate_project_id(value: Any, field_name: str = "project_id") -> str:
+    """Returns a GCP project ID or number safe to place in a URL or resource name."""
+    project = str(value).strip() if value is not None else ""
+    if not _PROJECT_ID_RE.match(project):
+        raise ValueError(f"Invalid {field_name}: {value!r} is not a GCP project ID or number.")
+    return project
 
 
 class OperationsApi(AdapterTransport):
@@ -21,7 +35,7 @@ class OperationsApi(AdapterTransport):
     ) -> Dict[str, Any]:
         """Queries Google Cloud Logging API (v2/entries:list) via OAuth token."""
         url = "https://logging.googleapis.com/v2/entries:list"
-        projects = project_ids or [self.project_id]
+        projects = [_validate_project_id(p, "project_ids") for p in (project_ids or [self.project_id])]
         body: Dict[str, Any] = {
             "resourceNames": [f"projects/{p}" for p in projects],
             "filter": filter_str,
@@ -46,7 +60,7 @@ class OperationsApi(AdapterTransport):
         page_token: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Queries Google Cloud Monitoring API (v3/projects/{project_id}/timeSeries) via OAuth token."""
-        proj = project_id or self.project_id
+        proj = _validate_project_id(project_id or self.project_id)
         url = f"https://monitoring.googleapis.com/v3/projects/{proj}/timeSeries"
         params: Dict[str, Any] = {
             "filter": filter_str,

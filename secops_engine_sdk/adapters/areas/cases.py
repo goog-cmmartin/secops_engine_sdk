@@ -397,7 +397,7 @@ class CasesApi(AdapterTransport):
             "type": str(entity_type).strip(),
         }
         res = self._request("POST", path, body=body)
-        return res if isinstance(res, dict) else {}
+        return self._expect_dict(res, "add_case_alert_entity")
 
     def search_unique_entities(
         self,

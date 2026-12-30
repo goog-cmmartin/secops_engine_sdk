@@ -129,7 +129,6 @@ class SearchMixin:
         include_detections: bool = True,
         include_prevalence: bool = True,
         aggregation_fields: Optional[List[str]] = None,
-        **kwargs: Any,
     ) -> SearchSession:
         """Executes the canonical UDM Search workflow.
 
@@ -150,6 +149,13 @@ class SearchMixin:
         False for a lean, cheaper request), ``max_values_per_field`` and
         ``aggregation_fields`` (subset of field paths to keep in
         ``field_aggregations``; None keeps all).
+
+        Failures are returned, not raised: a query the server rejects (for
+        example single-quoted string literals, ``metadata.event_type = 'X'``;
+        UDM uses double quotes) yields a session with ``lifecycle=FAILED``,
+        zero events and the reason in ``error``. Check ``session.succeeded``
+        (or call ``session.raise_for_failure()``) before treating zero events
+        as "no matching telemetry". Unknown keyword arguments raise TypeError.
         """
         if isinstance(request, SearchRequest):
             req = request
@@ -162,7 +168,7 @@ class SearchMixin:
                 end_time=end_time,
                 lookback_hours=lookback_hours,
             )
-            effective_limit = limit if limit is not None else kwargs.get("limit", receive_limit)
+            effective_limit = limit if limit is not None else receive_limit
             req = SearchRequest(
                 query=q,
                 start_time=resolved_start,
@@ -173,8 +179,8 @@ class SearchMixin:
                 project_id=project_id,
                 location=location,
                 materialize_budget=materialize_budget,
-                dialect=dialect or kwargs.get("dialect"),
-                user_sql=user_sql or kwargs.get("user_sql"),
+                dialect=dialect,
+                user_sql=user_sql,
                 case_insensitive=case_insensitive,
                 generate_ai_overview=generate_ai_overview,
                 max_values_per_field=max_values_per_field,

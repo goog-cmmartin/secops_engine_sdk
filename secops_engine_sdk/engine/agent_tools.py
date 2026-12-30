@@ -50,6 +50,33 @@ def serialize_tool_output(obj: Any, *, max_list_items: int = 200) -> Any:
     return str(obj)
 
 
+FAILED_SEARCH_NOTE = (
+    "The query failed and returned no data. Zero events here does NOT mean there is no "
+    "matching telemetry. Fix the query and retry (UDM string literals use double quotes)."
+)
+
+
+def failed_search_result(obj: Any) -> Optional[Dict[str, Any]]:
+    """Explicit failure payload for a FAILED UDM search or stats search session, else None.
+
+    A failed session otherwise serializes as a normal result with an empty
+    ``events`` list, which an LLM can misread as "no matching telemetry".
+    """
+    from secops_engine_sdk.engine.domain import LifecycleState, SearchSession, StatsSearchSession
+
+    if not isinstance(obj, (SearchSession, StatsSearchSession)) or obj.lifecycle != LifecycleState.FAILED:
+        return None
+    request = getattr(obj, "request", None)
+    return {
+        "status": "FAILED",
+        "lifecycle": obj.lifecycle.value,
+        "error": obj.error or "The search failed without an error message.",
+        "query": getattr(request, "query", None),
+        "session_id": obj.session_id,
+        "note": FAILED_SEARCH_NOTE,
+    }
+
+
 def is_read_only_capability(
     cap: WorkflowCapability,
     registry: WorkflowRegistry,
@@ -86,6 +113,9 @@ def build_capability_tool(
         bound.apply_defaults()
         result = handler(**bound.arguments)
         if serialize_result:
+            failure = failed_search_result(result)
+            if failure is not None:
+                return failure
             return serialize_tool_output(result)
         return result
 

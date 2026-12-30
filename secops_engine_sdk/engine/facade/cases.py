@@ -824,8 +824,8 @@ class CasesMixin:
         is_incident: Optional[bool] = None,
         filter: Optional[str] = None,
         order_by: Optional[str] = "createTime desc",
-        max_results: int = 1000,
-        page_size: int = 1000,
+        max_results: Optional[int] = None,
+        page_size: Optional[int] = None,
     ) -> CaseListBatch:
         """Lists cases from the native cases collection with exact server-side filters.
 
@@ -849,6 +849,12 @@ class CasesMixin:
             max_results: upper bound on cases fetched across pages.
             page_size: per-request size, 1..1000 (server maximum is 1000).
 
+            Bounds: with neither set, up to 1000 cases are fetched. ``page_size``
+            alone returns at most one page (``list_cases(page_size=10)`` gives
+            10 cases, not 1000 in pages of 10). ``max_results`` alone fetches up
+            to that many, requesting no more than needed per page. Set both to
+            page through a larger listing with a smaller request size.
+
         Returns:
             :class:`CaseListBatch` with ``cases`` (:class:`CaseListItem`),
             ``total_count`` (server ``totalSize`` for the filter),
@@ -860,6 +866,10 @@ class CasesMixin:
             batch = engine.list_cases(status="OPENED", environments="Demoverse", max_results=5000)
             print(batch.total_count, len(batch.cases))
         """
+        if max_results is None:
+            max_results = page_size if page_size is not None else 1000
+        if page_size is None:
+            page_size = min(max_results, 1000) if isinstance(max_results, int) and max_results > 0 else 1000
         return self._list_cases_wf.execute(
             status=status,
             environments=environments,

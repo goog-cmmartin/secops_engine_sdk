@@ -32,6 +32,10 @@ class WorkflowCapability:
     output_schema: Optional[Dict[str, Any]] = None
     mcp_tool_name: Optional[str] = None
     composed: bool = False
+    # Repo-relative location of the proof for this capability: either the
+    # gitignored ``evidence/...`` directory where live captures are written
+    # locally (absent in a fresh checkout), or a committed note under
+    # ``discovery/`` or ``docs/`` (CI checks that committed paths exist).
     evidence_path: Optional[str] = None
     # --- Step 2 taxonomy fields (auto-derived when left unset) ---------------
     kind: Optional[str] = None

@@ -12,13 +12,13 @@ import unittest
 from typing import Any, Dict, List, Optional
 from unittest import SkipTest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     IntegrationInstanceAffectedItems,
     IntegrationInstanceDeleteResult,
 )
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.workflows.integration import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.workflows.integration import (
     DeleteIntegrationInstanceWorkflow,
     FetchIntegrationInstanceAffectedItemsWorkflow,
 )

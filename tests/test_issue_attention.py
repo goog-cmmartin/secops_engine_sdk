@@ -7,9 +7,9 @@ try:
 except ModuleNotFoundError:
     TestClient = None  # type: ignore[assignment]
 
-from agents.core.issue_worker import OUTCOME_ESCALATED
-from agents.core.work_queue import OPERATOR_REQUEUED_OUTCOME
-from engine.domain import IssueLifecycleStatus
+from secops_engine_sdk.agents.core.issue_worker import OUTCOME_ESCALATED
+from secops_engine_sdk.agents.core.work_queue import OPERATOR_REQUEUED_OUTCOME
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus
 from tests.test_issue_worker import IssueWorkerTestBase, _parser_issue
 
 ISSUE_ID = "SOC-DATA-PARSER-WINEVTLOG"
@@ -65,7 +65,7 @@ class TestAttentionEndpoints(unittest.TestCase):
     """Overview must surface escalated issues (board column + escalations) and expose requeue/close."""
 
     def setUp(self) -> None:
-        from clients.web import server
+        from secops_engine_sdk.clients.web import server
         self.server = server
         self.client = TestClient(
             server.app,

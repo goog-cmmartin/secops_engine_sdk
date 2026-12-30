@@ -14,7 +14,7 @@ from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
 from datetime import datetime
 
-from engine import (
+from secops_engine_sdk.engine import (
     LogTypeBatch,
     LogTypeSetting,
     LogTypeSummary,

@@ -4,7 +4,7 @@ import pytest
 import unittest
 from datetime import datetime, timezone
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     DataRbacLabelReference,
     IngestionLabelMetric,
     NamespaceLabelAnalysisReport,
@@ -13,7 +13,7 @@ from engine.domain import (
     Provenance,
     UntaggedTelemetrySummary,
 )
-from engine.workflows.namespace_labels import (
+from secops_engine_sdk.engine.workflows.namespace_labels import (
     AnalyzeIngestionLabelsWorkflow,
     AnalyzeNamespaceLabelsCompositeWorkflow,
     AnalyzeNamespacesWorkflow,

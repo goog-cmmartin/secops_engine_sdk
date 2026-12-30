@@ -10,7 +10,7 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from engine.okf import OKFDocument, trust_tier, is_stale
+from secops_engine_sdk.engine.okf import OKFDocument, trust_tier, is_stale
 from scripts.validate_knowledge import validate_knowledge, REPO_ROOT
 
 
@@ -26,7 +26,7 @@ class TestKnowledgeContract(unittest.TestCase):
 
     def test_okf_trust_tiers_and_staleness(self):
         """Asserts OKF document parsing and trust tier derivation on knowledge/ files."""
-        knowledge_dir = REPO_ROOT / "knowledge"
+        knowledge_dir = REPO_ROOT / "secops_engine_sdk" / "knowledge"
         count = 0
         for md_path in knowledge_dir.rglob("*.md"):
             if md_path.name in ("README.md", "index.md") or "templates" in md_path.parts:

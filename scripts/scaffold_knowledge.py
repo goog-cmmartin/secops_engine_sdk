@@ -22,8 +22,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from engine.facade import SecOpsEngine  # noqa: E402
-from engine.registry import WorkflowCapability, WorkflowRegistry  # noqa: E402
+from secops_engine_sdk.engine.facade import SecOpsEngine  # noqa: E402
+from secops_engine_sdk.engine.registry import WorkflowCapability, WorkflowRegistry  # noqa: E402
 from scripts.validate_knowledge import _InertAdapter  # noqa: E402
 
 # Domain to platform and feature name mapping
@@ -108,7 +108,7 @@ def scaffold_feature(
     caps: List[WorkflowCapability],
     force: bool = False,
 ) -> bool:
-    target_path = REPO_ROOT / "knowledge" / meta["file"]
+    target_path = REPO_ROOT / "secops_engine_sdk" / "knowledge" / meta["file"]
     if target_path.exists() and not force:
         return False
 
@@ -183,7 +183,7 @@ def main() -> int:
         print("Available Feature Domains to Scaffold:")
         for d, meta in sorted(DOMAIN_FEATURE_MAP.items()):
             caps = by_domain.get(d, [])
-            path = REPO_ROOT / "knowledge" / meta["file"]
+            path = REPO_ROOT / "secops_engine_sdk" / "knowledge" / meta["file"]
             status = "EXISTS" if path.exists() else "MISSING"
             print(f"  [{status:7}] {meta['id']:<35} -> {meta['file']} ({len(caps)} caps)")
         return 0

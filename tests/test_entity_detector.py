@@ -1,8 +1,8 @@
 """Unit tests for Entity Detector and Classifier."""
 
 import unittest
-from engine.domain import EntityType
-from engine.entity_detector import EntityCategory, detect_entity
+from secops_engine_sdk.engine.domain import EntityType
+from secops_engine_sdk.engine.entity_detector import EntityCategory, detect_entity
 
 
 class TestEntityDetector(unittest.TestCase):

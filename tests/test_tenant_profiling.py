@@ -2,13 +2,13 @@
 import pytest
 
 import unittest
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     EntityGraphSource,
     IdentityFidelityMetric,
     LogSourceVolumeMetric,
     TenantTelemetryProfile,
 )
-from engine.workflows.tenant_profiling import TenantProfilingWorkflow
+from secops_engine_sdk.engine.workflows.tenant_profiling import TenantProfilingWorkflow
 from tests.test_helpers import get_live_engine
 
 

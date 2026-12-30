@@ -16,9 +16,9 @@ import pytest
 
 import unittest
 
-from adapters.google_secops import SecOpsApiError
-from engine import CaseListBatch, CaseListItem, CasePriority, CaseStatus
-from engine.taxonomy import REQUIRE_FILTER_POLICY_KEY
+from secops_engine_sdk.adapters.google_secops import SecOpsApiError
+from secops_engine_sdk.engine import CaseListBatch, CaseListItem, CasePriority, CaseStatus
+from secops_engine_sdk.engine.taxonomy import REQUIRE_FILTER_POLICY_KEY
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 

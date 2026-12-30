@@ -70,7 +70,7 @@ python3 examples/dashboard_query_proto_demo.py all
 #### Adding a New Query Example
 
 1. Identify proto schema in `protos/secops_protos/protos/`
-2. Add query capability to `engine/query_capabilities.py` if needed
+2. Add query capability to `secops_engine_sdk/engine/query_capabilities.py` if needed
 3. Create example in `examples/` with validation
 4. Update `examples/README.md` with reference
 5. Test: `python3 examples/your_new_example.py`
@@ -92,7 +92,7 @@ git commit -m "chore: Update secops_protos to latest"
 
 #### Adding a New Proto to Dashboard Query
 
-1. Edit `engine/query_capabilities.py`:
+1. Edit `secops_engine_sdk/engine/query_capabilities.py`:
    ```python
    DASHBOARD_QUERY_PROTOS.add("your_new_proto")
    DASHBOARD_TO_PROTO_MAP["your_new_proto"] = "your_new_proto.proto"
@@ -154,7 +154,7 @@ See [`docs/multi-tenant-testing.md`](multi-tenant-testing.md) for configuration 
 Quick example:
 
 ```python
-from engine import SecOpsEngine
+from secops_engine_sdk.engine import SecOpsEngine
 
 # Tenant A (US)
 engine_us = SecOpsEngine(

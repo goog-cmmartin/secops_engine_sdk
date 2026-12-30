@@ -3,8 +3,8 @@ import pytest
 
 import os
 import unittest
-from engine.facade import SecOpsEngine
-from agents.nl_to_sql_agent import SecOpsNL2SQLAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.agents.nl_to_sql_agent import SecOpsNL2SQLAgent
 from tests.test_helpers import get_live_engine
 
 

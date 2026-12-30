@@ -2,8 +2,8 @@
 import pytest
 
 import unittest
-from engine.facade import SecOpsEngine
-from engine.domain import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import (
     RuleDetail,
     RuleDeployment,
     RuleExecutionErrorListResult,

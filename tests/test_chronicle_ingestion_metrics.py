@@ -8,10 +8,10 @@ import pytest
 import unittest
 from typing import Any, Dict, List, Optional
 
-from engine.domain import ChronicleIngestionMetricsResult, MetricPoint, TimeSeriesData
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.workflows.gcp_monitoring_query import (
+from secops_engine_sdk.engine.domain import ChronicleIngestionMetricsResult, MetricPoint, TimeSeriesData
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.workflows.gcp_monitoring_query import (
     GcpMonitoringQueryWorkflow,
     build_chronicle_ingestion_filter,
     parse_ingestion_series,

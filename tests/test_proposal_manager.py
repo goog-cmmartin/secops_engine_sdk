@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from agents.core.proposal_manager import (
+from secops_engine_sdk.agents.core.proposal_manager import (
     ChangeProposal,
     PreflightProof,
     ProposalManager,

@@ -13,11 +13,11 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from agents.generated.secops_dispatcher import SecopsDispatcherAgent
-from agents.core.evidence_store import get_evidence_store, LocalFileEvidenceStore
-from agents.core.proposal_manager import ProposalManager
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.agents.generated.secops_dispatcher import SecopsDispatcherAgent
+from secops_engine_sdk.agents.core.evidence_store import get_evidence_store, LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 from tests.test_helpers import get_live_engine
 
 

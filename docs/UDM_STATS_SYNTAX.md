@@ -132,7 +132,7 @@ limit: 50
 
 ### Basic Execution (Rich Table)
 ```bash
-python3 clients/cli/secops.py search-stats \
+secops search-stats \
   --query 'metadata.event_type = $et match: $et outcome: $total = count(metadata.id)' \
   --start "2026-08-22T00:00:00Z" \
   --end "2026-08-23T00:00:00Z"
@@ -140,14 +140,14 @@ python3 clients/cli/secops.py search-stats \
 
 ### Export to CSV
 ```bash
-python3 clients/cli/secops.py search-stats \
+secops search-stats \
   --query 'detection.detection.rule_name = $rn match: $rn outcome: $total = count(detection.id) order: $total desc limit: 10' \
   --format csv
 ```
 
 ### Export to JSON
 ```bash
-python3 clients/cli/secops.py search-stats \
+secops search-stats \
   --query 'graph.metadata.entity_type = $et match: $et outcome: $total = count(graph.metadata.product_entity_id) limit: 10' \
   --format json
 ```
@@ -157,7 +157,7 @@ python3 clients/cli/secops.py search-stats \
 ## 🐍 Python SDK Usage
 
 ```python
-from engine import SecOpsEngine, StatsSearchRequest
+from secops_engine_sdk.engine import SecOpsEngine, StatsSearchRequest
 
 engine = SecOpsEngine()
 

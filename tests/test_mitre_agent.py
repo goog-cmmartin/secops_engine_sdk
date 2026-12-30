@@ -6,10 +6,10 @@ import tempfile
 import unittest
 from unittest import mock
 
-from agents.core.evidence_store import LocalFileEvidenceStore
-from engine.facade import SecOpsEngine
-from agents.generated.mitre_attack_agent import MitreAttackAgentAgent as MitreAttackAgent
-from agents.mitre_agent import (
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.agents.generated.mitre_attack_agent import MitreAttackAgentAgent as MitreAttackAgent
+from secops_engine_sdk.agents.mitre_agent import (
     list_mitre_threat_profiles,
     get_technique_rules,
     audit_mitre_coverage,
@@ -98,7 +98,7 @@ class TestStandaloneMitreAgentTools(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         patcher = mock.patch(
-            "agents.mitre_agent._ENGINE", _offline_engine(self._tmp.name)
+            "secops_engine_sdk.agents.mitre_agent._ENGINE", _offline_engine(self._tmp.name)
         )
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -137,7 +137,7 @@ class TestStandaloneMitreAgentToolsLive(unittest.TestCase):
 
     def setUp(self):
         # Reset the module singleton so it binds to the live engine.
-        patcher = mock.patch("agents.mitre_agent._ENGINE", None)
+        patcher = mock.patch("secops_engine_sdk.agents.mitre_agent._ENGINE", None)
         patcher.start()
         self.addCleanup(patcher.stop)
 

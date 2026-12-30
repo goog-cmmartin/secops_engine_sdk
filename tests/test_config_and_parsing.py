@@ -3,10 +3,10 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
 
-from engine.config import SecOpsConfig, SecOpsConfigurationError, load_config
-from engine.domain import FieldFilter, FilterOperator
-from engine.facade import SecOpsEngine
-from engine.parsing import parse_priority, parse_status, parse_timestamp
+from secops_engine_sdk.engine.config import SecOpsConfig, SecOpsConfigurationError, load_config
+from secops_engine_sdk.engine.domain import FieldFilter, FilterOperator
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.parsing import parse_priority, parse_status, parse_timestamp
 
 
 class TestConfigAndParsing(unittest.TestCase):
@@ -111,7 +111,7 @@ class TestConfigAndParsing(unittest.TestCase):
     def test_adapter_has_no_duplicate_method_definitions(self):
         import ast
         adapter_path = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "..", "adapters", "google_secops.py")
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "adapters", "google_secops.py")
         )
         with open(adapter_path, "r", encoding="utf-8") as fh:
             tree = ast.parse(fh.read(), adapter_path)
@@ -129,8 +129,8 @@ class TestConfigAndParsing(unittest.TestCase):
 
     def test_adapter_request_preserves_pre_encoded_percent_sequences(self):
         from unittest.mock import MagicMock
-        from adapters.google_secops import GoogleSecOpsAdapter
-        from engine.auth import CredentialProvider
+        from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+        from secops_engine_sdk.engine.auth import CredentialProvider
 
         cfg = SecOpsConfig(project_id="p", customer_id="c", project_number="123")
         prov = CredentialProvider(static_token="tok")

@@ -25,5 +25,5 @@ outputs:
 
 steps:
   - id: "fetch_commercial_diff"
-    action: "adapters.google_secops.get_marketplace_integration_diff"
+    action: "secops_engine_sdk.adapters.google_secops.get_marketplace_integration_diff"
     description: "Calls :fetchCommercialDiff on the marketplace integration resource."

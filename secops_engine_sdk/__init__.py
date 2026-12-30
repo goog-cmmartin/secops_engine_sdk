@@ -1,8 +1,10 @@
-"""Canonical top-level namespace package for Google SecOps Workflow Engine & SDK.
+"""Google SecOps Workflow Engine & SDK.
 
-Provides clean, collision-free imports (`from secops_engine_sdk import SecOpsEngine`)
-while preserving top-level compatibility across `engine`, `adapters`, `agents`,
-`clients`, and `runbooks`.
+All code lives under this package: ``secops_engine_sdk.engine``, ``.adapters``, ``.agents``,
+``.clients`` and ``.runbooks``. Common entry points are re-exported lazily so that
+``import secops_engine_sdk`` stays cheap::
+
+    from secops_engine_sdk import SecOpsEngine, GoogleSecOpsAdapter
 """
 
 from __future__ import annotations
@@ -10,14 +12,14 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 if TYPE_CHECKING:
-    from adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError
-    from engine.auth import CredentialProvider
-    from engine.config import SecOpsConfig, SecOpsConfigurationError, load_config
-    from engine.facade import SecOpsEngine
-    from engine.registry import WorkflowCapability, WorkflowRegistry, registry
+    from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError
+    from secops_engine_sdk.engine.auth import CredentialProvider
+    from secops_engine_sdk.engine.config import SecOpsConfig, SecOpsConfigurationError, load_config
+    from secops_engine_sdk.engine.facade import SecOpsEngine
+    from secops_engine_sdk.engine.registry import WorkflowCapability, WorkflowRegistry, registry
 
 __all__ = [
     "__version__",
@@ -31,35 +33,31 @@ __all__ = [
     "WorkflowCapability",
     "WorkflowRegistry",
     "registry",
-    "adapters",
-    "agents",
-    "clients",
-    "engine",
-    "runbooks",
 ]
 
-_SUBMODULES = frozenset({"adapters", "agents", "clients", "engine", "runbooks"})
+# name -> (module, attribute)
+_LAZY_EXPORTS = {
+    "SecOpsEngine": ("secops_engine_sdk.engine.facade", "SecOpsEngine"),
+    "GoogleSecOpsAdapter": ("secops_engine_sdk.adapters.google_secops", "GoogleSecOpsAdapter"),
+    "SecOpsApiError": ("secops_engine_sdk.adapters.google_secops", "SecOpsApiError"),
+    "SecOpsConfig": ("secops_engine_sdk.engine.config", "SecOpsConfig"),
+    "SecOpsConfigurationError": ("secops_engine_sdk.engine.config", "SecOpsConfigurationError"),
+    "load_config": ("secops_engine_sdk.engine.config", "load_config"),
+    "CredentialProvider": ("secops_engine_sdk.engine.auth", "CredentialProvider"),
+    "WorkflowCapability": ("secops_engine_sdk.engine.registry", "WorkflowCapability"),
+    "WorkflowRegistry": ("secops_engine_sdk.engine.registry", "WorkflowRegistry"),
+    "registry": ("secops_engine_sdk.engine.registry", "registry"),
+}
 
 
 def __getattr__(name: str) -> Any:
-    if name in _SUBMODULES:
-        mod = importlib.import_module(name)
-        globals()[name] = mod
-        return mod
-    if name == "SecOpsEngine":
-        from engine.facade import SecOpsEngine as val
-    elif name in ("GoogleSecOpsAdapter", "SecOpsApiError"):
-        from adapters import google_secops as _gs
-        val = getattr(_gs, name)
-    elif name in ("SecOpsConfig", "SecOpsConfigurationError", "load_config"):
-        from engine import config as _cfg
-        val = getattr(_cfg, name)
-    elif name == "CredentialProvider":
-        from engine.auth import CredentialProvider as val
-    elif name in ("WorkflowCapability", "WorkflowRegistry", "registry"):
-        from engine import registry as _reg
-        val = getattr(_reg, name)
-    else:
+    target = _LAZY_EXPORTS.get(name)
+    if target is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    globals()[name] = val
-    return val
+    value = getattr(importlib.import_module(target[0]), target[1])
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))

@@ -1,7 +1,7 @@
 """Tests for Google SecOps Protobuf Schema Catalog and GoogleSQL Grounding."""
 
 import unittest
-from engine.schema_catalog import SecOpsSchemaCatalog
+from secops_engine_sdk.engine.schema_catalog import SecOpsSchemaCatalog
 
 
 class TestSecOpsSchemaCatalog(unittest.TestCase):

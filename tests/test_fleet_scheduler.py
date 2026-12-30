@@ -7,12 +7,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any
 
-from agents.core.fleet_scheduler import FleetScheduler, DEFAULT_AGENT_SCHEDULES
-from agents.core.communication_router import CommunicationRouter
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.core.knowledge_store import LocalKnowledgeStore
-from agents.core.work_queue import LocalWorkQueue
-from clients.web.chat_engine import ChatStore
+from secops_engine_sdk.agents.core.fleet_scheduler import FleetScheduler, DEFAULT_AGENT_SCHEDULES
+from secops_engine_sdk.agents.core.communication_router import CommunicationRouter
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.knowledge_store import LocalKnowledgeStore
+from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
+from secops_engine_sdk.clients.web.chat_engine import ChatStore
 
 
 def _isolated_router(root_dir: Path, chat_store) -> CommunicationRouter:

@@ -4,12 +4,12 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from agents.core.base_adk_agent import BaseSecOpsAdkAgent
-from agents.core.proposal_manager import PreflightProof, ProposalManager
-from agents.generated import create_agent_fleet
-from agents.generated.yaral_optimizer import YaralOptimizerAgent
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.agents.core.base_adk_agent import BaseSecOpsAdkAgent
+from secops_engine_sdk.agents.core.proposal_manager import PreflightProof, ProposalManager
+from secops_engine_sdk.agents.generated import create_agent_fleet
+from secops_engine_sdk.agents.generated.yaral_optimizer import YaralOptimizerAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 
 
 class _InertAdapterForFleetTest:

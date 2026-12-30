@@ -15,11 +15,11 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from agents.core.evidence_store import get_evidence_store
-from agents.core.proposal_manager import ProposalManager
-from agents.generated.yaral_optimizer import YaralOptimizerAgent
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.agents.core.evidence_store import get_evidence_store
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.generated.yaral_optimizer import YaralOptimizerAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 

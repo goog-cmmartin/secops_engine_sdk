@@ -5,12 +5,12 @@ import tempfile
 import unittest
 from unittest import mock
 
-from agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
 
 try:
     from fastapi.testclient import TestClient
-    import clients.web.server as web_server
-    from clients.web.server import app, fleet
+    import secops_engine_sdk.clients.web.server as web_server
+    from secops_engine_sdk.clients.web.server import app, fleet
 except ModuleNotFoundError:
     TestClient = None  # type: ignore[assignment]
     web_server = app = fleet = None  # type: ignore[assignment]
@@ -79,7 +79,7 @@ class GasTownParameterCoherenceTest(unittest.TestCase):
 
     def test_no_deprecated_or_fake_handles_in_frontend(self):
         """Ensures no fabricated tasks or non-existent agents exist in app.js."""
-        app_js_path = Path(__file__).resolve().parent.parent / "clients" / "web" / "static" / "app.js"
+        app_js_path = Path(__file__).resolve().parent.parent / "secops_engine_sdk" / "clients" / "web" / "static" / "app.js"
         self.assertTrue(app_js_path.exists(), "app.js should exist")
         content = app_js_path.read_text(encoding="utf-8")
 
@@ -295,7 +295,7 @@ class EscalationAckAndApprovalTrustTest(unittest.TestCase):
                 self.assertRegex(esc["age"], r"^\d+[mhd]$")
 
     def test_frontend_has_no_fabricated_preflight_or_diff(self):
-        content = (Path(__file__).resolve().parent.parent / "clients" / "web" / "static" / "app.js").read_text(encoding="utf-8")
+        content = (Path(__file__).resolve().parent.parent / "secops_engine_sdk" / "clients" / "web" / "static" / "app.js").read_text(encoding="utf-8")
         for term in [
             "Invariant Gate: PASS",
             "Backtest Gate: PASS",

@@ -6,7 +6,7 @@ entity profile summarization, and unified cross-engine entity investigation.
 import pytest
 
 import unittest
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     EnterpriseIocBatch,
     EnterpriseIocMatch,
     EntityInvestigationReport,
@@ -15,7 +15,7 @@ from engine.domain import (
     LifecycleState,
     SearchSession,
 )
-from engine.entity_detector import EntityCategory, detect_entity
+from secops_engine_sdk.engine.entity_detector import EntityCategory, detect_entity
 from tests.test_helpers import get_live_engine
 
 

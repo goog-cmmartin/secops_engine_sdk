@@ -5,7 +5,7 @@ import json
 import os
 import unittest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     TinaConfidence,
     TinaInvestigation,
     TinaInvestigationBatch,
@@ -13,8 +13,8 @@ from engine.domain import (
     TinaNextStep,
     TinaVerdict,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.tina_investigation import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.tina_investigation import (
     parse_tina_investigation,
     parse_tina_next_step,
     parse_tina_step,

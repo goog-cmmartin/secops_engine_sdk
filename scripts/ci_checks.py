@@ -20,14 +20,7 @@ import sys
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-PRODUCTION_PREFIXES = (
-    "secops_engine_sdk/",
-    "adapters/",
-    "agents/",
-    "clients/",
-    "engine/",
-    "runbooks/",
-)
+PRODUCTION_PREFIXES = ("secops_engine_sdk/",)
 
 # Matches standalone words, snake_case segments, and CamelCase segments (e.g. MockAdapter, fake_events, SAMPLE_CASES).
 BANNED_MOCK_PATTERN = re.compile(
@@ -39,15 +32,7 @@ BANNED_MOCK_PATTERN = re.compile(
 # Legitimate Google SecOps SOAR wire-schema keys containing banned substrings.
 ALLOWED_SCHEMA_KEYS = ("isDebugMockData",)
 
-STRICT_ANTI_MOCK_DIRS = (
-    "secops_engine_sdk/",
-    "adapters/",
-    "agents/",
-    "clients/cli/",
-    "clients/web/",
-    "engine/",
-    "runbooks/",
-)
+STRICT_ANTI_MOCK_DIRS = ("secops_engine_sdk/",)
 
 # Constructed dynamically so this gate file itself does not contain raw literals.
 HARDCODED_TENANT_TOKENS = (
@@ -176,12 +161,21 @@ def check_hardcoded_tenant_ids() -> list[str]:
     return errors
 
 
-PRODUCTION_PACKAGES = ("engine/", "adapters/", "agents/", "clients/", "runbooks/", "secops_engine_sdk/")
+PRODUCTION_PACKAGES = ("secops_engine_sdk/",)
+LOWER_LAYERS = ("secops_engine_sdk/engine/", "secops_engine_sdk/adapters/")
+
+
+def _import_area(module: str) -> str:
+    """Area of an absolute import: 'secops_engine_sdk.agents.core' -> 'agents'; 'tests.x' -> 'tests'."""
+    parts = module.split(".")
+    if parts[0] == "secops_engine_sdk" and len(parts) > 1:
+        return parts[1]
+    return parts[0]
 
 
 def check_layer_boundaries() -> list[str]:
-    """Ensures engine/ and adapters/ never import upper layers (agents, runbooks, clients), and no
-    production package imports the test package (importing `tests` installs the offline network
+    """Ensures engine and adapters never import upper layers (agents, runbooks, clients), and no
+    production module imports the test package (importing `tests` installs the offline network
     guard, which once blocked every live call made by the CLI)."""
     import ast
 
@@ -192,19 +186,17 @@ def check_layer_boundaries() -> list[str]:
         rel = path.relative_to(REPO_ROOT).as_posix()
         if not rel.startswith(PRODUCTION_PACKAGES):
             continue
-        forbidden_roots = {"tests"}
-        if rel.startswith(("engine/", "adapters/")):
-            forbidden_roots |= {"agents", "runbooks", "clients"}
+        forbidden = {"tests"}
+        if rel.startswith(LOWER_LAYERS):
+            forbidden |= {"agents", "runbooks", "clients"}
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    top_pkg = alias.name.split(".")[0]
-                    if top_pkg in forbidden_roots:
+                    if _import_area(alias.name) in forbidden:
                         errors.append(f"{rel}:{node.lineno}: forbidden import 'import {alias.name}'")
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                top_pkg = node.module.split(".")[0]
-                if top_pkg in forbidden_roots:
+            elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                if _import_area(node.module) in forbidden:
                     errors.append(f"{rel}:{node.lineno}: forbidden import 'from {node.module} import ...'")
     return errors
 

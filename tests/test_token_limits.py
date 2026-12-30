@@ -6,7 +6,7 @@ import unittest
 from dataclasses import dataclass
 from typing import List, Optional
 
-from agents.core.base_adk_agent import (
+from secops_engine_sdk.agents.core.base_adk_agent import (
     DEFAULT_MODEL_TOKEN_LIMIT,
     MAX_COLLECTION_ITEMS,
     MAX_STRING_FIELD_CHARS,

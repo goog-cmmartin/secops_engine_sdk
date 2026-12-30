@@ -17,7 +17,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from engine.okf import (
+from secops_engine_sdk.engine.okf import (
     OKFDocument,
     OKFDocumentError,
     is_stale,

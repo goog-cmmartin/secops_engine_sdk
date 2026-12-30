@@ -15,7 +15,7 @@ import os
 import unittest
 from datetime import datetime
 
-from engine import (
+from secops_engine_sdk.engine import (
     FeedBatch,
     FeedDetail,
     FeedLogTypeBatch,

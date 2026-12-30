@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.core.proposal_manager import ProposalManager
-from agents.generated.feed_health_agent import FeedHealthAgentAgent
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.generated.feed_health_agent import FeedHealthAgentAgent
 
 
 class TestFeedHealthAgent(unittest.TestCase):
@@ -81,8 +81,8 @@ class TestFeedHealthAgent(unittest.TestCase):
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
 
         prod_files = [
-            os.path.join(repo_root, "agents", "generated", "feed_health_agent.py"),
-            os.path.join(repo_root, "engine", "workflows", "feed.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "agents", "generated", "feed_health_agent.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "feed.py"),
         ]
 
         for path in prod_files:

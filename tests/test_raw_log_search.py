@@ -10,14 +10,14 @@ Validates:
 import pytest
 
 import unittest
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     ProductSourceStat,
     ProductSourceStatsBatch,
     RawLogSearchResult,
     RawLogSnippet,
     RawLogValidationResult,
 )
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 from tests.test_helpers import get_live_engine
 
 

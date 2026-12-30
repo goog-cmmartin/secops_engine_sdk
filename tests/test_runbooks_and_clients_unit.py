@@ -7,8 +7,8 @@ import sys
 import types
 import unittest
 
-from clients.cli.secops import run_data_table_cli, run_rule_cli
-from engine.domain import (
+from secops_engine_sdk.clients.cli.secops import run_data_table_cli, run_rule_cli
+from secops_engine_sdk.engine.domain import (
     CasePriority,
     CaseSearchBatch,
     CaseSearchResultItem,
@@ -39,14 +39,14 @@ from engine.domain import (
     SearchSession,
     TenantRuleMetrics,
 )
-from runbooks.operations.curated_detections_health import (
+from secops_engine_sdk.runbooks.operations.curated_detections_health import (
     generate_curated_detections_health_report,
     print_curated_detections_health_console,
 )
-from runbooks.operations.data_table_inventory import (
+from secops_engine_sdk.runbooks.operations.data_table_inventory import (
     print_data_table_inventory_console,
 )
-from runbooks.operations.yara_l_rules_audit import (
+from secops_engine_sdk.runbooks.operations.yara_l_rules_audit import (
     generate_yara_l_rules_audit_report,
     print_yara_l_rules_audit_console,
 )
@@ -260,7 +260,7 @@ class TestClientsUnit(unittest.TestCase):
     """Tests for Layer 6 CLI None-safe formatting."""
 
     def test_cli_data_table_and_rule_formatting_handles_none_fields(self):
-        import clients.cli.secops as cli_mod
+        import secops_engine_sdk.clients.cli.secops as cli_mod
 
         class _StubCliEngine:
             def get_data_table(self, table_name):

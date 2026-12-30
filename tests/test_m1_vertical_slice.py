@@ -15,8 +15,8 @@ import re
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import (
     CompletenessState,
     LifecycleState,
     SearchBatchResult,

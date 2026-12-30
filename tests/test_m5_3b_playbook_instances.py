@@ -16,13 +16,13 @@ from tests.test_helpers import get_live_engine
 import os
 import unittest
 
-from engine import (
+from secops_engine_sdk.engine import (
     PlaybookInstanceCard,
     PlaybookInstanceRelation,
     PlaybookInstanceRun,
     PlaybookInstanceStep,
 )
-from engine.workflows.playbook import GetAlertPlaybookInstancesWorkflow, _ms_to_dt
+from secops_engine_sdk.engine.workflows.playbook import GetAlertPlaybookInstancesWorkflow, _ms_to_dt
 
 
 # Frozen live-provenance response body captured from legacyGetWorkflowInstance.
@@ -238,8 +238,8 @@ class TestPlaybookInstanceRegistration(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        from engine.facade import SecOpsEngine
-        from engine.registry import WorkflowRegistry
+        from secops_engine_sdk.engine.facade import SecOpsEngine
+        from secops_engine_sdk.engine.registry import WorkflowRegistry
 
         class _InertAdapter:
             def __getattr__(self, name):
@@ -260,7 +260,7 @@ class TestPlaybookInstanceRegistration(unittest.TestCase):
     def test_static_anti_mock_audit(self):
         """Enforces the no-mock invariant across the instances implementation."""
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
-        target_files = ["engine/workflows/playbook.py"]
+        target_files = ["secops_engine_sdk/engine/workflows/playbook.py"]
         base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
         for rel_path in target_files:
             full_path = os.path.join(base_dir, rel_path)

@@ -120,9 +120,9 @@ Follow these steps whenever creating or refining knowledge entries:
    Never guess or approximate capability names. Verify the registered capability ID:
    ```bash
    python -c "
-   from engine.facade import SecOpsEngine
+   from secops_engine_sdk.engine.facade import SecOpsEngine
    from scripts.generate_capabilities_doc import _InertAdapter
-   from engine.registry import WorkflowRegistry
+   from secops_engine_sdk.engine.registry import WorkflowRegistry
    reg = SecOpsEngine(adapter=_InertAdapter(), custom_registry=WorkflowRegistry()).registry
    for c in reg.list_capabilities():
        if '<keyword>' in c.capability_id:

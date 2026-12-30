@@ -7,18 +7,18 @@ import tempfile
 import unittest
 from typing import Any, Dict, List, Optional
 
-from engine.workflows.playbook_decay import (
+from secops_engine_sdk.engine.workflows.playbook_decay import (
     PlaybookScoringEngine,
     PlaybookMermaidGenerator,
     PlaybookTelemetryAggregator,
     PlaybookBriefSynthesizer,
     AuditPlaybookDecayWorkflow,
 )
-from agents.core.evidence_store import (
+from secops_engine_sdk.agents.core.evidence_store import (
     LocalFileEvidenceStore,
     sanitize_playbook_for_firestore,
 )
-from agents.generated.playbook_decay import PlaybookDecayAgent
+from secops_engine_sdk.agents.generated.playbook_decay import PlaybookDecayAgent
 
 
 class TestPlaybookScoringEngine(unittest.TestCase):
@@ -378,7 +378,7 @@ class TestPlaybookDecayAgent(unittest.IsolatedAsyncioTestCase):
         self.assertIn("list_playbook_reports", agent._tools)
 
     def test_mention_routing_in_dispatcher(self):
-        from clients.web.chat_engine import AgentDispatcher, ChatStore
+        from secops_engine_sdk.clients.web.chat_engine import AgentDispatcher, ChatStore
         with tempfile.TemporaryDirectory() as temp_dir:
             store = ChatStore(root_dir=temp_dir)
             agent = PlaybookDecayAgent()
@@ -395,7 +395,7 @@ class TestPlaybookDecayAgent(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(mentions_alias, ["@playbook-decay"])
 
     async def test_dispatch_execution_to_playbook_decay_agent(self):
-        from clients.web.chat_engine import AgentDispatcher, ChatStore
+        from secops_engine_sdk.clients.web.chat_engine import AgentDispatcher, ChatStore
         with tempfile.TemporaryDirectory() as temp_dir:
             store = ChatStore(root_dir=temp_dir)
             agent = PlaybookDecayAgent()

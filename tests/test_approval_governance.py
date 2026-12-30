@@ -8,12 +8,12 @@ import shutil
 import tempfile
 import unittest
 
-from agents.core.approval_policy import ApprovalPolicyError, check_approval, required_tier
-from agents.core.lifecycle import SOCLifecycleManager
-from agents.core.materializer import IssueMaterializer
-from agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
-from agents.core.work_queue import LEASE_EXPIRED_OUTCOME, LocalWorkQueue
-from engine.domain import (
+from secops_engine_sdk.agents.core.approval_policy import ApprovalPolicyError, check_approval, required_tier
+from secops_engine_sdk.agents.core.lifecycle import SOCLifecycleManager
+from secops_engine_sdk.agents.core.materializer import IssueMaterializer
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
+from secops_engine_sdk.agents.core.work_queue import LEASE_EXPIRED_OUTCOME, LocalWorkQueue
+from secops_engine_sdk.engine.domain import (
     AuthorityTier,
     IssueGovernance,
     IssueLifecycleStatus,

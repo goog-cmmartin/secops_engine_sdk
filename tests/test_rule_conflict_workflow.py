@@ -5,19 +5,19 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from agents.core.evidence_store import (
+from secops_engine_sdk.agents.core.evidence_store import (
     LocalFileEvidenceStore,
     _compute_cosine_similarity,
     _is_same_rule_identity,
 )
-from agents.core.proposal_manager import ProposalManager
-from agents.generated.rule_conflict_agent import RuleConflictAgentAgent
-from engine.domain import (
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.generated.rule_conflict_agent import RuleConflictAgentAgent
+from secops_engine_sdk.engine.domain import (
     ConflictSeverityTier,
     RuleConflictPair,
     RuleConflictType,
 )
-from engine.workflows.rule_conflict import (
+from secops_engine_sdk.engine.workflows.rule_conflict import (
     AuditRuleConflictWorkflow,
     BatchAuditRuleConflictsWorkflow,
     FindSimilarRulesWorkflow,
@@ -238,7 +238,7 @@ class TestRuleConflictAgent(unittest.TestCase):
         self.evidence_store = LocalFileEvidenceStore(root_dir=self.root_dir)
         self.proposal_manager = ProposalManager(root_dir=self.root_dir)
 
-        from engine.facade import SecOpsEngine
+        from secops_engine_sdk.engine.facade import SecOpsEngine
         self.mock_adapter = MagicMock()
         self.engine = SecOpsEngine(adapter=self.mock_adapter, evidence_store=self.evidence_store)
         self.agent = RuleConflictAgentAgent(

@@ -13,8 +13,8 @@ import pytest
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from engine.domain import CompletenessState, LifecycleState
-from engine.workflows.udm_aggregate import UdmFilterError
+from secops_engine_sdk.engine.domain import CompletenessState, LifecycleState
+from secops_engine_sdk.engine.workflows.udm_aggregate import UdmFilterError
 from tests.test_helpers import get_live_engine
 
 

@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import MagicMock
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     ParserBatch,
     ParserExtensionBatch,
     ParserExtensionSummary,
@@ -12,9 +12,9 @@ from engine.domain import (
     ParserHealthStatus,
     ParserSummary,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.health_utils import DeepDiveTelemetry
-from engine.workflows.parser_health import AuditParserHealthWorkflow
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.health_utils import DeepDiveTelemetry
+from secops_engine_sdk.engine.workflows.parser_health import AuditParserHealthWorkflow
 
 
 class TestParserHealthAudit(unittest.TestCase):
@@ -172,7 +172,7 @@ class TestParserHealthAudit(unittest.TestCase):
     def test_collect_health_hub_parser_telemetry_executes_query_by_name(self):
         """Verifies _collect_health_hub_parser_telemetry uses q_name when chart.query is None."""
         from datetime import datetime, timezone
-        from engine.domain import DashboardQueryResult
+        from secops_engine_sdk.engine.domain import DashboardQueryResult
 
         adapter = MagicMock()
         adapter.get_native_dashboard.return_value = {

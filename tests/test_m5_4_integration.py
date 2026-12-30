@@ -10,8 +10,8 @@ import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import (
     IntegrationBatch,
     IntegrationDetail,
     IntegrationInstance,
@@ -21,7 +21,7 @@ from engine import (
     RemoteAgent,
     SecOpsEngine,
 )
-from engine.registry import registry
+from secops_engine_sdk.engine.registry import registry
 
 
 @pytest.mark.live
@@ -170,7 +170,7 @@ class TestM54IntegrationLiveAcceptanceOffline(unittest.TestCase):
         import os
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
         target_files = [
-            "engine/workflows/integration.py",
+            "secops_engine_sdk/engine/workflows/integration.py",
             "specs/integration/integration-search-001.yaml",
             "specs/integration/integration-get-001.yaml",
         ]

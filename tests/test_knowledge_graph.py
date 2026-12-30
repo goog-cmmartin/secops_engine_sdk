@@ -12,14 +12,14 @@ try:
 except ModuleNotFoundError:
     TestClient = None  # type: ignore[assignment]
 
-from engine.knowledge_graph import (
+from secops_engine_sdk.engine.knowledge_graph import (
     KnowledgeGraphCache,
     build_graph,
     overlay_agents,
     render_html,
 )
 
-REPO_KNOWLEDGE = Path(__file__).resolve().parent.parent / "knowledge"
+REPO_KNOWLEDGE = Path(__file__).resolve().parent.parent / "secops_engine_sdk" / "knowledge"
 
 
 def _write(root: Path, rel: str, fm: str, body: str = "Body.") -> Path:
@@ -164,7 +164,7 @@ class CacheTest(unittest.TestCase):
 @unittest.skipIf(TestClient is None, "fastapi not installed in active environment")
 class VizEndpointTest(unittest.TestCase):
     def test_viz_served_from_live_knowledge(self):
-        from clients.web.server import app
+        from secops_engine_sdk.clients.web.server import app
         client = TestClient(app)
         r = client.get("/knowledge/viz.html")
         self.assertEqual(r.status_code, 200)
@@ -177,12 +177,12 @@ class VizEndpointTest(unittest.TestCase):
 @unittest.skipIf(TestClient is None, "fastapi not installed in active environment")
 class GraphApiTest(unittest.TestCase):
     def setUp(self):
-        from clients.web.server import WEB_API_TOKEN, app, fleet
+        from secops_engine_sdk.clients.web.server import WEB_API_TOKEN, app, fleet
         self.client = TestClient(app, headers={"X-SecOps-Token": WEB_API_TOKEN})
         self.fleet = fleet
 
     def test_graph_api_includes_agent_layer_matching_library_skills(self):
-        from clients.web.server import _serialize_agent
+        from secops_engine_sdk.clients.web.server import _serialize_agent
         r = self.client.get("/api/knowledge/graph")
         self.assertEqual(r.status_code, 200)
         g = r.json()
@@ -207,7 +207,7 @@ class GraphApiTest(unittest.TestCase):
 class KnowledgeViewWiringTest(unittest.TestCase):
     """Static checks that the in-app view is wired (no browser in CI)."""
 
-    STATIC = Path(__file__).resolve().parent.parent / "clients" / "web" / "static"
+    STATIC = Path(__file__).resolve().parent.parent / "secops_engine_sdk" / "clients" / "web" / "static"
 
     def test_index_has_view_and_in_app_nav(self):
         html = (self.STATIC / "index.html").read_text(encoding="utf-8")
@@ -220,7 +220,7 @@ class KnowledgeViewWiringTest(unittest.TestCase):
 
     @unittest.skipIf(TestClient is None, "fastapi not installed in active environment")
     def test_vendored_assets_served(self):
-        from clients.web.server import app
+        from secops_engine_sdk.clients.web.server import app
         client = TestClient(app)
         for path in ("/static/vendor/cytoscape.min.js", "/static/knowledge_graph.js"):
             self.assertEqual(client.get(path).status_code, 200, path)

@@ -15,11 +15,11 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from agents.generated.logjammer_agent import LogjammerAgentAgent
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.core.proposal_manager import ProposalManager, ChangeProposal, PreflightProof
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.agents.generated.logjammer_agent import LogjammerAgentAgent
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager, ChangeProposal, PreflightProof
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 from tests.test_helpers import get_live_engine
 from tests.live_guard import require_gemini, require_live_writes
 

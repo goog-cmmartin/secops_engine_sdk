@@ -17,8 +17,8 @@ import os
 import unittest
 from datetime import datetime, timezone
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import CasePriority, CaseStatus, SecOpsEngine
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import CasePriority, CaseStatus, SecOpsEngine
 
 
 @pytest.mark.live
@@ -118,10 +118,10 @@ class TestMilestone5CaseInvestigationOffline(unittest.TestCase):
     def test_case_inv_006_anti_mock_audit(self):
         """Scans Milestone 5 implementation files to ensure zero mock identifiers."""
         m5_files = [
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../engine/workflows/case_investigation.py")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../engine/workflows/alert_investigation.py")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../adapters/google_secops.py")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../engine/facade.py")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/workflows/case_investigation.py")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/workflows/alert_investigation.py")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/adapters/google_secops.py")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/facade.py")),
         ]
         banned_terms = ["mock", "fixture", "dummy", "fake", "placeholderdata", "sampledata"]
 

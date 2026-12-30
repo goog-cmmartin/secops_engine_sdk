@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from engine.okf import OKFDocument
+from secops_engine_sdk.engine.okf import OKFDocument
 
 
 def derive_description(title: str, doc_type: str, body: str) -> str:
@@ -74,7 +74,7 @@ def migrate_doc(path: Path) -> bool:
 
 
 def main() -> int:
-    knowledge_dir = REPO_ROOT / "knowledge"
+    knowledge_dir = REPO_ROOT / "secops_engine_sdk" / "knowledge"
     count = 0
     updated = 0
     for md_path in sorted(knowledge_dir.rglob("*.md")):

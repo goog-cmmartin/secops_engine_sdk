@@ -24,17 +24,17 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from agents.core.approval_policy import ApprovalPolicyError
-from agents.core.lifecycle import SOCLifecycleManager
-from agents.core.materializer import IssueMaterializer
-from agents.core.proposal_manager import ChangeProposal, PreflightProof
-from agents.core.work_queue import LocalWorkQueue
-from engine.config import SecOpsConfig, SecOpsConfigurationError
-from engine.domain import SearchRequest
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowCapability, WorkflowRegistry
-from engine.taxonomy import is_tenant_read_only_capability
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.agents.core.approval_policy import ApprovalPolicyError
+from secops_engine_sdk.agents.core.lifecycle import SOCLifecycleManager
+from secops_engine_sdk.agents.core.materializer import IssueMaterializer
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof
+from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
+from secops_engine_sdk.engine.config import SecOpsConfig, SecOpsConfigurationError
+from secops_engine_sdk.engine.domain import SearchRequest
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowCapability, WorkflowRegistry
+from secops_engine_sdk.engine.taxonomy import is_tenant_read_only_capability
 
 try:
     from fastapi.testclient import TestClient
@@ -160,7 +160,7 @@ class Phase2HostAndAdapterGuardsTest(unittest.TestCase):
 
 class Phase2LifecycleAndWebSecurityTest(unittest.TestCase):
     def test_h3_lifecycle_decide_issue_rejects_agent_approver(self):
-        from engine.domain import SOCIssue
+        from secops_engine_sdk.engine.domain import SOCIssue
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -177,9 +177,9 @@ class Phase2LifecycleAndWebSecurityTest(unittest.TestCase):
 
     def test_h2_static_assets_escape_proposal_widget_and_remove_cdn_mermaid(self):
         repo_root = Path(__file__).resolve().parent.parent
-        index_src = (repo_root / "clients" / "web" / "static" / "index.html").read_text(encoding="utf-8")
-        app_js = (repo_root / "clients" / "web" / "static" / "app.js").read_text(encoding="utf-8")
-        cli_py = (repo_root / "clients" / "web" / "cli.py").read_text(encoding="utf-8")
+        index_src = (repo_root / "secops_engine_sdk" / "clients" / "web" / "static" / "index.html").read_text(encoding="utf-8")
+        app_js = (repo_root / "secops_engine_sdk" / "clients" / "web" / "static" / "app.js").read_text(encoding="utf-8")
+        cli_py = (repo_root / "secops_engine_sdk" / "clients" / "web" / "cli.py").read_text(encoding="utf-8")
 
         self.assertNotIn("cdn.jsdelivr.net", index_src)
         self.assertIn("meta.parentNode.removeChild(meta)", index_src)
@@ -190,7 +190,7 @@ class Phase2LifecycleAndWebSecurityTest(unittest.TestCase):
 
     @unittest.skipIf(TestClient is None, "fastapi not installed in active environment")
     def test_h2_h3_m10_web_endpoints_enforce_csp_session_identity_and_allowlists(self):
-        import clients.web.server as srv
+        import secops_engine_sdk.clients.web.server as srv
 
         with patch.dict(
             os.environ,

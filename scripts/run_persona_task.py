@@ -33,7 +33,7 @@ def find_task_file(task_id_or_path: str) -> Optional[Path]:
         return p
 
     # Search knowledge/tasks/
-    tasks_dir = REPO_ROOT / "knowledge" / "tasks"
+    tasks_dir = REPO_ROOT / "secops_engine_sdk" / "knowledge" / "tasks"
     for path in tasks_dir.rglob("*.md"):
         try:
             content = path.read_text(encoding="utf-8")
@@ -217,7 +217,7 @@ def main() -> int:
 
     if args.list:
         print("Available Operational Tasks:")
-        tasks_dir = REPO_ROOT / "knowledge" / "tasks"
+        tasks_dir = REPO_ROOT / "secops_engine_sdk" / "knowledge" / "tasks"
         for p in sorted(tasks_dir.rglob("*.md")):
             try:
                 content = p.read_text(encoding="utf-8")

@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-from adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
 
 adapter = GoogleSecOpsAdapter()
 token = adapter._get_auth_token()

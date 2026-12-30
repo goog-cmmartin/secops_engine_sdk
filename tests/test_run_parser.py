@@ -12,7 +12,7 @@ import os
 import unittest
 from datetime import datetime
 
-from engine import (
+from secops_engine_sdk.engine import (
     ParserRunResult,
     ParserRunResultEntry,
     SecOpsEngine,
@@ -87,10 +87,10 @@ class TestRunParserLiveOffline(unittest.TestCase):
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
 
         prod_files = [
-            os.path.join(repo_root, "engine", "workflows", "parser.py"),
-            os.path.join(repo_root, "engine", "domain.py"),
-            os.path.join(repo_root, "adapters", "google_secops.py"),
-            os.path.join(repo_root, "engine", "facade.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "parser.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "domain.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "adapters", "google_secops.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "facade.py"),
         ]
 
         for path in prod_files:

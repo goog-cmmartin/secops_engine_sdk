@@ -17,7 +17,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from agents.rule_agent import (
+from secops_engine_sdk.agents.rule_agent import (
     get_rule_execution_errors,
     get_rule_source,
     validate_yara_l_rule,

@@ -3,9 +3,9 @@
 from typing import Optional
 import unittest
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine.config import SecOpsConfigurationError
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine.config import SecOpsConfigurationError
+from secops_engine_sdk.engine.facade import SecOpsEngine
 from tests.live_guard import LIVE_TESTS_ENV, live_tests_enabled
 
 

@@ -17,6 +17,7 @@
   "feed": "run_feed_cli",
   "feed-schema": "run_feed_schema_cli",
   "field-values": "run_field_values_cli",
+  "fleet": "run_fleet_cli",
   "ingestion-hygiene": "run_ingestion_hygiene_cli",
   "integration": "run_integration_cli",
   "investigate": "run_investigate_cli",
@@ -31,6 +32,7 @@
   "pipeline": "run_pipeline_cli",
   "playbook": "run_playbook_cli",
   "preview": "run_preview_cli",
+  "proposals": "run_proposals_cli",
   "rbac": "run_rbac_cli",
   "refine": "run_refine_cli",
   "rule": "run_rule_cli",
@@ -459,6 +461,16 @@
        "help": "Monitor Google Cloud SecOps service status, outages, and regional incidents from status.cloud.google.com",
        "metavar": "cloud-status",
        "name": "cloud-status"
+      },
+      {
+       "help": "Review and decide Gas Town change proposals (same checks as the web console)",
+       "metavar": "proposals",
+       "name": "proposals"
+      },
+      {
+       "help": "Run the agent fleet without the web console",
+       "metavar": "fleet",
+       "name": "fleet"
       }
      ],
      "type": null
@@ -7997,6 +8009,84 @@
    "epilog": null,
    "formatter_class": "HelpFormatter"
   },
+  "secops fleet": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "aliases": {},
+     "const": "None",
+     "default": "None",
+     "dest": "fleet_action",
+     "help": null,
+     "kind": "_SubParsersAction",
+     "metavar": null,
+     "nargs": "A...",
+     "option_strings": [],
+     "required": true,
+     "subcommands": [
+      {
+       "help": "Start the scheduler and agents headless; stop on SIGINT/SIGTERM",
+       "metavar": "run",
+       "name": "run"
+      }
+     ],
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops fleet run": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "duration",
+     "help": "Stop after this many seconds (default: run until interrupted)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--duration"
+     ],
+     "required": false,
+     "type": "float"
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
   "secops ingestion-hygiene": {
    "actions": [
     {
@@ -12544,6 +12634,536 @@
      ],
      "required": false,
      "type": "int"
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops proposals": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "aliases": {},
+     "const": "None",
+     "default": "None",
+     "dest": "proposals_action",
+     "help": null,
+     "kind": "_SubParsersAction",
+     "metavar": null,
+     "nargs": "A...",
+     "option_strings": [],
+     "required": true,
+     "subcommands": [
+      {
+       "help": "List proposals",
+       "metavar": "list",
+       "name": "list"
+      },
+      {
+       "help": "Show one proposal, including the content SHA-256 to approve",
+       "metavar": "show",
+       "name": "show"
+      },
+      {
+       "help": "Approve and merge a proposal (applies the change in SecOps)",
+       "metavar": "approve",
+       "name": "approve"
+      },
+      {
+       "help": "Reject a proposal",
+       "metavar": "reject",
+       "name": "reject"
+      },
+      {
+       "help": "Abandon an approved manual-apply proposal (nothing is changed)",
+       "metavar": "abandon",
+       "name": "abandon"
+      },
+      {
+       "help": "Record that an approved manual-apply proposal was applied",
+       "metavar": "mark-applied",
+       "name": "mark-applied"
+      }
+     ],
+     "type": null
+    }
+   ],
+   "description": "Review and decide change proposals.\n\nWrite commands (approve, reject, abandon, mark-applied) need an operator identity:\n  --operator <id>, else SECOPS_OPERATOR_ID, else the verified email of your\n  Application Default Credentials (gcloud auth application-default login).\nAgent handles (@name) are refused. approve requires --sha256 from `proposals show`.",
+   "epilog": null,
+   "formatter_class": "RawDescriptionHelpFormatter"
+  },
+  "secops proposals abandon": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "proposal_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "reason",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--reason"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "operator",
+     "help": "Operator identity (default: SECOPS_OPERATOR_ID, then verified ADC email)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--operator"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output raw JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops proposals approve": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "proposal_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "sha256",
+     "help": "Content SHA-256 shown by `proposals show`",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--sha256"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "note",
+     "help": "Approval note",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--note"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "override_preflight",
+     "help": "Approve despite a failed preflight",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--override-preflight"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "override_reason",
+     "help": "Required with --override-preflight",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--override-reason"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "operator",
+     "help": "Operator identity (default: SECOPS_OPERATOR_ID, then verified ADC email)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--operator"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output raw JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops proposals list": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "choices": [
+      "'OPEN'",
+      "'MERGED'",
+      "'REJECTED'"
+     ],
+     "const": "None",
+     "default": "None",
+     "dest": "status",
+     "help": "Filter by status",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--status"
+     ],
+     "required": false,
+     "type": "upper"
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "subsystem",
+     "help": "Filter by subsystem",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--subsystem"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output raw JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops proposals mark-applied": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "proposal_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "note",
+     "help": "What was applied, and where",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--note"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "operator",
+     "help": "Operator identity (default: SECOPS_OPERATOR_ID, then verified ADC email)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--operator"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output raw JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops proposals reject": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "proposal_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "reason",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--reason"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "operator",
+     "help": "Operator identity (default: SECOPS_OPERATOR_ID, then verified ADC email)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--operator"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output raw JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops proposals show": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "proposal_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output raw JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
     }
    ],
    "description": null,

@@ -45,7 +45,7 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
     * `@timestamp-integrity-agent`: Ingestion latency hygiene and NTP clock skew / timestamp drift specialist.
     * `@rule-conflict-agent`: Semantic rule overlap, contradiction, and redundancy (COS) auditor.
     * `@sql-analyst`: Natural language to GoogleSQL / Pipe Syntax security analytics specialist.
-  * **Web console (`secops_engine_sdk/clients/web/`, `secops-web`)**: FastAPI console that hosts the agent fleet runtime (scheduled patrols, chat dispatch, issue lifecycle) and the human approval flow for agent proposals.
+  * **Web console (`secops_engine_sdk/clients/web/`, `secops-web`)**: FastAPI console over the shared agent runtime (`agents/runtime`: scheduled patrols, chat dispatch, issue lifecycle) with the human approval flow for agent proposals. The same runtime runs headless with `secops fleet run`, and `secops proposals` makes the same approval decisions from the CLI.
   * **Universal Capability Registry (`engine.facade`)**: Modular registered capabilities for direct Python SDK and AI agent integration.
   * **Agent-Safe Metadata**: each capability is classified by `kind`, `domain`, and result-set `cardinality`; collection-returning (`unbounded`) queries carry a `require_filter_for_unbounded_query` policy so MCP tools and autonomous agents cannot enumerate an entire tenant unfiltered.
 
@@ -198,6 +198,26 @@ secops-web
 
 > The desktop (PySide6) and terminal (Textual) clients were retired. The CLI and the web console
 > are the supported front ends.
+
+### 6. Running the fleet headless and deciding proposals from the CLI
+```bash
+# Run the agent fleet without the web console (systemd, container); stops on SIGINT/SIGTERM.
+secops fleet run                 # or: secops fleet run --duration 3600
+
+# Review and decide change proposals with the same checks as the web console.
+secops proposals list --status OPEN
+secops proposals show <proposal-id>            # prints the content SHA-256
+secops proposals approve <proposal-id> --sha256 <digest> [--note "..."]
+secops proposals reject <proposal-id> --reason "..."
+secops proposals mark-applied <proposal-id> --note "..."   # manual-apply proposals
+secops proposals abandon <proposal-id> --reason "..."
+```
+
+Write commands record an operator identity, resolved in this order: `--operator`, then
+`SECOPS_OPERATOR_ID`, then the email of your Application Default Credentials verified by Google
+(`gcloud auth application-default login`; service-account ADC works too). There is no default
+identity, and agent handles (`@name`) are refused. Exit codes: 0 ok, 2 usage or missing identity
+or digest, 3 approval policy refused, 4 stale target or state conflict, 1 other errors.
 
 ---
 

@@ -17689,12 +17689,50 @@
     "name": "raw",
     "repr": true,
     "type": "Dict[str, Any]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "instance_found",
+    "repr": true,
+    "type": "Optional[bool]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "instance_configured",
+    "repr": true,
+    "type": "Optional[bool]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "instance_environment",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "instance_display_name",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "runnable",
+    "repr": true,
+    "type": "Optional[bool]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, name: str, action_id: str, integration_id: Optional[str] = None, integration_instance: Optional[str] = None, display_name: Optional[str] = None, type: Optional[str] = None, creator: Optional[str] = None, action_reasoning: Optional[str] = None, parameters: Dict[str, Any] = <factory>, target_entities: List[Dict[str, Any]] = <factory>, additional_data: Dict[str, Any] = <factory>, metadata: Dict[str, Any] = <factory>, created_at: Optional[datetime] = None, updated_at: Optional[datetime] = None, raw: Dict[str, Any] = <factory>) -> None",
-   "__repr__": "(self)"
+   "__init__": "(self, name: str, action_id: str, integration_id: Optional[str] = None, integration_instance: Optional[str] = None, display_name: Optional[str] = None, type: Optional[str] = None, creator: Optional[str] = None, action_reasoning: Optional[str] = None, parameters: Dict[str, Any] = <factory>, target_entities: List[Dict[str, Any]] = <factory>, additional_data: Dict[str, Any] = <factory>, metadata: Dict[str, Any] = <factory>, created_at: Optional[datetime] = None, updated_at: Optional[datetime] = None, raw: Dict[str, Any] = <factory>, instance_found: Optional[bool] = None, instance_configured: Optional[bool] = None, instance_environment: Optional[str] = None, instance_display_name: Optional[str] = None, runnable: Optional[bool] = None) -> None",
+   "__repr__": "(self)",
+   "final_risk_score": "property",
+   "status": "property",
+   "target_entity_details": "property"
   }
  },
  "RemediationPlan": {
@@ -17844,6 +17882,106 @@
    "__init__": "(self, name: str, plan_id: str, alert_name: Optional[str] = None, case_id: Optional[int] = None, alert_id: Optional[str] = None, siem_alert_id: Optional[str] = None, agent_session_id: Optional[str] = None, state: str = 'REMEDIATION_PLAN_STATE_UNSPECIFIED', trigger_type: Optional[str] = None, status_details: Optional[str] = None, agent_classified_use_case: Optional[str] = None, plan_data: Dict[str, Any] = <factory>, planning_summary: Optional[str] = None, usage_metadata: Dict[str, Any] = <factory>, involved_entities: List[Dict[str, Any]] = <factory>, actions: List[RemediationAction] = <factory>, created_at: Optional[datetime] = None, updated_at: Optional[datetime] = None, raw: Dict[str, Any] = <factory>) -> None",
    "__repr__": "(self)",
    "id": "property"
+  }
+ },
+ "RemediationPlanActionBatch": {
+  "bases": [
+   "UniversalBatchMixin"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "actions",
+    "repr": true,
+    "type": "List[RemediationAction]"
+   },
+   {
+    "init": true,
+    "name": "plan_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "plan_name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "'REMEDIATION_PLAN_STATE_UNSPECIFIED'",
+    "init": true,
+    "name": "plan_state",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "status_details",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "case_id",
+    "repr": true,
+    "type": "Optional[int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "alert_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "siem_alert_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "alert_name",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "True",
+    "init": true,
+    "name": "instance_status_included",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "provenance",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   },
+   {
+    "default_factory": "RemediationPlanActionBatch.<lambda>",
+    "init": true,
+    "name": "retrieved_at",
+    "repr": true,
+    "type": "datetime"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, actions: List[RemediationAction], plan_id: str, plan_name: str = '', plan_state: str = 'REMEDIATION_PLAN_STATE_UNSPECIFIED', status_details: Optional[str] = None, case_id: Optional[int] = None, alert_id: Optional[str] = None, siem_alert_id: Optional[str] = None, alert_name: Optional[str] = None, instance_status_included: bool = True, provenance: Dict[str, Any] = <factory>, retrieved_at: datetime = <factory>) -> None",
+   "__repr__": "(self)",
+   "_items_field": "attr 'actions'"
   }
  },
  "RemediationPlanBatch": {

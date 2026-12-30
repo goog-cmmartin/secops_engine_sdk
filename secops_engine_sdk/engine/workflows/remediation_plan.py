@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 from secops_engine_sdk.engine.domain import (
     RemediationAction,
     RemediationPlan,
+    RemediationPlanActionBatch,
     RemediationPlanBatch,
 )
 from secops_engine_sdk.engine.parsing import parse_timestamp
@@ -182,8 +183,95 @@ class GetAgenticResponsePlanWorkflow:
         raise ValueError("Either case_id or plan_id must be provided to retrieve an agentic response plan.")
 
 
+def normalize_plan_id(plan_id: Union[str, int]) -> str:
+    """Returns the numeric plan ID from an ID or plan resource name.
+
+    The API only accepts positive integers; anything else makes the actions
+    endpoint answer HTTP 500 (and the client retry), so reject it up front.
+    """
+    if isinstance(plan_id, bool):
+        raise ValueError(f"plan_id must be a positive integer or plan resource name, got {plan_id!r}")
+    raw = _clean_id(plan_id) if isinstance(plan_id, (str, int)) else ""
+    if not raw.isdigit() or int(raw) < 1:
+        raise ValueError(f"plan_id must be a positive integer or plan resource name, got {plan_id!r}")
+    return str(int(raw))
+
+
+class ListRemediationPlanActionsWorkflow:
+    """Lists the actions of one remediation plan, with plan context and instance status.
+
+    Live behaviour (gus-sdl, 2026-12-30): the actions endpoint never returns a
+    next-page token and its ``totalSize`` equals the number returned, so any
+    ``pageSize`` silently drops actions; this workflow always fetches all. It also
+    returns ``{}`` for a plan that does not exist, so the plan is fetched first:
+    a missing plan raises the server's 404 instead of looking like an empty plan.
+    """
+
+    def __init__(self, adapter: Any, instances_workflow: Any = None):
+        self.adapter = adapter
+        if instances_workflow is None:
+            from secops_engine_sdk.engine.workflows.integration import ListIntegrationInstancesWorkflow
+
+            instances_workflow = ListIntegrationInstancesWorkflow(adapter)
+        self.instances_workflow = instances_workflow
+
+    def execute(
+        self,
+        plan_id: Union[str, int],
+        include_instance_status: bool = True,
+    ) -> RemediationPlanActionBatch:
+        pid = normalize_plan_id(plan_id)
+        plan = parse_remediation_plan(self.adapter.get_remediation_plan(pid))  # 404 propagates
+
+        res = self.adapter.list_remediation_actions(plan_id=pid)
+        raw_actions = res.get("remediationActions") or []
+        if not isinstance(raw_actions, list):
+            raise ValueError(f"Unexpected 'remediationActions' type in response: {type(raw_actions).__name__}")
+        actions = [parse_remediation_action(a) for a in raw_actions if isinstance(a, dict)]
+
+        instances_seen: Optional[int] = None
+        if include_instance_status:
+            # One call for every instance; errors propagate (no silent "unknown" status).
+            by_id = {inst.identifier: inst for inst in self.instances_workflow.execute()}
+            instances_seen = len(by_id)
+            for action in actions:
+                ref = _clean_id(action.integration_instance) if action.integration_instance else ""
+                if not ref:
+                    continue  # no instance referenced: status stays unknown (None)
+                inst = by_id.get(ref)
+                action.instance_found = inst is not None
+                action.instance_configured = bool(inst.is_configured) if inst else False
+                action.instance_environment = inst.environment if inst else None
+                action.instance_display_name = inst.display_name if inst else None
+                action.runnable = bool(inst and inst.is_configured)
+
+        return RemediationPlanActionBatch(
+            actions=actions,
+            plan_id=pid,
+            plan_name=plan.name,
+            plan_state=plan.state,
+            status_details=plan.status_details,
+            case_id=plan.case_id,
+            alert_id=plan.alert_id,
+            siem_alert_id=plan.siem_alert_id,
+            alert_name=plan.alert_name,
+            instance_status_included=include_instance_status,
+            provenance={
+                "endpoints": ["remediationPlans/{plan_id}", "remediationPlans/{plan_id}/remediationActions"]
+                + (["integrations/-/integrationInstances"] if include_instance_status else []),
+                "actions_listed": len(actions),
+                "plan_embedded_action_count": len(plan.actions),
+                "integration_instances_seen": instances_seen,
+            },
+        )
+
+
 class ListRemediationActionsWorkflow:
-    """Lists actions for a specific remediation plan."""
+    """Lists actions for a specific remediation plan (one raw page).
+
+    Superseded by ListRemediationPlanActionsWorkflow: the server ignores page
+    tokens and ``page_size`` drops actions without notice.
+    """
 
     def __init__(self, adapter: Optional["GoogleSecOpsAdapter"] = None):
         if adapter is None:

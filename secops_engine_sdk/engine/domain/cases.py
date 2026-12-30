@@ -728,6 +728,32 @@ class RemediationAction:
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     raw: Dict[str, Any] = field(default_factory=dict)
+    # Integration-instance status (set by list_remediation_plan_actions; None when not
+    # requested, or when the action references no instance).
+    instance_found: Optional[bool] = None
+    instance_configured: Optional[bool] = None
+    instance_environment: Optional[str] = None
+    instance_display_name: Optional[str] = None
+    runnable: Optional[bool] = None
+
+    @property
+    def status(self) -> Optional[str]:
+        """Plan-side action status from ``additionalData.action_status`` (e.g. ``"Planned"``)."""
+        val = (self.additional_data or {}).get("action_status")
+        return str(val) if val is not None else None
+
+    @property
+    def final_risk_score(self) -> Optional[str]:
+        """REMa impact analysis ``final_risk_score`` (e.g. ``"Low"``, ``"Unknown"``)."""
+        impact = (self.metadata or {}).get("impact_analysis")
+        val = impact.get("final_risk_score") if isinstance(impact, dict) else None
+        return str(val) if val is not None else None
+
+    @property
+    def target_entity_details(self) -> List[Dict[str, Any]]:
+        """Targets with type and REMa reasoning (``additionalData.target_entities_details``)."""
+        details = (self.additional_data or {}).get("target_entities_details")
+        return [d for d in details if isinstance(d, dict)] if isinstance(details, list) else []
 
 
 @dataclass
@@ -775,6 +801,25 @@ class RemediationPlanBatch:
 
     def __getitem__(self, index: int) -> RemediationPlan:
         return self.plans[index]
+
+
+@dataclass
+class RemediationPlanActionBatch(UniversalBatchMixin):
+    """Actions of one remediation plan (ListRemediationPlanActions), with plan context."""
+
+    _items_field = "actions"
+    actions: List[RemediationAction]
+    plan_id: str
+    plan_name: str = ""
+    plan_state: str = "REMEDIATION_PLAN_STATE_UNSPECIFIED"
+    status_details: Optional[str] = None
+    case_id: Optional[int] = None
+    alert_id: Optional[str] = None
+    siem_alert_id: Optional[str] = None
+    alert_name: Optional[str] = None
+    instance_status_included: bool = True
+    provenance: Dict[str, Any] = field(default_factory=dict)
+    retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # Ergonomic Aliases

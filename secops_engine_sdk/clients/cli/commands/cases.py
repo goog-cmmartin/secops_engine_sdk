@@ -8,6 +8,23 @@ import sys
 from secops_engine_sdk.clients.cli._common import make_engine
 
 
+# Matched against the end of the normalized name, so "change Password At Next Login" stays visible.
+_SECRET_PARAM_SUFFIXES = (
+    "password", "passwd", "secret", "token", "apikey", "privatekey", "credential", "credentials",
+)
+
+
+def _mask_secret_params(params):
+    """Masks parameter values whose name looks like a credential (display only)."""
+    if not isinstance(params, dict):
+        return params
+    masked = {}
+    for key, value in params.items():
+        norm = str(key).lower().replace(" ", "").replace("_", "").replace("-", "")
+        hit = norm.endswith(_SECRET_PARAM_SUFFIXES)
+        masked[key] = "[MASKED]" if hit and value not in (None, "") else value
+    return masked
+
 def add_case_parser(subparsers):
     # Case Investigate command
     case_parser = subparsers.add_parser("case", help="Search cases, investigate workspace, and manage comments")
@@ -174,6 +191,17 @@ def add_case_parser(subparsers):
 
     case_plan_cmd = case_sub.add_parser("remediation-plan", help="Get a specific AI-generated agentic response / remediation plan")
     case_plan_cmd.add_argument("plan_id", help="Remediation Plan ID (e.g. 45)")
+
+    case_plan_actions_cmd = case_sub.add_parser(
+        "remediation-actions",
+        help="List every action in a remediation plan, with origin and integration-instance status",
+    )
+    case_plan_actions_cmd.add_argument("plan_id", help="Remediation Plan ID (e.g. 1000)")
+    case_plan_actions_cmd.add_argument("--no-instance-status", action="store_false", dest="instance_status",
+                                       help="Skip the integration-instance lookup")
+    case_plan_actions_cmd.add_argument("--json", action="store_true", help="Output raw JSON")
+    case_plan_actions_cmd.add_argument("--show-secrets", action="store_true",
+                                       help="Print password/secret/token parameter values instead of masking them")
 
     case_response_plan_cmd = case_sub.add_parser("response-plan", help="Retrieve an agentic response plan by case ID or plan ID")
     case_response_plan_cmd.add_argument("identifier", help="Case ID or Plan ID")
@@ -882,6 +910,62 @@ def run_case_cli(args):
                     print(f"       Integration : {act.integration_id}")
                 if act.action_reasoning:
                     print(f"       Reasoning   : {act.action_reasoning}")
+
+    elif args.case_action == "remediation-actions":
+        batch = engine.list_remediation_plan_actions(args.plan_id, include_instance_status=args.instance_status)
+
+        def _params(params):
+            # REMa can propose credentials as parameters (e.g. a new user password).
+            return params if args.show_secrets else _mask_secret_params(params)
+
+        if args.json:
+            import json
+            from dataclasses import asdict
+
+            rows = []
+            for act in batch.actions:
+                row = asdict(act)
+                row.pop("raw", None)
+                row["parameters"] = _params(act.parameters)
+                row.update(status=act.status, final_risk_score=act.final_risk_score)
+                rows.append(row)
+            print(json.dumps(rows, indent=2, default=str))
+            return
+        print(f"\n=== REMEDIATION PLAN {batch.plan_id} ACTIONS ({len(batch.actions)}) ===")
+        print(f"     State   : {batch.plan_state}")
+        print(f"     Case ID : {batch.case_id}")
+        print(f"     Alert   : {batch.alert_name or batch.alert_id}")
+        if batch.status_details:
+            print(f"     Details : {batch.status_details}")
+        origin_badges = {"ACTION_INSTANCE_CREATOR_AI": "[AI]", "ACTION_INSTANCE_CREATOR_USER": "[ANALYST]"}
+        for a_idx, act in enumerate(batch.actions, 1):
+            origin = origin_badges.get(act.creator or "", f"[{act.creator or '?'}]")
+            kind = "[GENERATED]" if act.type == "ACTION_ORIGIN_TYPE_GENERATED" else ""
+            if not batch.instance_status_included:
+                inst = ""
+            elif act.instance_found is None:
+                inst = "[NO INSTANCE REF]"
+            elif not act.instance_found:
+                inst = "[INSTANCE MISSING]"
+            elif not act.instance_configured:
+                inst = "[UNCONFIGURED]"
+            else:
+                inst = f"[READY env={act.instance_environment}]"
+            print(f"\n [{a_idx}] {act.display_name} ({act.integration_id}) {origin}{kind} {inst}".rstrip())
+            print(f"       ID: {act.action_id} | status: {act.status or '-'} | risk: {act.final_risk_score or '-'}")
+            targets = act.target_entity_details or act.target_entities
+            if targets:
+                names = [
+                    f"{t.get('entity_type') + ':' if t.get('entity_type') else ''}"
+                    f"{t.get('entity_identifier') or t.get('identifier')}"
+                    for t in targets
+                ]
+                print(f"       Targets: {', '.join(names)}")
+            if act.parameters:
+                print(f"       Params : {_params(act.parameters)}")
+            if act.action_reasoning:
+                print(f"       Why    : {act.action_reasoning}")
+        print()
 
     elif args.case_action == "response-plan":
         print(f"\n[CLI] Retrieving Agentic Response Plan for {args.identifier}...")

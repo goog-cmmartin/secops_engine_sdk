@@ -395,6 +395,26 @@
     "case.comment"
    ]
   },
+  "case.remediation_plan.actions.list": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.remediation_plan.actions.list",
+   "cardinality": "bounded",
+   "category": "case",
+   "composed": false,
+   "description": "Lists every action in one Remediation Agent (REMa) plan (AI-suggested or analyst-added) with target entities, parameters, reasoning, status and risk score, plus the plan's case/alert context and, by default, whether each action's integration instance still exists and is configured. Not the actions available in the environment.",
+   "domain": "case",
+   "evidence_path": "evidence/case/remediation_plan_actions",
+   "filter_params": null,
+   "handler_signature": "(plan_id: Union[builtins.int, builtins.str], include_instance_status: builtins.bool = True) -> secops_engine_sdk.engine.domain.RemediationPlanActionBatch",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "list_remediation_plan_actions",
+   "name": "List Remediation Plan Actions",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
   "case.remediation_plan.get": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -5709,6 +5729,27 @@
     "case.comment"
    ]
   },
+  "case.remediation_plan.actions.list": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.remediation_plan.actions.list",
+   "cardinality": "bounded",
+   "category": "case",
+   "composed": false,
+   "description": "Lists every action in one Remediation Agent (REMa) plan (AI-suggested or analyst-added) with target entities, parameters, reasoning, status and risk score, plus the plan's case/alert context and, by default, whether each action's integration instance still exists and is configured. Not the actions available in the environment.",
+   "domain": "case",
+   "evidence_path": "evidence/case/remediation_plan_actions",
+   "filter_params": null,
+   "handler_name": "list_remediation_plan_actions",
+   "handler_signature": "(plan_id: Union[builtins.int, builtins.str], include_instance_status: builtins.bool = True) -> secops_engine_sdk.engine.domain.RemediationPlanActionBatch",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "list_remediation_plan_actions",
+   "name": "List Remediation Plan Actions",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
   "case.remediation_plan.get": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -11022,6 +11063,7 @@
   "list_playbook_categories": "() -> List[secops_engine_sdk.engine.domain.PlaybookCategory]",
   "list_preview_features": "(enabled_only: builtins.bool = False, query: builtins.str = '', limit: builtins.int = 100) -> secops_engine_sdk.engine.domain.PreviewFeatureBatch",
   "list_remediation_actions": "(plan_id: Union[builtins.int, builtins.str], page_size: Union[None, builtins.int] = None, page_token: Union[None, builtins.str] = None) -> List[secops_engine_sdk.engine.domain.RemediationAction]",
+  "list_remediation_plan_actions": "(plan_id: Union[builtins.int, builtins.str], include_instance_status: builtins.bool = True) -> secops_engine_sdk.engine.domain.RemediationPlanActionBatch",
   "list_remediation_plans": "(case_id: Union[None, builtins.int, builtins.str] = None, filter: Union[None, builtins.str] = None, page_size: Union[None, builtins.int] = None, page_token: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.RemediationPlanBatch",
   "list_remote_agents": "(state_filter: Union[None, builtins.str] = None) -> List[secops_engine_sdk.engine.domain.RemoteAgent]",
   "list_rule_deployments": "(page_size: builtins.int = 1000, page_token: Union[None, builtins.str] = None, all_pages: builtins.bool = False, max_results: Union[None, builtins.int] = None) -> secops_engine_sdk.engine.domain.RuleDeploymentListResult",
@@ -11255,7 +11297,7 @@
   "_list_log_types_wf",
   "_list_playbook_cats_wf",
   "_list_preview_features_wf",
-  "_list_remediation_actions_wf",
+  "_list_remediation_plan_actions_wf",
   "_list_remediation_plans_wf",
   "_list_remote_agents_wf",
   "_list_rule_deployments_wf",

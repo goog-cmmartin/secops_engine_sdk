@@ -10,10 +10,13 @@ from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
 try:
     from fastapi.testclient import TestClient
     import secops_engine_sdk.clients.web.server as web_server
-    from secops_engine_sdk.clients.web.server import app, fleet
+    from secops_engine_sdk.clients.web.server import app
+    from secops_engine_sdk.clients.web import auth as web_auth
+    from secops_engine_sdk.clients.web.routes import gastown as web_gastown
+    fleet = web_server.runtime.fleet
 except ModuleNotFoundError:
     TestClient = None  # type: ignore[assignment]
-    web_server = app = fleet = None  # type: ignore[assignment]
+    web_server = app = fleet = web_auth = web_gastown = None  # type: ignore[assignment]
 
 # Explicit test fixtures. Production no longer seeds default todos, so every test
 # that needs tasks creates them in an isolated temp store (never the live store).
@@ -60,7 +63,7 @@ class GasTownParameterCoherenceTest(unittest.TestCase):
         self.store = LocalFileEvidenceStore(base_dir=self._tmp.name)
         _seed(self.store)
 
-        self._patches = [mock.patch.object(web_server, "evidence_store", self.store)]
+        self._patches = [mock.patch.object(web_server.runtime, "evidence_store", self.store)]
         for agent in fleet.values():
             if hasattr(agent, "evidence_store"):
                 self._patches.append(mock.patch.object(agent, "evidence_store", self.store))
@@ -69,7 +72,7 @@ class GasTownParameterCoherenceTest(unittest.TestCase):
 
         self.client = TestClient(
             app,
-            headers={"X-SecOps-Token": web_server.WEB_API_TOKEN},
+            headers={"X-SecOps-Token": web_auth.WEB_API_TOKEN},
         )
 
     def tearDown(self):
@@ -244,14 +247,14 @@ class EscalationAckAndApprovalTrustTest(unittest.TestCase):
         self.store = LocalFileEvidenceStore(base_dir=self._tmp.name)
         _seed(self.store)
         self._patches = [
-            mock.patch.object(web_server, "evidence_store", self.store),
-            mock.patch.object(web_server, "ESCALATION_ACKS_PATH", Path(self._tmp.name) / "escalation_acks.json"),
+            mock.patch.object(web_server.runtime, "evidence_store", self.store),
+            mock.patch.object(web_gastown, "ESCALATION_ACKS_PATH", Path(self._tmp.name) / "escalation_acks.json"),
         ]
         for patcher in self._patches:
             patcher.start()
         self.client = TestClient(
             app,
-            headers={"X-SecOps-Token": web_server.WEB_API_TOKEN},
+            headers={"X-SecOps-Token": web_auth.WEB_API_TOKEN},
         )
 
     def tearDown(self):

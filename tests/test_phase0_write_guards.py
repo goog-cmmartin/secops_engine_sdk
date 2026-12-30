@@ -221,7 +221,10 @@ class Phase0ApprovalAndAdapterValidationTest(unittest.TestCase):
 class Phase0WebServerSecurityTest(unittest.TestCase):
     def test_web_server_source_guards_cors_auth_and_tuning_deploy(self):
         repo_root = Path(__file__).resolve().parent.parent
-        server_src = (repo_root / "secops_engine_sdk" / "clients" / "web" / "server.py").read_text(encoding="utf-8")
+        server_src = "\n".join(
+            p.read_text(encoding="utf-8")
+            for p in sorted((repo_root / "secops_engine_sdk" / "clients" / "web").rglob("*.py"))
+        )
         index_src = (repo_root / "secops_engine_sdk" / "clients" / "web" / "static" / "index.html").read_text(encoding="utf-8")
         app_js = (repo_root / "secops_engine_sdk" / "clients" / "web" / "static" / "app.js").read_text(encoding="utf-8")
 
@@ -240,6 +243,7 @@ class Phase0WebServerSecurityTest(unittest.TestCase):
         except ImportError:
             self.skipTest("fastapi not installed in active environment")
         import secops_engine_sdk.clients.web.server as srv
+        from secops_engine_sdk.clients.web import auth as web_auth
 
         with patch.dict(os.environ, {"SECOPS_WEB_API_TOKEN": "test-secret-token", "SECOPS_OPERATOR_ID": "operator@corp"}, clear=False):
             client = TestClient(srv.app)
@@ -257,10 +261,10 @@ class Phase0WebServerSecurityTest(unittest.TestCase):
 
         with patch.dict(os.environ, {"SECOPS_WEB_API_TOKEN": ""}, clear=False):
             with self.assertRaises(RuntimeError):
-                srv.validate_web_bind_host("0.0.0.0")
+                web_auth.validate_web_bind_host("0.0.0.0")
 
         # "testclient" must not be in production LOOPBACK_HOSTS
-        self.assertNotIn("testclient", srv.LOOPBACK_HOSTS)
+        self.assertNotIn("testclient", web_auth.LOOPBACK_HOSTS)
 
         # Loopback socket + loopback Host header injects token; DNS-rebinding Host header does not
         with patch.dict(os.environ, {"SECOPS_WEB_API_TOKEN": "loopback-secret"}, clear=False):
@@ -272,7 +276,7 @@ class Phase0WebServerSecurityTest(unittest.TestCase):
             rebind_root = rebind_client.get("/")
             self.assertNotIn('<meta name="secops-api-token"', rebind_root.text)
             self.assertNotIn("loopback-secret", rebind_root.text)
-            self.assertNotIn(srv.SESSION_COOKIE_NAME, rebind_root.cookies)
+            self.assertNotIn(web_auth.SESSION_COOKIE_NAME, rebind_root.cookies)
 
         # x-goog-authenticated-user-email is ignored unless SECOPS_TRUST_IAP_HEADERS=1
         with patch.dict(
@@ -288,7 +292,7 @@ class Phase0WebServerSecurityTest(unittest.TestCase):
                 "X-SecOps-Token": "test-secret-token",
                 "x-goog-authenticated-user-email": "accounts.google.com:spoofed@corp",
             })
-            prop_id = srv.proposal_manager.create_proposal(ChangeProposal(
+            prop_id = srv.runtime.proposal_manager.create_proposal(ChangeProposal(
                 id="",
                 title="Verify IAP header trust boundary",
                 author="@parser-doctor",
@@ -301,13 +305,13 @@ class Phase0WebServerSecurityTest(unittest.TestCase):
             try:
                 resp = spoof_req.post(
                     f"/api/proposals/{prop_id}/approve",
-                    json={"expected_content_sha256": srv.proposal_manager.get_proposal(prop_id).content_sha256},
+                    json={"expected_content_sha256": srv.runtime.proposal_manager.get_proposal(prop_id).content_sha256},
                 )
                 self.assertEqual(resp.status_code, 200)
-                merged = srv.proposal_manager.get_proposal(prop_id)
+                merged = srv.runtime.proposal_manager.get_proposal(prop_id)
                 self.assertEqual(merged.merged_by, "real-local-operator")
             finally:
-                for d in (srv.proposal_manager.open_dir, srv.proposal_manager.merged_dir):
+                for d in (srv.runtime.proposal_manager.open_dir, srv.runtime.proposal_manager.merged_dir):
                     (d / f"{prop_id}.md").unlink(missing_ok=True)
 
     def test_proposal_lock_recovers_after_stale_lockfile(self):

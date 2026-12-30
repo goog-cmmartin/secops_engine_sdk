@@ -185,13 +185,13 @@ class WebHardeningTest(unittest.TestCase):
         return self.client.post("/api/messages", json=payload)
 
     def test_messages_reject_widgets_and_lookalike_handles(self):
-        with patch.object(self.srv.dispatcher, "dispatch", MagicMock()):
+        with patch.object(self.srv.runtime.dispatcher, "dispatch", MagicMock()):
             self.assertEqual(self._post(widget={"type": "rule_decay_card", "total_rules": "<img src=x>"}).status_code, 400)
             for handle in ("@Feed-Agent", "@feed-agent\u200b", "@someone-else", "\uff20feed-agent"):
                 self.assertEqual(self._post(sender_handle=handle).status_code, 403, handle)
             self.assertEqual(self._post(sender_handle="@operator").status_code, 200)
             self.assertEqual(self._post(sender_handle="Alice").status_code, 200)
-        self.srv.chat_store.clear_topic(stream="zz-phase6", topic="guards")
+        self.srv.runtime.chat_store.clear_topic(stream="zz-phase6", topic="guards")
 
     def test_schedule_and_config_routes_validate_and_preserve_schedule(self):
         handle = "@rule-troubleshooter"
@@ -217,8 +217,10 @@ class IapVerificationTest(unittest.TestCase):
         except ImportError:  # pragma: no cover
             self.skipTest("cryptography not installed")
         import secops_engine_sdk.clients.web.server as srv
+        from secops_engine_sdk.clients.web import auth as web_auth
 
         self.srv = srv
+        self.web_auth = web_auth
         key = ec.generate_private_key(ec.SECP256R1())
         self.private_pem = key.private_bytes(
             serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
@@ -232,7 +234,7 @@ class IapVerificationTest(unittest.TestCase):
         from google.auth import crypt, jwt as google_jwt
 
         now = int(time.time())
-        claims = {"iss": self.srv.IAP_ISSUER, "aud": "/projects/1/global/backendServices/2",
+        claims = {"iss": self.web_auth.IAP_ISSUER, "aud": "/projects/1/global/backendServices/2",
                   "email": "alice@corp", "iat": now, "exp": now + 300, **overrides}
         signer = crypt.ES256Signer.from_string(self.private_pem, "test-kid")
         return google_jwt.encode(signer, claims).decode()
@@ -241,8 +243,8 @@ class IapVerificationTest(unittest.TestCase):
         request = MagicMock()
         request.headers = {"x-goog-iap-jwt-assertion": token}
         with patch.dict(os.environ, {"SECOPS_IAP_AUDIENCE": "/projects/1/global/backendServices/2"}), \
-                patch.object(self.srv, "_get_iap_certs", return_value=self.certs) as fetch:
-            return self.srv._verify_iap_jwt_email(request), fetch
+                patch.object(self.web_auth, "_get_iap_certs", return_value=self.certs) as fetch:
+            return self.web_auth._verify_iap_jwt_email(request), fetch
 
     def test_valid_assertion_uses_cached_keys(self):
         email, fetch = self._verify(self._token())

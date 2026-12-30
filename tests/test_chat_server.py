@@ -16,7 +16,11 @@ from secops_engine_sdk.engine.registry import WorkflowRegistry
 
 try:
     from fastapi.testclient import TestClient
-    from secops_engine_sdk.clients.web.server import WEB_API_TOKEN, app, chat_store, proposal_manager, engine, fleet
+    from secops_engine_sdk.clients.web.auth import WEB_API_TOKEN
+    from secops_engine_sdk.clients.web.server import app, runtime as _web_runtime
+    chat_store, proposal_manager, engine, fleet = (
+        _web_runtime.chat_store, _web_runtime.proposal_manager, _web_runtime.engine, _web_runtime.fleet
+    )
 except ModuleNotFoundError:
     TestClient = None  # type: ignore[assignment]
     WEB_API_TOKEN = app = chat_store = proposal_manager = engine = fleet = None  # type: ignore[assignment]
@@ -828,7 +832,9 @@ class FastApiServerEndpointsTest(unittest.TestCase):
         self.assertTrue(any(bt["name"] == "get_task_status" for bt in decay_agent.get("builtin_tools", [])))
         # Cadence mirrors the live scheduler config (default or persisted override),
         # not a hard-coded interval.
-        from secops_engine_sdk.clients.web.server import _format_cadence, fleet_scheduler
+        from secops_engine_sdk.clients.web.routes.agents import _format_cadence
+        from secops_engine_sdk.clients.web.server import runtime as _web_runtime
+        fleet_scheduler = _web_runtime.fleet_scheduler
         self.assertTrue(fleet_scheduler.has_schedule("@detection-decay-agent"))
         self.assertEqual(
             decay_agent.get("cadence"),

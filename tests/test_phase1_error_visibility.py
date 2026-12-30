@@ -262,7 +262,10 @@ class TestPhase1WebAndDemoHygiene(unittest.TestCase):
 
     def test_web_server_has_no_inert_adapter_or_fabricated_gastown_progress(self):
         legacy_proj = "-".join(("sdl", "preview", "americas"))
-        srv_src = (REPO_ROOT / "secops_engine_sdk" / "clients" / "web" / "server.py").read_text(encoding="utf-8")
+        srv_src = "\n".join(
+            p.read_text(encoding="utf-8")
+            for p in sorted((REPO_ROOT / "secops_engine_sdk" / "clients" / "web").rglob("*.py"))
+        )
         self.assertNotIn("_InertAdapterForWeb", srv_src)
         self.assertNotIn("from tests.test_helpers import", srv_src)
         for hardcoded in ('"95/100"', '"11/11"', '"91/92"', '"2m ago"', '"5m ago"', '"10m ago"', '"Just now"'):
@@ -278,6 +281,7 @@ class TestPhase1WebAndDemoHygiene(unittest.TestCase):
         try:
             from fastapi.testclient import TestClient
             import secops_engine_sdk.clients.web.server as web_server
+            from secops_engine_sdk.clients.web import auth as web_auth
         except ImportError:
             self.skipTest("fastapi not installed in test environment")
 
@@ -287,13 +291,13 @@ class TestPhase1WebAndDemoHygiene(unittest.TestCase):
 
         fake_eng = SimpleNamespace(
             adapter=disconnected,
-            registry=web_server.engine.registry,
+            registry=web_server.runtime.engine.registry,
             analyze_log_costs=lambda **kw: disconnected.execute_dashboard_query(),
         )
-        with patch.object(web_server, "engine", fake_eng):
+        with patch.object(web_server.runtime, "engine", fake_eng):
             client = TestClient(
                 web_server.app,
-                headers={"X-SecOps-Token": web_server.WEB_API_TOKEN},
+                headers={"X-SecOps-Token": web_auth.WEB_API_TOKEN},
             )
             resp = client.post("/api/log_cost/analyze")
             self.assertEqual(resp.status_code, 503)

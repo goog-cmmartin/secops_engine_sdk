@@ -66,22 +66,23 @@ class TestAttentionEndpoints(unittest.TestCase):
 
     def setUp(self) -> None:
         from secops_engine_sdk.clients.web import server
+        from secops_engine_sdk.clients.web import auth as web_auth
         self.server = server
         self.client = TestClient(
             server.app,
-            headers={"X-SecOps-Token": server.WEB_API_TOKEN},
+            headers={"X-SecOps-Token": web_auth.WEB_API_TOKEN},
         )
         self.issue_id = "SOC-TEST-ATTENTION-ENDPOINTS"
         issue = _parser_issue(self.issue_id)
         issue.priority_score = 0  # lowest priority: must still survive the overview's top-N cut
-        server.lifecycle_manager.open_issue(issue, commit=False)
-        server.work_queue.record_attempt(self.issue_id, "fleet-worker", OUTCOME_ESCALATED, "3 attempts, no proposal")
-        server.work_queue.update_issue_status(self.issue_id, IssueLifecycleStatus.NEEDS_HUMAN.value)
+        server.runtime.lifecycle_manager.open_issue(issue, commit=False)
+        server.runtime.work_queue.record_attempt(self.issue_id, "fleet-worker", OUTCOME_ESCALATED, "3 attempts, no proposal")
+        server.runtime.work_queue.update_issue_status(self.issue_id, IssueLifecycleStatus.NEEDS_HUMAN.value)
 
     def tearDown(self) -> None:
-        issue = self.server.work_queue.get_issue(self.issue_id)
+        issue = self.server.runtime.work_queue.get_issue(self.issue_id)
         if issue and issue.status != IssueLifecycleStatus.CLOSED.value:
-            self.server.lifecycle_manager.close_issue_manually(self.issue_id, "test", "cleanup", commit=False)
+            self.server.runtime.lifecycle_manager.close_issue_manually(self.issue_id, "test", "cleanup", commit=False)
 
     def test_overview_includes_needs_human_issue(self) -> None:
         data = self.client.get("/api/gastown/overview").json()
@@ -97,7 +98,7 @@ class TestAttentionEndpoints(unittest.TestCase):
     def test_requeue_endpoint(self) -> None:
         res = self.client.post(f"/api/soc/issues/{self.issue_id}/requeue", json={"guidance": "try again"})
         self.assertEqual(res.status_code, 200, res.text)
-        self.assertEqual(self.server.work_queue.get_issue(self.issue_id).status, "AVAILABLE")
+        self.assertEqual(self.server.runtime.work_queue.get_issue(self.issue_id).status, "AVAILABLE")
         # Second requeue: no longer needs attention.
         self.assertEqual(self.client.post(f"/api/soc/issues/{self.issue_id}/requeue", json={}).status_code, 409)
 
@@ -105,7 +106,7 @@ class TestAttentionEndpoints(unittest.TestCase):
         self.assertEqual(self.client.post(f"/api/soc/issues/{self.issue_id}/close", json={"reason": ""}).status_code, 422)
         res = self.client.post(f"/api/soc/issues/{self.issue_id}/close", json={"reason": "resolved manually"})
         self.assertEqual(res.status_code, 200, res.text)
-        self.assertEqual(self.server.work_queue.get_issue(self.issue_id).status, "CLOSED")
+        self.assertEqual(self.server.runtime.work_queue.get_issue(self.issue_id).status, "CLOSED")
 
     def test_unknown_issue_404(self) -> None:
         self.assertEqual(self.client.post("/api/soc/issues/NOPE/requeue", json={}).status_code, 404)

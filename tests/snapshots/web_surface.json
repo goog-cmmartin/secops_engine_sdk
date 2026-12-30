@@ -8,6 +8,432 @@
  "middleware": [
   "BaseHTTPMiddleware"
  ],
+ "models": {
+  "AbandonProposalRequest": {
+   "properties": {
+    "abandoned_by": {
+     "default": "secops-operator",
+     "description": "Human deciding not to apply the change",
+     "title": "Abandoned By",
+     "type": "string"
+    },
+    "reason": {
+     "description": "Why the approved change will not be applied (min 10 chars)",
+     "title": "Reason",
+     "type": "string"
+    }
+   },
+   "required": [
+    "reason"
+   ],
+   "title": "AbandonProposalRequest",
+   "type": "object"
+  },
+  "AckEscalationRequest": {
+   "properties": {
+    "acked_by": {
+     "default": "secops-operator",
+     "description": "Operator acknowledging the escalation",
+     "title": "Acked By",
+     "type": "string"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional acknowledgement note",
+     "title": "Note"
+    }
+   },
+   "title": "AckEscalationRequest",
+   "type": "object"
+  },
+  "ApproveProposalRequest": {
+   "properties": {
+    "approval_note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Operator justification recorded with the merge",
+     "title": "Approval Note"
+    },
+    "expected_content_sha256": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "SHA-256 digest of the reviewed diff and payload (content_sha256 from GET /api/proposals/{id}). Required.",
+     "title": "Expected Content Sha256"
+    },
+    "merged_by": {
+     "default": "secops-operator",
+     "description": "Identifier of human approving mutation",
+     "title": "Merged By",
+     "type": "string"
+    },
+    "override_preflight": {
+     "default": false,
+     "description": "Explicitly approve despite a failed syntax preflight",
+     "title": "Override Preflight",
+     "type": "boolean"
+    },
+    "override_reason": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Required justification when override_preflight is set",
+     "title": "Override Reason"
+    }
+   },
+   "title": "ApproveProposalRequest",
+   "type": "object"
+  },
+  "ClaimIssueRequest": {
+   "properties": {
+    "agent_handle": {
+     "description": "Worker agent handle claiming work (e.g. '@parser-doctor')",
+     "title": "Agent Handle",
+     "type": "string"
+    },
+    "duration_seconds": {
+     "default": 300,
+     "description": "Lease duration in seconds",
+     "maximum": 3600,
+     "minimum": 10,
+     "title": "Duration Seconds",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "agent_handle"
+   ],
+   "title": "ClaimIssueRequest",
+   "type": "object"
+  },
+  "CloseIssueRequest": {
+   "properties": {
+    "operator": {
+     "default": "secops-operator",
+     "description": "Operator closing the issue",
+     "title": "Operator",
+     "type": "string"
+    },
+    "reason": {
+     "description": "Why the issue is closed",
+     "maxLength": 2000,
+     "minLength": 5,
+     "title": "Reason",
+     "type": "string"
+    }
+   },
+   "required": [
+    "reason"
+   ],
+   "title": "CloseIssueRequest",
+   "type": "object"
+  },
+  "CreateTodoRequest": {
+   "properties": {
+    "action_type": {
+     "title": "Action Type",
+     "type": "string"
+    },
+    "payload": {
+     "additionalProperties": true,
+     "title": "Payload",
+     "type": "object"
+    },
+    "rationale": {
+     "title": "Rationale",
+     "type": "string"
+    },
+    "target_agent": {
+     "title": "Target Agent",
+     "type": "string"
+    },
+    "target_resource_id": {
+     "title": "Target Resource Id",
+     "type": "string"
+    },
+    "title": {
+     "title": "Title",
+     "type": "string"
+    }
+   },
+   "required": [
+    "title",
+    "target_agent",
+    "target_resource_id",
+    "action_type",
+    "rationale"
+   ],
+   "title": "CreateTodoRequest",
+   "type": "object"
+  },
+  "DecideIssueRequest": {
+   "properties": {
+    "approver": {
+     "default": "secops-operator",
+     "description": "Identifier of the operator or authority",
+     "title": "Approver",
+     "type": "string"
+    },
+    "decision": {
+     "description": "Decision outcome: 'APPROVED' or 'REJECTED'",
+     "title": "Decision",
+     "type": "string"
+    },
+    "rationale": {
+     "default": "",
+     "description": "Operator rationale or notes",
+     "title": "Rationale",
+     "type": "string"
+    }
+   },
+   "required": [
+    "decision"
+   ],
+   "title": "DecideIssueRequest",
+   "type": "object"
+  },
+  "HeartbeatIssueRequest": {
+   "properties": {
+    "agent_handle": {
+     "description": "Lease holder agent handle",
+     "title": "Agent Handle",
+     "type": "string"
+    },
+    "duration_seconds": {
+     "default": 300,
+     "maximum": 3600,
+     "minimum": 10,
+     "title": "Duration Seconds",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "agent_handle"
+   ],
+   "title": "HeartbeatIssueRequest",
+   "type": "object"
+  },
+  "MarkAppliedRequest": {
+   "properties": {
+    "applied_by": {
+     "default": "secops-operator",
+     "description": "Human who applied the change in SecOps",
+     "title": "Applied By",
+     "type": "string"
+    },
+    "note": {
+     "description": "What was applied and where (min 10 chars)",
+     "title": "Note",
+     "type": "string"
+    }
+   },
+   "required": [
+    "note"
+   ],
+   "title": "MarkAppliedRequest",
+   "type": "object"
+  },
+  "PostMessageRequest": {
+   "properties": {
+    "content": {
+     "description": "Message text in Markdown format",
+     "title": "Content",
+     "type": "string"
+    },
+    "proposal_id": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional proposal identifier",
+     "title": "Proposal Id"
+    },
+    "sender_handle": {
+     "default": "@operator",
+     "description": "Sender handle",
+     "title": "Sender Handle",
+     "type": "string"
+    },
+    "sender_type": {
+     "default": "user",
+     "description": "Sender type ('user' or 'agent')",
+     "title": "Sender Type",
+     "type": "string"
+    },
+    "stream": {
+     "description": "Target stream name (e.g. 'detections')",
+     "title": "Stream",
+     "type": "string"
+    },
+    "topic": {
+     "description": "Target topic name (e.g. 'rule-proposals')",
+     "title": "Topic",
+     "type": "string"
+    },
+    "widget": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Optional UI widget payload",
+     "title": "Widget"
+    }
+   },
+   "required": [
+    "stream",
+    "topic",
+    "content"
+   ],
+   "title": "PostMessageRequest",
+   "type": "object"
+  },
+  "RejectProposalRequest": {
+   "properties": {
+    "reason": {
+     "description": "Explanation of why change was rejected",
+     "title": "Reason",
+     "type": "string"
+    },
+    "rejected_by": {
+     "default": "secops-operator",
+     "description": "Reviewer identifier",
+     "title": "Rejected By",
+     "type": "string"
+    }
+   },
+   "required": [
+    "reason"
+   ],
+   "title": "RejectProposalRequest",
+   "type": "object"
+  },
+  "ReleaseIssueRequest": {
+   "properties": {
+    "agent_handle": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Lease holder agent handle",
+     "title": "Agent Handle"
+    },
+    "force": {
+     "default": false,
+     "description": "Force release regardless of ownership",
+     "title": "Force",
+     "type": "boolean"
+    }
+   },
+   "title": "ReleaseIssueRequest",
+   "type": "object"
+  },
+  "RequeueIssueRequest": {
+   "properties": {
+    "guidance": {
+     "default": "",
+     "description": "Notes for the next worker attempt",
+     "maxLength": 2000,
+     "title": "Guidance",
+     "type": "string"
+    },
+    "operator": {
+     "default": "secops-operator",
+     "description": "Operator returning the issue to the pool",
+     "title": "Operator",
+     "type": "string"
+    }
+   },
+   "title": "RequeueIssueRequest",
+   "type": "object"
+  },
+  "UpdateTodoStatusRequest": {
+   "properties": {
+    "resolution": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Resolution note or dismissal explanation",
+     "title": "Resolution"
+    },
+    "resolved_by": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": "secops-operator",
+     "description": "Operator or agent resolving task",
+     "title": "Resolved By"
+    },
+    "status": {
+     "description": "Target status: PENDING, IN_PROGRESS, RESOLVED, DISMISSED",
+     "title": "Status",
+     "type": "string"
+    }
+   },
+   "required": [
+    "status"
+   ],
+   "title": "UpdateTodoStatusRequest",
+   "type": "object"
+  }
+ },
+ "precedence": [
+  "GET /api/feeds/audit before /api/feeds/{feed_id}",
+  "GET /api/playbooks/audit before /api/playbooks/{workflow_identifier}"
+ ],
  "routes": [
   {
    "body_params": [],
@@ -682,7 +1108,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.AckEscalationRequest"
+     "type": "model:AckEscalationRequest"
     }
    ],
    "endpoint": "ack_escalation",
@@ -1179,7 +1605,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.PostMessageRequest"
+     "type": "model:PostMessageRequest"
     }
    ],
    "endpoint": "post_message",
@@ -1664,7 +2090,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.AbandonProposalRequest"
+     "type": "model:AbandonProposalRequest"
     }
    ],
    "endpoint": "abandon_proposal",
@@ -1696,7 +2122,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.ApproveProposalRequest"
+     "type": "model:ApproveProposalRequest"
     }
    ],
    "endpoint": "approve_proposal",
@@ -1728,7 +2154,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.MarkAppliedRequest"
+     "type": "model:MarkAppliedRequest"
     }
    ],
    "endpoint": "mark_proposal_applied",
@@ -1760,7 +2186,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.RejectProposalRequest"
+     "type": "model:RejectProposalRequest"
     }
    ],
    "endpoint": "reject_proposal",
@@ -1963,7 +2389,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.ClaimIssueRequest"
+     "type": "model:ClaimIssueRequest"
     }
    ],
    "endpoint": "claim_soc_issue",
@@ -1995,7 +2421,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.CloseIssueRequest"
+     "type": "model:CloseIssueRequest"
     }
    ],
    "endpoint": "close_soc_issue",
@@ -2027,7 +2453,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.DecideIssueRequest"
+     "type": "model:DecideIssueRequest"
     }
    ],
    "endpoint": "decide_soc_issue",
@@ -2059,7 +2485,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.HeartbeatIssueRequest"
+     "type": "model:HeartbeatIssueRequest"
     }
    ],
    "endpoint": "heartbeat_soc_issue",
@@ -2091,7 +2517,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.ReleaseIssueRequest"
+     "type": "model:ReleaseIssueRequest"
     }
    ],
    "endpoint": "release_soc_issue",
@@ -2123,7 +2549,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.RequeueIssueRequest"
+     "type": "model:RequeueIssueRequest"
     }
    ],
    "endpoint": "requeue_soc_issue",
@@ -2274,7 +2700,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.CreateTodoRequest"
+     "type": "model:CreateTodoRequest"
     }
    ],
    "endpoint": "create_todo",
@@ -2362,7 +2788,7 @@
      "default": "PydanticUndefined",
      "name": "body",
      "required": false,
-     "type": "secops_engine_sdk.clients.web.server.UpdateTodoStatusRequest"
+     "type": "model:UpdateTodoStatusRequest"
     }
    ],
    "endpoint": "update_todo_status_endpoint",

@@ -16,9 +16,11 @@ from secops_engine_sdk.agents.core.governance import IssueProblem, SOCIssue
 try:
     from fastapi.testclient import TestClient
     import secops_engine_sdk.clients.web.server as web_server
+    from secops_engine_sdk.clients.web import auth as web_auth
+    from secops_engine_sdk.clients.web.routes import gastown as web_gastown
 except ModuleNotFoundError:
     TestClient = None  # type: ignore[assignment]
-    web_server = None  # type: ignore[assignment]
+    web_server = web_auth = web_gastown = None  # type: ignore[assignment]
 
 
 class _Engine:
@@ -41,16 +43,16 @@ class InboxEndpointTests(unittest.TestCase):
         )
         self.manager = ProposalManager(root_dir=root / "ledger")
         self._patches = [
-            mock.patch.object(web_server, "proposal_manager", self.manager),
-            mock.patch.object(web_server, "work_queue", self.queue),
-            mock.patch.object(web_server, "lifecycle_manager", self.lifecycle),
-            mock.patch.object(web_server, "ESCALATION_ACKS_PATH", root / "acks.json"),
+            mock.patch.object(web_server.runtime, "proposal_manager", self.manager),
+            mock.patch.object(web_server.runtime, "work_queue", self.queue),
+            mock.patch.object(web_server.runtime, "lifecycle_manager", self.lifecycle),
+            mock.patch.object(web_gastown, "ESCALATION_ACKS_PATH", root / "acks.json"),
         ]
         for p in self._patches:
             p.start()
         self.client = TestClient(
             web_server.app,
-            headers={"X-SecOps-Token": web_server.WEB_API_TOKEN},
+            headers={"X-SecOps-Token": web_auth.WEB_API_TOKEN},
         )
 
     def tearDown(self):

@@ -224,4 +224,6 @@ contract. Treat this as the merge gate.
 - [ ] `README.md` counts/claims still accurate (capability + workflow-module
       totals).
 - [ ] `MEMORY.md` index updated if a new top-level doc/report was added.
-- [ ] `evidence_path` points at a real evidence/report artifact.
+- [ ] `evidence_path` is repo-relative: `evidence/<area>/<capability>` (the
+      gitignored directory where live captures are written locally) or a
+      committed `discovery/` / `docs/` note. CI checks that committed paths exist.

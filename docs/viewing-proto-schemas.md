@@ -48,7 +48,7 @@ message UDMEvent {
 ```python
 # UDM Search (default table, no prefix)
 engine.udm_search(
-    query="metadata.event_type = 'PROCESS_LAUNCH'",
+    query='metadata.event_type = "PROCESS_LAUNCH"',
     start_time="2024-01-01T00:00:00Z",
     end_time="2024-01-02T00:00:00Z"
 )

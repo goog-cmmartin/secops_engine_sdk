@@ -364,6 +364,16 @@ class SearchSession:
         """True when the server hit its event cap; more events match than it returns."""
         return self.too_many_events
 
+    @property
+    def succeeded(self) -> bool:
+        """True only when the search completed.
+
+        A FAILED session (for example a UDM syntax error such as single-quoted
+        string literals) has zero events and the reason in ``error``. Check this
+        before treating an empty result as "no matching telemetry".
+        """
+        return self.lifecycle == LifecycleState.COMPLETED
+
     def raise_for_failure(self) -> "SearchSession":
         """Raises RuntimeError if this search session ended in LifecycleState.FAILED."""
         if self.lifecycle == LifecycleState.FAILED:
@@ -667,6 +677,17 @@ class StatsSearchSession:
     error: Optional[str] = None
     started_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     completed_at: Optional[datetime] = None
+
+    @property
+    def succeeded(self) -> bool:
+        """True only when the stats search completed (see SearchSession.succeeded)."""
+        return self.lifecycle == LifecycleState.COMPLETED
+
+    def raise_for_failure(self) -> "StatsSearchSession":
+        """Raises RuntimeError if this stats search ended in LifecycleState.FAILED."""
+        if self.lifecycle == LifecycleState.FAILED:
+            raise RuntimeError(self.error or f"UDM stats search {self.session_id or ''} failed".strip())
+        return self
 
 
 @dataclass

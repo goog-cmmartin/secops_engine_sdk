@@ -61,7 +61,7 @@ UDM_SEARCH_TABLES = {
 ```python
 # Default UDM table (no prefix needed)
 engine.udm_search(
-    query="metadata.event_type = 'PROCESS_LAUNCH'",
+    query='metadata.event_type = "PROCESS_LAUNCH"',
     start_time="2024-01-01T00:00:00Z",
     end_time="2024-01-02T00:00:00Z"
 )
@@ -235,13 +235,13 @@ message UDMEvent {
 **Query examples:**
 ```python
 # Event type filter
-query="metadata.event_type = 'PROCESS_LAUNCH'"
+query='metadata.event_type = "PROCESS_LAUNCH"'
 
 # User filter
-query="principal.user.userid = 'admin'"
+query='principal.user.userid = "admin"'
 
 # Network filter
-query="network.http.method = 'POST'"
+query='network.http.method = "POST"'
 ```
 
 ## Maintenance

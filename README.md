@@ -159,17 +159,31 @@ engine = SecOpsEngine()
 
 # Search UDM Events
 session = engine.search_udm(
-    query="metadata.event_type = 'PROCESS_UNCATEGORIZED'",
+    query='metadata.event_type = "PROCESS_UNCATEGORIZED"',  # UDM string literals use double quotes
     limit=20,
 )
+session.raise_for_failure()  # or check session.succeeded / session.error
 for event in session.events:
     print(event.event_type, event.timestamp)
 
-# Search SOAR Cases
-cases = engine.search_cases(page_size=10)
-for case in cases:
-    print(case.case_id, case.title, case.priority)
+# List the 10 newest open SOAR cases
+batch = engine.list_cases(status="OPENED", page_size=10)
+for case in batch.cases:
+    print(case.case_id, case.display_name, case.priority)
 ```
+
+#### Notes for SDK and agent callers
+- **A failed search is not an empty search.** `search_udm()` and `search_udm_stats()` return a
+  session instead of raising. If the server rejects the query (for example single-quoted string
+  literals; UDM uses double quotes), the session has `lifecycle == FAILED`, zero events and the
+  reason in `error`. Check `session.succeeded` (or call `session.raise_for_failure()`) before
+  reading zero events as "no matching telemetry". Agent tools built from the registry return an
+  explicit `status: FAILED` result with the error instead of an empty event list.
+- **Misspelled arguments raise.** `search_udm()` no longer accepts arbitrary keywords, so a typo
+  such as `look_back_hours=` raises `TypeError` instead of silently using the default.
+- **Bound case listings.** `list_cases(page_size=10)` returns at most one page (10 cases);
+  `list_cases(max_results=10)` fetches up to 10; with neither, up to 1,000 cases are fetched.
+  Set both to page through a large listing with smaller requests.
 
 ### 4. Running the CLI
 ```bash
@@ -177,7 +191,7 @@ for case in cases:
 secops siem tenant
 
 # Search UDM Events
-secops search -q "metadata.event_type = 'PROCESS_UNCATEGORIZED'" --limit 20
+secops search -q 'metadata.event_type = "PROCESS_UNCATEGORIZED"' --limit 20
 
 # List or Search SOAR Cases
 secops case list --limit 10

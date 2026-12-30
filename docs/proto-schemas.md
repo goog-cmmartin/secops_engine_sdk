@@ -34,7 +34,7 @@ The protos are located in `protos/secops_protos/protos/`:
 ```python
 # Default UDM query (no prefix needed)
 engine.udm_search(
-    query="metadata.event_type = 'USER_LOGIN'",
+    query='metadata.event_type = "USER_LOGIN"',
     start_time="2024-01-01T00:00:00Z",
     end_time="2024-01-02T00:00:00Z"
 )

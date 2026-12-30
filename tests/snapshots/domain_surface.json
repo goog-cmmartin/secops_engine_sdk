@@ -20904,6 +20904,7 @@
    "raise_for_failure": "(self) -> 'SearchSession'",
    "results": "property",
    "rows": "property",
+   "succeeded": "property",
    "timeline": "property",
    "too_many_events": "property",
    "total_matched": "property"
@@ -22686,7 +22687,9 @@
   "members": {
    "__eq__": "(self, other)",
    "__init__": "(self, session_id: Optional[str] = None, request: Optional[StatsSearchRequest] = None, lifecycle: LifecycleState = <LifecycleState.VALIDATING: 'validating'>, completeness: CompletenessState = <CompletenessState.EMPTY: 'empty'>, result: Optional[StatsSearchResult] = None, error: Optional[str] = None, started_at: datetime = <factory>, completed_at: Optional[datetime] = None) -> None",
-   "__repr__": "(self)"
+   "__repr__": "(self)",
+   "raise_for_failure": "(self) -> 'StatsSearchSession'",
+   "succeeded": "property"
   }
  },
  "StatsValueCount": {

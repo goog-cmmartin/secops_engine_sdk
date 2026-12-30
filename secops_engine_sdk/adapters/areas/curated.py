@@ -191,9 +191,7 @@ class CuratedDetectionsApi(AdapterTransport):
         path = f"/v1alpha/{parent}/curatedRuleSetDeployments:batchUpdate"
         body = {"requests": requests}
         res = self._request("POST", path, body=body)
-        if isinstance(res, dict):
-            return res
-        return {"deployments": []}
+        return self._expect_dict(res, "batch_update_curated_ruleset_deployments")
 
     def list_curated_rules(self, page_size: int = 1000, page_token: Optional[str] = None) -> Dict[str, Any]:
         """Lists Google-curated individual rules (one page; the endpoint has no filter)."""

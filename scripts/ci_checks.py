@@ -216,6 +216,27 @@ def check_generated_artifacts() -> list[str]:
     return errors
 
 
+LOCAL_EVIDENCE_PREFIX = "evidence/"
+
+
+def check_evidence_paths() -> list[str]:
+    """Capability evidence_path values outside the gitignored evidence/ capture dir must exist."""
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    from secops_engine_sdk.engine.registry import registry
+
+    errors: list[str] = []
+    for cap in registry.list_capabilities():
+        path = (cap.evidence_path or "").strip()
+        if not path or path.startswith(LOCAL_EVIDENCE_PREFIX):
+            continue
+        if path.startswith("/") or ".." in Path(path).parts:
+            errors.append(f"{cap.capability_id}: evidence_path must be repo-relative: {path!r}")
+        elif not (REPO_ROOT / path).exists():
+            errors.append(f"{cap.capability_id}: evidence_path {path!r} does not exist in the repository")
+    return errors
+
+
 def main() -> int:
     failures: list[str] = []
 
@@ -235,6 +256,10 @@ def main() -> int:
     if layer_errs:
         failures.extend(f"[layer-boundary] {e}" for e in layer_errs)
 
+    evidence_errs = check_evidence_paths()
+    if evidence_errs:
+        failures.extend(f"[evidence-path] {e}" for e in evidence_errs)
+
     gen_errs = check_generated_artifacts()
     if gen_errs:
         failures.extend(f"[freshness] {e}" for e in gen_errs)
@@ -245,7 +270,7 @@ def main() -> int:
             print(f"  - {item}", file=sys.stderr)
         return 1
 
-    print("All CI invariant gates passed (symtable, anti-mock, tenant scrub, doc/agent freshness).")
+    print("All CI invariant gates passed (symtable, anti-mock, tenant scrub, evidence paths, doc/agent freshness).")
     return 0
 
 

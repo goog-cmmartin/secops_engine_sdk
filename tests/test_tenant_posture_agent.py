@@ -314,10 +314,13 @@ class TenantPostureAgentTest(unittest.TestCase):
 
     def test_anti_mock_invariants_in_generated_files(self):
         banned_terms = ["mock", "dummy", "fake", "sample_data", "sampleData", "test_data"]
-        gen_path = Path("secops_engine_sdk/agents/generated/tenant_posture.py")
-        content = gen_path.read_text()
-        for term in banned_terms:
-            self.assertNotIn(term, content.lower(), f"Banned term '{term}' found in production {gen_path}")
+        for gen_path in (
+            Path("secops_engine_sdk/agents/generated/tenant_posture.py"),
+            Path("secops_engine_sdk/agents/tools/tenant_posture.py"),
+        ):
+            content = gen_path.read_text()
+            for term in banned_terms:
+                self.assertNotIn(term, content.lower(), f"Banned term '{term}' found in production {gen_path}")
 
 
 if __name__ == "__main__":

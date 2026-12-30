@@ -1,0 +1,761 @@
+{
+ "cloud_status.CloudStatusAgent": {
+  "capabilities": [
+   "gcp_status.incidents.query",
+   "gcp_status.report.audit"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "d19aaf92cfb3d022",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   }
+  },
+  "name": "Cloud Status Agent",
+  "tools": [
+   "get_task_status"
+  ]
+ },
+ "detection_decay_agent.DetectionDecayAgentAgent": {
+  "capabilities": [
+   "rule.list",
+   "rule.get",
+   "rule.verify",
+   "rule.errors",
+   "dashboard.execute_query",
+   "rule.decay.audit",
+   "rule.decay.telemetry"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "30a4f911111e2c1c",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_single_rule_decay": {
+    "ast": "bedb8137a2c18905",
+    "signature": "(self, rule_id: builtins.str, lookback_days: builtins.int = 90) -> Dict[builtins.str, typing.Any]"
+   },
+   "check_udm_field_population": {
+    "ast": "735d56069cf14c3c",
+    "signature": "(self, field_paths: List[builtins.str], vendor_product: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "list_decay_queue": {
+    "ast": "91e34b5fc7a6b24d",
+    "signature": "(self, min_dps: builtins.int = 0, limit: builtins.int = 20) -> List[Dict[builtins.str, typing.Any]]"
+   },
+   "run_decay_synchronization": {
+    "ast": "d14c602dc78b4a04",
+    "signature": "(self, lookback_days: builtins.int = 90) -> Dict[builtins.str, typing.Any]"
+   },
+   "submit_decay_proposal": {
+    "ast": "d9ef92fc299ad190",
+    "signature": "(self, title: builtins.str, target_resource_id: builtins.str, rationale: builtins.str, proposed_diff: builtins.str, refactored_rule_text: builtins.str) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "Detection Decay Agent",
+  "tools": [
+   "audit_single_rule_decay",
+   "check_udm_field_population",
+   "get_task_status",
+   "list_decay_queue",
+   "run_decay_synchronization",
+   "submit_decay_proposal"
+  ]
+ },
+ "detection_tuning_agent.DetectionTuningAgentAgent": {
+  "capabilities": [
+   "rule.list",
+   "rule.get",
+   "rule.verify",
+   "dashboard.execute_query",
+   "curated_detections.tuning.top_noisy_rules",
+   "curated_detections.tuning.entity_cardinality",
+   "curated_detections.tuning.samples",
+   "curated_detections.tuning.synthesize",
+   "curated_detections.refinements.test"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "67bf0799b9b9f006",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "find_noisy_rules": {
+    "ast": "564a00497f0d80f5",
+    "signature": "(self, lookback_days: builtins.int = 14, limit: builtins.int = 20) -> Dict[builtins.str, typing.Any]"
+   },
+   "get_detection_event_samples": {
+    "ast": "11e0524a83b09038",
+    "signature": "(self, rule_id: builtins.str, lookback_days: builtins.int = 14, limit: builtins.int = 10) -> Dict[builtins.str, typing.Any]"
+   },
+   "get_field_value_distribution": {
+    "ast": "df74066eead0bb6c",
+    "signature": "(self, rule_id: builtins.str, dimensions: Union[List[builtins.str], None] = None, lookback_days: builtins.int = 14, limit: builtins.int = 10) -> Dict[builtins.str, typing.Any]"
+   },
+   "submit_tuning_proposal": {
+    "ast": "c814c4939ce932de",
+    "signature": "(self, title: builtins.str, rule_id: builtins.str, rationale: builtins.str, proposed_diff: builtins.str, tuned_rule_text: builtins.str, unsuppressed_trigger_count: builtins.int, projected_suppressed_count: builtins.int, noise_reduction_pct: builtins.float, preserved_real_alerts: builtins.int) -> Dict[builtins.str, typing.Any]"
+   },
+   "synthesize_tuning_proposal": {
+    "ast": "1a71c49bf2ff54ca",
+    "signature": "(self, rule_id: builtins.str, lookback_days: builtins.int = 14, dominance_threshold: builtins.float = 0.2) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "Detection Tuning Agent",
+  "tools": [
+   "find_noisy_rules",
+   "get_detection_event_samples",
+   "get_field_value_distribution",
+   "get_task_status",
+   "submit_tuning_proposal",
+   "synthesize_tuning_proposal"
+  ]
+ },
+ "feed_health_agent.FeedHealthAgentAgent": {
+  "capabilities": [
+   "feed.audit_health",
+   "feed.search",
+   "feed.get",
+   "feed_schema.list_sources",
+   "feed_schema.list_log_types",
+   "log.product_sources.stats",
+   "pipeline.search",
+   "pipeline.get"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "17557b19e67451fc",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_feeds": {
+    "ast": "4d9f57731fa31677",
+    "signature": "(self, lookback_days: builtins.int = 7) -> Dict[builtins.str, typing.Any]"
+   },
+   "check_feed_latency": {
+    "ast": "069ee0910c4e3a2e",
+    "signature": "(self, log_type: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "get_feed_details": {
+    "ast": "0b7635948a9bce4e",
+    "signature": "(self, feed_id_or_title: builtins.str) -> Dict[builtins.str, typing.Any]"
+   },
+   "submit_feed_proposal": {
+    "ast": "70535640eb792817",
+    "signature": "(self, title: builtins.str, feed_id: builtins.str, rationale: builtins.str, recommended_action: builtins.str, configuration_patch: Union[Dict[builtins.str, typing.Any], None] = None) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "Feed Health Agent",
+  "tools": [
+   "audit_feeds",
+   "check_feed_latency",
+   "get_feed_details",
+   "get_task_status",
+   "submit_feed_proposal"
+  ]
+ },
+ "gcp_telemetry.GcpTelemetryAgent": {
+  "capabilities": [
+   "gcp_logging.search",
+   "gcp_monitoring.time_series"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "7d0ef5839bc67954",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_chronicle_telemetry": {
+    "ast": "afde8df5481930bc",
+    "signature": "(self, hours: builtins.int = 24, log_type: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "query_metrics": {
+    "ast": "84ebc2f108b96e93",
+    "signature": "(self, filter_str: builtins.str, hours: builtins.int = 24, alignment_period: builtins.str = '3600s', per_series_aligner: builtins.str = 'ALIGN_SUM', cross_series_reducer: Union[None, builtins.str] = None, group_by_fields: Union[List[builtins.str], None] = None, page_size: builtins.int = 50) -> Dict[builtins.str, typing.Any]"
+   },
+   "search_audit_logs": {
+    "ast": "f8604c6032496cc0",
+    "signature": "(self, hours: builtins.int = 24, filter_str: Union[None, builtins.str] = None, human_only: builtins.bool = False, page_size: builtins.int = 50) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "GCP Telemetry Agent",
+  "tools": [
+   "audit_chronicle_telemetry",
+   "get_task_status",
+   "query_metrics",
+   "search_audit_logs"
+  ]
+ },
+ "identity_governor.IdentityGovernorAgent": {
+  "capabilities": [
+   "identity.iam.bindings",
+   "identity.custom_roles.list",
+   "identity.inventory.report"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "eb5f246b673732b0",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_chronicle_iam_bindings": {
+    "ast": "6deb9cf3d6d01b75",
+    "signature": "(self, project_id: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "query_chronicle_custom_roles": {
+    "ast": "6a637457a7fda48d",
+    "signature": "(self, project_id: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "query_inventory_identity_report": {
+    "ast": "1a9478c88d796d71",
+    "signature": "(self, tenant_id: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "run_identity_drift_audit": {
+    "ast": "b945915d443d157f",
+    "signature": "(self, project_id: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "Identity Governor",
+  "tools": [
+   "audit_chronicle_iam_bindings",
+   "get_task_status",
+   "query_chronicle_custom_roles",
+   "query_inventory_identity_report",
+   "run_identity_drift_audit"
+  ]
+ },
+ "log_cost_agent.LogCostAgentAgent": {
+  "capabilities": [
+   "log_cost.analyze",
+   "log_cost.get_latest",
+   "dashboard.execute_query",
+   "parser.audit_health",
+   "feed.audit_health"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "fcc4b08311cf22b1",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   }
+  },
+  "name": "Log Cost Optimization Agent",
+  "tools": [
+   "get_task_status"
+  ]
+ },
+ "logjammer_agent.LogjammerAgentAgent": {
+  "capabilities": [
+   "rule.verify",
+   "rule.get",
+   "search.udm",
+   "gcp_logging.search"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "f667c48587942fb6",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "generate_scenario_logs": {
+    "ast": "f8cc21de4e1cf080",
+    "signature": "(self, scenario: builtins.str, log_types: List[builtins.str]) -> Dict[builtins.str, typing.Any]"
+   },
+   "learn_log_schema": {
+    "ast": "60be45dcc1636ed2",
+    "signature": "(self, log_type: builtins.str, raw_log_content: builtins.str) -> Dict[builtins.str, typing.Any]"
+   },
+   "list_available_log_types": {
+    "ast": "61f96ebf590ffe3b",
+    "signature": "(self) -> List[builtins.str]"
+   },
+   "replay_to_secops": {
+    "ast": "9f2dcc89103afb71",
+    "signature": "(self, scenario: builtins.str, log_types: List[builtins.str], scenario_name: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "verify_proposal_with_replay": {
+    "ast": "7ec4cc245dce5d52",
+    "signature": "(self, proposal_id: builtins.str, scenario: Union[None, builtins.str] = None, log_types: Union[List[builtins.str], None] = None) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "LogJammer Agent",
+  "tools": [
+   "generate_scenario_logs",
+   "get_task_status",
+   "learn_log_schema",
+   "list_available_log_types"
+  ]
+ },
+ "mitre_attack_agent.MitreAttackAgentAgent": {
+  "capabilities": [
+   "mitre.sync_cache",
+   "mitre.analyze_coverage",
+   "mitre.get_technique_rules",
+   "mitre.list_threat_profiles",
+   "mitre.generate_report",
+   "rule.list",
+   "rule.get"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "6402277f0311f9e8",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_mitre_coverage": {
+    "ast": "dcb5f153f1e33171",
+    "signature": "(self, profile_id: builtins.str = 'global_baseline', time_unit: builtins.str = 'DAY', time_value: builtins.str = '7') -> Dict[builtins.str, typing.Any]"
+   },
+   "get_latest_assessment": {
+    "ast": "1778a29a43af714d",
+    "signature": "(self) -> Dict[builtins.str, typing.Any]"
+   },
+   "sync_rules_cache": {
+    "ast": "933c296fa4ea8162",
+    "signature": "(self, force: builtins.bool = False, include_curated: builtins.bool = True, max_rules: Union[None, builtins.int] = None) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "MITRE ATT&CK Strategic Mapping Agent",
+  "tools": [
+   "audit_mitre_coverage",
+   "get_latest_assessment",
+   "get_task_status",
+   "sync_rules_cache"
+  ]
+ },
+ "namespace_label_agent.NamespaceLabelAgentAgent": {
+  "capabilities": [
+   "ingestion.labels_and_namespaces.analyze",
+   "ingestion.labels.analyze",
+   "ingestion.namespaces.analyze",
+   "ingestion.rbac_alignment.audit",
+   "data_rbac.label.search",
+   "data_rbac.scope.search",
+   "dashboard.execute_query"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "a6eba03156780116",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   }
+  },
+  "name": "Namespace & Ingestion Label Agent",
+  "tools": [
+   "get_task_status"
+  ]
+ },
+ "parser_health_agent.ParserHealthAgentAgent": {
+  "capabilities": [
+   "parser.audit_health",
+   "parser.search",
+   "parser.get",
+   "parser.run",
+   "parser.diagnose_unparsed",
+   "parser.extensions.search",
+   "parser.extensions.get",
+   "parser.log_types.list",
+   "parser.log_type_setting.get",
+   "log.raw_logs.search"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "d98be5984618ed42",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "_validate_cbn_structure": {
+    "ast": "0451f20f63a7fea3",
+    "signature": "(cbn_text: builtins.str) -> List[builtins.str]"
+   },
+   "audit_parsers": {
+    "ast": "c9fe0ad43fd4a998",
+    "signature": "(self, lookback_days: builtins.int = 7) -> Dict[builtins.str, typing.Any]"
+   },
+   "diagnose_unparsed_logs": {
+    "ast": "171766e91cea5024",
+    "signature": "(self, log_type: builtins.str, lookback_hours: builtins.int = 168, limit: builtins.int = 5) -> Dict[builtins.str, typing.Any]"
+   },
+   "get_parser_cbn": {
+    "ast": "70e557ac4e7e6669",
+    "signature": "(self, log_type: builtins.str, parser_id: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "get_parser_extension": {
+    "ast": "b9c13860a28cb32e",
+    "signature": "(self, log_type: builtins.str, extension_id: builtins.str) -> Dict[builtins.str, typing.Any]"
+   },
+   "run_parser_test": {
+    "ast": "2d30568c85364fdb",
+    "signature": "(self, log_type: builtins.str, raw_log_text: builtins.str, parser_cbn: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "submit_parser_proposal": {
+    "ast": "73af706f3624c094",
+    "signature": "(self, title: builtins.str, log_type: builtins.str, rationale: builtins.str, proposed_diff: builtins.str, patched_cbn_snippet: builtins.str, issue_id: Union[None, builtins.str] = None, sample_log_text: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "Parser Health Agent",
+  "tools": [
+   "audit_parsers",
+   "diagnose_unparsed_logs",
+   "get_parser_cbn",
+   "get_parser_extension",
+   "get_task_status",
+   "run_parser_test",
+   "submit_parser_proposal"
+  ]
+ },
+ "playbook_decay.PlaybookDecayAgent": {
+  "capabilities": [
+   "playbook.decay_audit",
+   "playbook.search",
+   "playbook.get",
+   "playbook.categories",
+   "playbook.instances",
+   "playbook.audit_health",
+   "dashboard.execute_query"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "d331b1c0ef53df47",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_playbook_decay": {
+    "ast": "910d2f1cc8da02bb",
+    "signature": "(self, workflow_identifier: Union[None, builtins.str] = None, category: Union[None, builtins.str] = None, lookback_days: builtins.int = 30, generate_brief: builtins.bool = True, persist: builtins.bool = True, limit: builtins.int = 20) -> Dict[builtins.str, typing.Any]"
+   },
+   "get_playbook_decay_report": {
+    "ast": "b5bf81db05a11704",
+    "signature": "(self, workflow_identifier: builtins.str) -> Dict[builtins.str, typing.Any]"
+   },
+   "list_playbook_reports": {
+    "ast": "7bba5c28465b81e0",
+    "signature": "(self, limit: builtins.int = 100) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "SOAR Playbook Inventory & Decay Agent",
+  "tools": [
+   "audit_playbook_decay",
+   "get_playbook_decay_report",
+   "get_task_status",
+   "list_playbook_reports"
+  ]
+ },
+ "raw_log_agent.RawLogAgentAgent": {
+  "capabilities": [
+   "log.raw_logs.search",
+   "log.query.validate_query",
+   "log.product_sources.stats",
+   "event.investigate",
+   "parser.diagnose_unparsed",
+   "parser.log_types.list"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "ffd2d38945c66953",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   }
+  },
+  "name": "Raw Log Search Agent",
+  "tools": [
+   "get_task_status"
+  ]
+ },
+ "rule_conflict_agent.RuleConflictAgentAgent": {
+  "capabilities": [
+   "rule.list",
+   "rule.get",
+   "rule.verify",
+   "rule.deployment.list",
+   "rule.conflict.audit",
+   "rule.conflict.batch_audit",
+   "rule.similarity.search",
+   "rule.embeddings.sync"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "439e72bf42636eaf",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_rule_conflicts": {
+    "ast": "3a67b1c5a86b38a2",
+    "signature": "(self, rule_id: builtins.str, limit: builtins.int = 6) -> Dict[builtins.str, typing.Any]"
+   },
+   "batch_audit_rule_conflicts": {
+    "ast": "ca1ddd73d4e72968",
+    "signature": "(self, limit: builtins.int = 50, batch_size: builtins.int = 10, min_cos: builtins.float = 45.0) -> Dict[builtins.str, typing.Any]"
+   },
+   "find_similar_rules": {
+    "ast": "90ddc61f09d7b7a1",
+    "signature": "(self, rule_id: builtins.str, limit: builtins.int = 6) -> Dict[builtins.str, typing.Any]"
+   },
+   "get_stored_rule_conflict": {
+    "ast": "4bb0a65dd50061f1",
+    "signature": "(self, rule_id: builtins.str) -> Dict[builtins.str, typing.Any]"
+   },
+   "list_stored_rule_conflicts": {
+    "ast": "bee7d4c2a1f327e8",
+    "signature": "(self, min_cos: builtins.float = 0.0, limit: builtins.int = 50) -> Dict[builtins.str, typing.Any]"
+   },
+   "sync_rule_embeddings": {
+    "ast": "5517f11d53ed7ddf",
+    "signature": "(self, batch_size: builtins.int = 50, force: builtins.bool = False) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "Rule Conflict & Overlap Agent",
+  "tools": [
+   "audit_rule_conflicts",
+   "batch_audit_rule_conflicts",
+   "find_similar_rules",
+   "get_stored_rule_conflict",
+   "get_task_status",
+   "list_stored_rule_conflicts",
+   "sync_rule_embeddings"
+  ]
+ },
+ "rule_troubleshooter.RuleTroubleshooterAgent": {
+  "capabilities": [
+   "rule.audit_health",
+   "rule.errors",
+   "rule.get",
+   "rule.deployment.get",
+   "gcp_logging.search"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "9b435f7f1f22bd51",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   }
+  },
+  "name": "Rule Troubleshooter",
+  "tools": [
+   "get_task_status"
+  ]
+ },
+ "secops_dispatcher.SecopsDispatcherAgent": {
+  "capabilities": [
+   "rule.audit_health",
+   "parser.audit_health",
+   "feed.audit_health",
+   "parser.diagnose_unparsed",
+   "gcp_logging.search",
+   "dashboard.execute_query",
+   "mitre.analyze_coverage"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "f21417996d9bd711",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_feeds": {
+    "ast": "84fc1586542f391c",
+    "signature": "(self, lookback_days: builtins.int = 7) -> Dict[builtins.str, typing.Any]"
+   },
+   "audit_parsers": {
+    "ast": "a2d72306e3d6ff4f",
+    "signature": "(self, lookback_days: builtins.int = 7) -> Dict[builtins.str, typing.Any]"
+   },
+   "delegate_task": {
+    "ast": "c2b58ad15b736ead",
+    "signature": "(self, assigned_to: builtins.str, title: builtins.str, description: builtins.str, stream: builtins.str = 'general', topic: builtins.str = 'tasks', priority: builtins.str = 'MEDIUM') -> Dict[builtins.str, typing.Any]"
+   },
+   "diagnose_unparsed_logs": {
+    "ast": "2d7c1620d9e28485",
+    "signature": "(self, log_type: builtins.str, lookback_hours: builtins.int = 168, limit: builtins.int = 5) -> Dict[builtins.str, typing.Any]"
+   },
+   "list_fleet_agents": {
+    "ast": "11117709472807ba",
+    "signature": "(self) -> List[Dict[builtins.str, typing.Any]]"
+   },
+   "list_open_proposals": {
+    "ast": "092fcc6983438086",
+    "signature": "(self) -> List[Dict[builtins.str, typing.Any]]"
+   },
+   "set_fleet": {
+    "ast": "b65aa44f82837233",
+    "signature": "(self, fleet: Dict[builtins.str, typing.Any]) -> None"
+   }
+  },
+  "name": "SecOps Dispatcher",
+  "tools": [
+   "audit_feeds",
+   "audit_parsers",
+   "delegate_task",
+   "diagnose_unparsed_logs",
+   "get_task_status",
+   "list_fleet_agents",
+   "list_open_proposals"
+  ]
+ },
+ "soc_briefing_agent.SocBriefingAgentAgent": {
+  "capabilities": [
+   "soc.briefing.shift_handover",
+   "soc.briefing.posture_snapshot",
+   "soc.briefing.entity_dossier",
+   "tenant.posture.audit",
+   "tenant.profile.generate"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "90565ee51f3b0a35",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   }
+  },
+  "name": "SOC Shift Briefing & Operational Picture Agent",
+  "tools": [
+   "get_task_status"
+  ]
+ },
+ "sql_analyst.SqlAnalystAgent": {
+  "capabilities": [
+   "dashboard.validate_query",
+   "dashboard.execute_query",
+   "search.udm.stats"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "37ce7f1678ef04ec",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "execute_sql": {
+    "ast": "76d1c7789d9a7496",
+    "signature": "(self, sql: builtins.str, time_unit: builtins.str = 'DAY', time_value: builtins.str = '7', start_time: builtins.str = '', end_time: builtins.str = '') -> Dict[builtins.str, typing.Any]"
+   },
+   "explain_query": {
+    "ast": "f4652be145265728",
+    "signature": "(self, sql: builtins.str) -> builtins.str"
+   },
+   "get_table_schema": {
+    "ast": "0745cc72fc88fb53",
+    "signature": "(self, table_name: builtins.str) -> Dict[builtins.str, typing.Any]"
+   },
+   "validate_sql": {
+    "ast": "1f43c1d0db543037",
+    "signature": "(self, sql: builtins.str, dialect: builtins.str = 'DIALECT_SQL') -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "SQL Analyst",
+  "tools": [
+   "execute_sql",
+   "explain_query",
+   "get_table_schema",
+   "get_task_status",
+   "validate_sql"
+  ]
+ },
+ "tenant_cartographer.TenantCartographerAgent": {
+  "capabilities": [
+   "tenant.profile.generate",
+   "tenant.profile.identity_fidelity",
+   "tenant.profile.graph_lineage",
+   "tenant.profile.volume_pareto",
+   "dashboard.execute_query",
+   "dashboard.validate_query",
+   "tenant.posture.audit"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "5d69eb84d62a4cdc",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   }
+  },
+  "name": "Tenant Cartographer & Telemetry Surveyor",
+  "tools": [
+   "get_task_status"
+  ]
+ },
+ "tenant_posture.TenantPostureAgent": {
+  "capabilities": [
+   "tenant.posture.audit",
+   "siem.tenant.get",
+   "siem.agent_settings.get",
+   "siem.risk_config.get",
+   "soar.company.get",
+   "soar.data_retention.get",
+   "soar.email_settings.get",
+   "soar.support_settings.get",
+   "case_config.alert_grouping.settings.get",
+   "case_config.title_settings.get"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "ad4cee9421baefe1",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_tenant_posture": {
+    "ast": "8ca23412a769498b",
+    "signature": "(self, snapshot: builtins.bool = True, tag: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "detect_configuration_drift": {
+    "ast": "92fb8c10aa11c003",
+    "signature": "(self, baseline_id: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   },
+   "list_historical_baselines": {
+    "ast": "425b85d92d061fc0",
+    "signature": "(self, limit: builtins.int = 10) -> List[Dict[builtins.str, typing.Any]]"
+   },
+   "query_settings_slice": {
+    "ast": "580e6c2190d57030",
+    "signature": "(self, section: builtins.str) -> Dict[builtins.str, typing.Any]"
+   },
+   "snapshot_tenant_baseline": {
+    "ast": "69db206307d75be9",
+    "signature": "(self, tag: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "Tenant Posture & Configuration Governor",
+  "tools": [
+   "audit_tenant_posture",
+   "detect_configuration_drift",
+   "get_task_status",
+   "list_historical_baselines",
+   "query_settings_slice",
+   "snapshot_tenant_baseline"
+  ]
+ },
+ "timestamp_integrity.TimestampIntegrityAgent": {
+  "capabilities": [
+   "feed.timestamp_integrity_audit",
+   "feed.get_timestamp_integrity",
+   "dashboard.execute_query",
+   "feed.search",
+   "feed.get"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "5fd5e2fef509da41",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "audit_timestamp_integrity": {
+    "ast": "3d137df35eeaf729",
+    "signature": "(self, days: builtins.int = 7, clear_cache: builtins.bool = True) -> Dict[builtins.str, typing.Any]"
+   },
+   "get_timestamp_integrity_report": {
+    "ast": "959a3837e587d0b4",
+    "signature": "(self) -> Dict[builtins.str, typing.Any]"
+   },
+   "list_timestamp_integrity_history": {
+    "ast": "191806293fe7e481",
+    "signature": "(self, limit: builtins.int = 50) -> Dict[builtins.str, typing.Any]"
+   }
+  },
+  "name": "Timestamp Integrity Agent",
+  "tools": [
+   "audit_timestamp_integrity",
+   "get_task_status",
+   "get_timestamp_integrity_report",
+   "list_timestamp_integrity_history"
+  ]
+ },
+ "yaral_optimizer.YaralOptimizerAgent": {
+  "capabilities": [
+   "rule.verify",
+   "rule.get",
+   "rule.revisions"
+  ],
+  "methods": {
+   "__init__": {
+    "ast": "c507ff56815f53cb",
+    "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
+   },
+   "submit_rule_proposal": {
+    "ast": "5db33dafd3f168b6",
+    "signature": "(self, title: builtins.str, target_resource_id: builtins.str, rationale: builtins.str, proposed_diff: builtins.str, optimized_rule_text: builtins.str) -> builtins.dict"
+   }
+  },
+  "name": "YARA-L Optimizer",
+  "tools": [
+   "get_task_status",
+   "submit_rule_proposal"
+  ]
+ }
+}

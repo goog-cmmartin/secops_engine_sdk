@@ -353,6 +353,70 @@ def cli_surface() -> Dict[str, Any]:
     return {"parsers": parsers, "dispatch": dict(sorted(dispatch.items()))}
 
 
+def agent_surface() -> Dict[str, Any]:
+    """Generated agent classes: capabilities, agent-specific methods, registered tools.
+
+    Each method is recorded with its signature and a hash of its AST (no line
+    numbers), so moving a method's source elsewhere keeps the snapshot equal
+    while any change to its body does not.
+    """
+    import ast
+    import hashlib
+    import importlib
+    import pkgutil
+    import textwrap
+
+    import secops_engine_sdk.agents.generated as generated_pkg
+    from secops_engine_sdk.agents.core.base_adk_agent import BaseSecOpsAdkAgent
+
+    base_names = set(dir(BaseSecOpsAdkAgent))
+
+    def canon(node: Any) -> Any:
+        # Version-independent AST form: ast.dump drops empty fields only on 3.13+,
+        # and newer Pythons add fields (type_params); skip None/empty everywhere.
+        if isinstance(node, ast.AST):
+            fields = []
+            for field in node._fields:
+                if field in ("ctx", "type_comment"):
+                    continue
+                value = getattr(node, field, None)
+                if value is None or value == []:
+                    continue
+                fields.append((field, canon(value)))
+            return (type(node).__name__, fields)
+        if isinstance(node, list):
+            return [canon(item) for item in node]
+        return repr(node)
+
+    def ast_hash(fn: Any) -> str:
+        tree = ast.parse(textwrap.dedent(inspect.getsource(fn)))
+        return hashlib.sha256(repr(canon(tree.body[0])).encode()).hexdigest()[:16]
+
+    out: Dict[str, Any] = {}
+    for info in sorted(pkgutil.iter_modules(generated_pkg.__path__), key=lambda i: i.name):
+        module = importlib.import_module(f"{generated_pkg.__name__}.{info.name}")
+        for cls_name, cls in sorted(vars(module).items()):
+            if not (inspect.isclass(cls) and issubclass(cls, BaseSecOpsAdkAgent)
+                    and cls.__module__ == module.__name__):
+                continue
+            methods: Dict[str, Any] = {}
+            for name in sorted(dir(cls)):
+                if name in base_names and name != "__init__":
+                    continue
+                member = inspect.getattr_static(cls, name)
+                fn = member.__func__ if isinstance(member, (staticmethod, classmethod)) else member
+                if inspect.isfunction(fn):
+                    methods[name] = {"signature": _signature(fn), "ast": ast_hash(fn)}
+            agent = cls()
+            out[f"{info.name}.{cls_name}"] = {
+                "capabilities": list(getattr(cls, "CAPABILITIES", [])),
+                "methods": methods,
+                "tools": sorted(agent._tools),
+                "name": agent.name,
+            }
+    return out
+
+
 def facade_surface() -> Dict[str, Any]:
     """Capabilities (instance and catalog), public engine methods, workflow keys."""
     from secops_engine_sdk.engine.facade import SecOpsEngine
@@ -383,6 +447,7 @@ SNAPSHOTS: Dict[str, Callable[[], Dict[str, Any]]] = {
     "domain_surface": domain_surface,
     "adapter_surface": adapter_surface,
     "cli_surface": cli_surface,
+    "agent_surface": agent_surface,
 }
 
 

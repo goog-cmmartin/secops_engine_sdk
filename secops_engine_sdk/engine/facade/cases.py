@@ -1,5 +1,6 @@
 """Engine mixin: Cases, alerts, remediation plans, Triage agent investigations."""
 
+import warnings
 from typing import Any, Dict, List, Optional, Union
 
 
@@ -27,6 +28,7 @@ from secops_engine_sdk.engine.domain import (
     CaseSummary,
     RemediationAction,
     RemediationPlan,
+    RemediationPlanActionBatch,
     RemediationPlanBatch,
     TinaInvestigation,
     TinaInvestigationBatch,
@@ -50,7 +52,7 @@ from secops_engine_sdk.engine.workflows.remediation_plan import (
     GetAgenticResponsePlanWorkflow,
     GetRemediationActionWorkflow,
     GetRemediationPlanWorkflow,
-    ListRemediationActionsWorkflow,
+    ListRemediationPlanActionsWorkflow,
     ListRemediationPlansWorkflow,
 )
 from secops_engine_sdk.engine.workflows.tina_investigation import (
@@ -117,7 +119,7 @@ class CasesMixin:
             list_workflow=e._list_remediation_plans_wf,
             get_workflow=e._get_remediation_plan_wf,
         ),
-        "_list_remediation_actions_wf": lambda e: ListRemediationActionsWorkflow(e.adapter),
+        "_list_remediation_plan_actions_wf": lambda e: ListRemediationPlanActionsWorkflow(e.adapter),
         "_get_remediation_action_wf": lambda e: GetRemediationActionWorkflow(e.adapter),
         "_list_tina_investigations_wf": lambda e: ListTinaInvestigationsWorkflow(e.adapter),
         "_get_tina_investigation_wf": lambda e: GetTinaInvestigationWorkflow(e.adapter),
@@ -637,18 +639,65 @@ class CasesMixin:
             page_token=page_token,
         )
 
+    @capability(
+        capability_id="case.remediation_plan.actions.list",
+        name="List Remediation Plan Actions",
+        description=(
+            "Lists every action in one Remediation Agent (REMa) plan (AI-suggested or analyst-added) "
+            "with target entities, parameters, reasoning, status and risk score, plus the plan's "
+            "case/alert context and, by default, whether each action's integration instance still "
+            "exists and is configured. Not the actions available in the environment."
+        ),
+        category="case",
+        mcp_tool_name="list_remediation_plan_actions",
+        composed=False,
+        # Explicit: scoped to one plan by the required plan_id (largest live plan sampled
+        # had 8 actions), so it is bounded rather than filter-gated.
+        cardinality="bounded",
+        evidence_path="evidence/case/remediation_plan_actions",
+    )
+    def list_remediation_plan_actions(
+        self,
+        plan_id: Union[str, int],
+        include_instance_status: bool = True,
+    ) -> RemediationPlanActionBatch:
+        """Lists the actions of one remediation plan.
+
+        Always returns every action: the server ignores page tokens and a page size
+        drops actions without notice. A plan ID that does not exist raises the
+        server's 404 (``SecOpsApiError``) rather than returning an empty result.
+
+        Args:
+            plan_id: positive integer plan ID or plan resource name.
+            include_instance_status: annotate each action with ``instance_found``,
+                ``instance_configured``, ``instance_environment`` and ``runnable``
+                (instance exists and is configured). Costs one instances call.
+        """
+        return self._list_remediation_plan_actions_wf.execute(
+            plan_id=plan_id,
+            include_instance_status=include_instance_status,
+        )
+
     def list_remediation_actions(
         self,
         plan_id: Union[str, int],
         page_size: Optional[int] = None,
         page_token: Optional[str] = None,
     ) -> List[RemediationAction]:
-        """Lists actions belonging to an AI-generated remediation plan."""
-        return self._list_remediation_actions_wf.execute(
-            plan_id=plan_id,
-            page_size=page_size,
-            page_token=page_token,
-        )
+        """Deprecated alias: use list_remediation_plan_actions (returns a batch with plan context).
+
+        Returns every action as a plain list. ``page_size`` and ``page_token`` are
+        ignored (the server does not paginate this endpoint) and trigger a warning.
+        """
+        if page_size is not None or page_token is not None:
+            warnings.warn(
+                "list_remediation_actions: page_size/page_token are ignored; all actions are returned. "
+                "Use list_remediation_plan_actions().",
+                DeprecationWarning,
+                stacklevel=2,
+            )
+        batch = self.list_remediation_plan_actions(plan_id, include_instance_status=False)
+        return list(batch.actions)
 
     def get_remediation_action(
         self,

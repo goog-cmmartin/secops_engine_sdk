@@ -1169,8 +1169,11 @@
    "__eq__": "(self, other)",
    "__init__": "(self, name: str, identifier: str, display_name: str, priority: str, status: str, product: Optional[str] = None, vendor: Optional[str] = None, event_count: int = 0, start_time: Optional[datetime] = None, end_time: Optional[datetime] = None, rule_name: Optional[str] = None, attached_playbook_name: Optional[str] = None, playbook_status: Optional[str] = None, playbook_run_count: int = 0, alert_group_identifier: Optional[str] = None, raw: Dict[str, Any] = <factory>) -> None",
    "__repr__": "(self)",
+   "_name_segment_after": "(self, collection: str) -> Optional[str]",
    "alert_id": "property",
    "alert_type": "property",
+   "case_alert_id": "property",
+   "case_id": "property",
    "created_time": "property",
    "has_playbook": "property",
    "severity": "property"
@@ -19471,6 +19474,7 @@
    "__init__": "(self, name: str, display_name: str, text: str, revision_id: str = '', author: str = '', severity: str = 'INFO', metadata: Dict[str, str] = <factory>, create_time: str = '', revision_create_time: str = '', compilation_state: str = 'SUCCEEDED', rule_type: str = 'SINGLE_EVENT', allowed_run_frequencies: List[str] = <factory>, etag: str = '', near_real_time_live_rule_eligible: bool = False, inputs_used: Dict[str, Any] = <factory>, rule_owner: str = 'CUSTOMER', run_frequency: str = 'LIVE', rule_language: str = 'YARA_L_2_0', raw: Dict[str, Any] = <factory>) -> None",
    "__repr__": "(self)",
    "rule_id": "property",
+   "rule_name": "property",
    "rule_text": "property",
    "yara_l_code": "property"
   }

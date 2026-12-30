@@ -84,7 +84,7 @@ from secops_engine_sdk.engine.workflows.related_cases_by_entity import (
     RelatedCasesByEntityWorkflow,
 )
 from secops_engine_sdk.engine.facade._base import capability
-from secops_engine_sdk.engine.facade._helpers import _normalize_case_id
+from secops_engine_sdk.engine.facade._helpers import _normalize_case_id, _resolve_case_alert_name
 
 
 class CasesMixin:
@@ -715,9 +715,22 @@ class CasesMixin:
         agent={"tenant_read_only": True},
         evidence_path="evidence/alert/investigate",
     )
-    def investigate_alert(self, alert_name: str) -> AlertInvestigation:
-        """Executes the Alert Deep-Dive Investigation workflow."""
-        return self._investigate_alert_wf.execute(alert_name=alert_name)
+    def investigate_alert(
+        self,
+        alert_name: Optional[str] = None,
+        case_id: Optional[Union[str, int]] = None,
+        alert_id: Optional[Union[str, int]] = None,
+    ) -> AlertInvestigation:
+        """Executes the Alert Deep-Dive Investigation workflow.
+
+        Address the alert by its SOAR resource name (``CaseAlertSummary.name``) or by
+        ``case_id`` plus the numeric case-alert ID (``CaseAlertSummary.case_alert_id``).
+        ``CaseAlertSummary.alert_id`` is the external SIEM identifier and is rejected
+        with an explanatory ``ValueError``.
+        """
+        return self._investigate_alert_wf.execute(
+            alert_name=_resolve_case_alert_name(alert_name, case_id, alert_id)
+        )
 
     @capability(
         capability_id="case.search",

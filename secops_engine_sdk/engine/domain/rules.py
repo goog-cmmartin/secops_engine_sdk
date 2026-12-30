@@ -301,6 +301,11 @@ class RuleDetail:
         return self.name.split("/")[-1].split("@")[0] if self.name else ""
 
     @property
+    def rule_name(self) -> str:
+        """Alias for ``display_name``, matching ``rule_name`` on other rule models."""
+        return self.display_name
+
+    @property
     def yara_l_code(self) -> str:
         return self.text
 

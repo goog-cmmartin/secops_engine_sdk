@@ -144,9 +144,11 @@ class InvestigateCaseWithAIWorkflow:
         hashes.sort()
 
         # Primary alert identification
+        # Numeric case-alert ID (from the resource name): the alert update API addresses
+        # caseAlerts/<id>; alert_id is the external SIEM identifier and cannot be used.
         primary_alert_id = None
         if inv.alerts:
-            primary_alert_id = inv.alerts[0].alert_id
+            primary_alert_id = getattr(inv.alerts[0], "case_alert_id", None)
 
         # Stage 4: Autonomous UDM threat hunt across historical event telemetry
         hunt_results: Dict[str, int] = {}
@@ -225,6 +227,12 @@ class InvestigateCaseWithAIWorkflow:
             count > 0 for count in hunt_results.values()
         )
         allow_escalation = (not escalate_only_on_findings) or findings_corroborated
+
+        # Checked before any write so a missing ID cannot leave the case half-escalated.
+        if inv.alerts and not primary_alert_id and escalate_alert_priority and allow_escalation and not dry_run:
+            raise RuntimeError(
+                f"Cannot escalate alert priority: case alert name {getattr(inv.alerts[0], 'name', None)!r} has no caseAlerts ID."
+            )
 
         if escalate_incident and allow_escalation and not dry_run:
             res = self.incident_workflow.execute(case_id=clean_case_id, incident=True)

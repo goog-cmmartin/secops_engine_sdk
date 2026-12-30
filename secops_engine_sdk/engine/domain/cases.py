@@ -78,6 +78,13 @@ def coerce_case_priority(val: Union[CasePriority, str, None]) -> Optional[CasePr
 
 @dataclass
 class CaseAlertSummary:
+    """One alert in a SOAR case.
+
+    ``name`` is the SOAR resource path (``projects/.../cases/<case_id>/caseAlerts/<case_alert_id>``)
+    and addresses the alert in SOAR APIs. ``identifier`` (also ``alert_id``) is the external
+    SIEM identifier and does not.
+    """
+
     name: str
     identifier: str
     display_name: str
@@ -100,7 +107,30 @@ class CaseAlertSummary:
 
     @property
     def alert_id(self) -> str:
+        """External alert identifier from the SIEM (``identifier``), e.g. a rule-detection
+        key or an alert title. It does NOT address the alert in SOAR APIs: use
+        ``name`` (resource path) or ``case_id`` + ``case_alert_id`` for those."""
         return self.identifier or self.name
+
+    def _name_segment_after(self, collection: str) -> Optional[str]:
+        parts = (self.name or "").strip("/").split("/")
+        for i, part in enumerate(parts[:-1]):
+            if part == collection and parts[i + 1]:
+                return parts[i + 1]
+        return None
+
+    @property
+    def case_id(self) -> Optional[str]:
+        """Numeric SOAR case ID parsed from ``name`` (``.../cases/<case_id>/caseAlerts/...``)."""
+        return self._name_segment_after("cases")
+
+    @property
+    def case_alert_id(self) -> Optional[str]:
+        """Numeric SOAR case-alert ID parsed from ``name`` (``.../caseAlerts/<case_alert_id>``).
+
+        Pass this (with ``case_id``) to ``investigate_alert``, ``update_case_alert`` and
+        ``set_case_alert_priority``; ``alert_id`` is the external SIEM identifier."""
+        return self._name_segment_after("caseAlerts")
 
     @property
     def has_playbook(self) -> bool:

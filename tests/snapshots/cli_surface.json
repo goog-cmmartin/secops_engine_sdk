@@ -13883,6 +13883,11 @@
        "name": "errors"
       },
       {
+       "help": "List detection records of a custom rule",
+       "metavar": "detections",
+       "name": "detections"
+      },
+      {
        "help": "Per-rule detection counts bucketed by hour or day (one dashboard query)",
        "metavar": "series",
        "name": "series"
@@ -14281,6 +14286,156 @@
      "nargs": null,
      "option_strings": [],
      "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output raw JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops rule detections": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "rule_id",
+     "help": "ru_<uuid>, ru_<uuid>@v_<s>_<ns> (one version) or ru_<uuid>@- (all versions)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "start",
+     "help": "Window start (RFC 3339)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--start"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "end",
+     "help": "Window end (RFC 3339)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--end"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "choices": [
+      "'DETECTION_TIME'",
+      "'CREATED_TIME'"
+     ],
+     "const": "None",
+     "default": "None",
+     "dest": "basis",
+     "help": "Time basis for --start/--end (default: DETECTION_TIME)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--basis"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "'ALERTING'",
+     "default": "None",
+     "dest": "alert_state",
+     "help": "Only alerting detections",
+     "kind": "_StoreConstAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--alerting"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "'NOT_ALERTING'",
+     "default": "None",
+     "dest": "alert_state",
+     "help": "Only non-alerting detections",
+     "kind": "_StoreConstAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--not-alerting"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "100",
+     "dest": "limit",
+     "help": "Maximum detections returned (default: 100)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--limit"
+     ],
+     "required": false,
+     "type": "int"
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "events",
+     "help": "Include UDM event references (large)",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--events"
+     ],
+     "required": false,
      "type": null
     },
     {

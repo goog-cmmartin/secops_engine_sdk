@@ -173,3 +173,36 @@ class RulesApi(AdapterTransport):
                 full_name = self._resolve_instance_resource(rule_id_or_name, "rules")
             params["filter"] = f'{filter_key} = "{full_name}"'
         return self._request("GET", path, params=params)
+
+    def list_rule_detections(
+        self,
+        rule_id: str,
+        start_time: Optional[str] = None,
+        end_time: Optional[str] = None,
+        list_basis: Optional[str] = None,
+        alert_state: Optional[str] = None,
+        page_size: int = 100,
+        page_token: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """One page of ``legacy:legacySearchDetections`` for a custom rule.
+
+        ``rule_id`` is ``ru_<uuid>``, optionally ``@v_<s>_<ns>`` (one version) or
+        ``@-`` (all versions). Curated ``ur_`` IDs are rejected by the server (400);
+        an unknown rule is 404. Server page size is at most 100.
+        """
+        path = (
+            f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+            f"/instances/{self.customer_id}/legacy:legacySearchDetections"
+        )
+        params: Dict[str, Any] = {"rule_id": rule_id, "pageSize": int(page_size)}
+        if start_time:
+            params["startTime"] = start_time
+        if end_time:
+            params["endTime"] = end_time
+        if list_basis:
+            params["listBasis"] = list_basis
+        if alert_state:
+            params["alertState"] = alert_state
+        if page_token:
+            params["pageToken"] = page_token
+        return self._expect_dict(self._request("GET", path, params=params), "list_rule_detections")

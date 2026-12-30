@@ -197,6 +197,21 @@ def add_rule_parser(subparsers):
     rule_errors.add_argument("--since-days", type=int, help="Only errors whose timeRange.endTime is within N days (implies --all)")
     rule_errors.add_argument("--json", action="store_true", help="Output raw JSON")
 
+    rule_dets = rule_sub.add_parser("detections", help="List detection records of a custom rule")
+    rule_dets.add_argument("rule_id", help="ru_<uuid>, ru_<uuid>@v_<s>_<ns> (one version) or ru_<uuid>@- (all versions)")
+    rule_dets.add_argument("--start", help="Window start (RFC 3339)")
+    rule_dets.add_argument("--end", help="Window end (RFC 3339)")
+    rule_dets.add_argument("--basis", choices=["DETECTION_TIME", "CREATED_TIME"],
+                           help="Time basis for --start/--end (default: DETECTION_TIME)")
+    state = rule_dets.add_mutually_exclusive_group()
+    state.add_argument("--alerting", action="store_const", const="ALERTING", dest="alert_state",
+                       help="Only alerting detections")
+    state.add_argument("--not-alerting", action="store_const", const="NOT_ALERTING", dest="alert_state",
+                       help="Only non-alerting detections")
+    rule_dets.add_argument("--limit", type=int, default=100, help="Maximum detections returned (default: 100)")
+    rule_dets.add_argument("--events", action="store_true", help="Include UDM event references (large)")
+    rule_dets.add_argument("--json", action="store_true", help="Output raw JSON")
+
     rule_series = rule_sub.add_parser("series", help="Per-rule detection counts bucketed by hour or day (one dashboard query)")
     rule_series.add_argument("--hours", type=int, default=24, help="Lookback window in hours (default: 24)")
     rule_series.add_argument("--bucket", choices=["hour", "day"], default="hour", help="Bucket size, UTC (default: hour)")
@@ -1039,6 +1054,44 @@ def run_rule_cli(args):
         except Exception as e:
             print(f"Error updating rule deployment: {e}", file=sys.stderr)
             sys.exit(1)
+
+    elif action == "detections":
+        batch = engine.list_rule_detections(
+            args.rule_id,
+            start_time=args.start,
+            end_time=args.end,
+            list_basis=args.basis,
+            alert_state=args.alert_state,
+            include_events=args.events,
+            max_results=args.limit,
+        )
+        if args.json:
+            from dataclasses import asdict
+
+            rows = []
+            for det in batch.detections:
+                row = asdict(det)
+                row.pop("raw", None)
+                if not args.events:
+                    row.pop("collection_elements", None)
+                rows.append(row)
+            print(json.dumps(rows, indent=2, default=str))
+            return
+        print(f"\n=== DETECTIONS for {batch.rule_id} ({len(batch.detections)}) ===")
+        for det in batch.detections:
+            when = det.detection_time.isoformat() if det.detection_time else "-"
+            print(f"\n [{det.alert_state or '-'}] {when} {det.rule_name} | severity {det.severity or '-'}"
+                  f" | risk {det.risk_score if det.risk_score is not None else '-'}")
+            print(f"     ID: {det.detection_id}")
+            if det.detection_fields:
+                print("     Fields : " + ", ".join(f"{k}={v}" for k, v in det.detection_fields.items()))
+            if det.mitre_techniques or det.mitre_tactics:
+                print(f"     MITRE  : {', '.join(det.mitre_tactics)} | {', '.join(det.mitre_techniques)}")
+            if det.url:
+                print(f"     UI     : {det.url}")
+        if batch.truncated:
+            print(f"\n(More detections available; raise --limit above {args.limit}.)")
+        print()
 
     elif action == "errors":
         print(f"\n[CLI] Listing rule execution errors (limit={args.limit})...")

@@ -182,6 +182,7 @@
   "list_remote_agents": "(self, page_size: builtins.int = 1000, page_token: Union[None, builtins.str] = None, filter_expr: Union[None, builtins.str] = None, state_filter: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "list_request_templates": "(self, page_size: builtins.int = 50, page_token: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "list_rule_deployments": "(self, page_size: builtins.int = 1000, page_token: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
+  "list_rule_detections": "(self, rule_id: builtins.str, start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, list_basis: Union[None, builtins.str] = None, alert_state: Union[None, builtins.str] = None, page_size: builtins.int = 100, page_token: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "list_rule_execution_errors": "(self, rule_id_or_name: Union[None, builtins.str] = None, page_size: builtins.int = 100, page_token: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "list_rule_revisions": "(self, rule_id_or_name: builtins.str, page_size: builtins.int = 100, page_token: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "list_rules": "(self, page_size: builtins.int = 100, page_token: Union[None, builtins.str] = None, filter_expr: Union[None, builtins.str] = None, view: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",

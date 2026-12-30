@@ -5,7 +5,7 @@
 
 _Generated 2026-12-30 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**246 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**247 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -18,13 +18,13 @@ _Generated 2026-12-30 from `engine/registry.py` via `scripts/generate_capabiliti
 | :--- | ----: |
 | workflow | 47 |
 | primitive | 40 |
-| query | 159 |
-| **total** | **246** |
+| query | 160 |
+| **total** | **247** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 63 |
-| bounded | 39 |
+| bounded | 40 |
 | unbounded | 57 |
 | (n/a — workflows/primitive) | 87 |
 
@@ -397,7 +397,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `preview_feature.get` | query | `single` | `get_preview_feature` | Retrieves specific preview feature configuration, documentation, and retirement dates. |
 | `preview_feature.list` | query | `unbounded` | `list_preview_features` | Discovers customer preview feature flags, enablement states, retirement schedules, and docs. |
 
-### rule  (21: workflow=5, primitive=5, query=11)
+### rule  (22: workflow=5, primitive=5, query=12)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -416,6 +416,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `rule.deployment.get` | query | `single` | `get_rule_deployment` | Retrieves deployment, frequency, and alerting status of a rule. |
 | `rule.deployment.list` | query | `bounded` | `list_rule_deployments` | Lists deployment, frequency, and alerting status for all detection rules. |
 | `rule.detection_series` | query | `bounded` | `get_rule_detection_series` | Per-rule detection counts bucketed by hour or day (UTC) over a lookback window, in one dashboard query. |
+| `rule.detections.list` | query | `bounded` | `list_rule_detections` | Lists detection records of one custom rule (latest, a specific version or all versions) with time window, time basis and alert-state filters: detection fields, outcomes, risk score, MITRE labels and UI link. UDM event references are opt-in. Curated rules are not served. |
 | `rule.errors` | query | `unbounded` | `list_rule_errors` | Lists runtime and execution errors across detection rules. |
 | `rule.get` | query | `single` | `get_rule` | Retrieves full details and YARA-L logic of a detection rule. |
 | `rule.list` | query | `unbounded` | `list_rules` | Lists custom YARA-L detection rules in Chronicle SIEM. |

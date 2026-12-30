@@ -12,7 +12,7 @@ from secops_engine_sdk.agents.core.communication_router import CommunicationRout
 from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
 from secops_engine_sdk.agents.core.knowledge_store import LocalKnowledgeStore
 from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
-from secops_engine_sdk.clients.web.chat_engine import ChatStore
+from secops_engine_sdk.agents.runtime.chat import ChatStore
 
 
 def _isolated_router(root_dir: Path, chat_store) -> CommunicationRouter:

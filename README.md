@@ -64,10 +64,11 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
 │   ├── __init__.py           # Lazy exports: SecOpsEngine, GoogleSecOpsAdapter, load_config, ...
 │   ├── state.py              # Local runtime state root (SECOPS_STATE_ROOT, default ~/.secops/state)
 │   ├── _resources.py         # importlib.resources helper for packaged data
-│   ├── adapters/             # Google SecOps REST API transport layer (google_secops.py)
-│   ├── engine/               # Facade, registry, taxonomy, domain models, config, workflows/
-│   ├── agents/               # ADK agent fleet: core/ (proposals, queue, ledger), manifests/, generated/
-│   ├── clients/              # cli/ (secops) and web/ (console: fleet runtime, chat, approvals)
+│   ├── adapters/             # Google SecOps REST API: _transport.py core + areas/ mixins
+│   ├── engine/               # facade/ (per-area mixins), domain/, registry, taxonomy, config, workflows/
+│   ├── agents/               # core/ (proposals, queue, ledger), runtime/ (SecOpsRuntime, chat),
+│   │                         #   tools/ (agent tool code), manifests/, generated/ (wiring)
+│   ├── clients/              # cli/ (secops, commands/) and web/ (console over SecOpsRuntime)
 │   ├── runbooks/             # Incident response and operations runbooks
 │   ├── knowledge/            # OKF knowledge base used by agents and the knowledge graph
 │   └── schemas/              # SecOps proto schemas used for query validation

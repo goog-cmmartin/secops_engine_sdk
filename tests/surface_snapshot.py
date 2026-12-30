@@ -417,6 +417,56 @@ def agent_surface() -> Dict[str, Any]:
     return out
 
 
+def web_surface() -> Dict[str, Any]:
+    """Web console routes: method, path, endpoint name, parameters, models, status codes."""
+    from secops_engine_sdk.clients.web import server
+
+    def params(fields: Any) -> List[Dict[str, Any]]:
+        out = []
+        for f in fields:
+            info = getattr(f, "field_info", None)
+            annotation = getattr(info, "annotation", None) if info is not None else None
+            out.append({
+                "name": f.name,
+                "alias": getattr(f, "alias", f.name),
+                "required": bool(getattr(f, "required", False)),
+                "type": _annotation(annotation) if annotation is not None else None,
+                "default": _value(getattr(info, "default", None)) if info is not None else None,
+            })
+        return out
+
+    routes = []
+    for route in server.app.routes:
+        entry: Dict[str, Any] = {
+            "path": getattr(route, "path", None),
+            "kind": type(route).__name__,
+            "name": getattr(route, "name", None),
+            "methods": sorted(getattr(route, "methods", None) or []),
+        }
+        dependant = getattr(route, "dependant", None)
+        if dependant is not None:
+            entry["endpoint"] = getattr(getattr(route, "endpoint", None), "__name__", None)
+            entry["path_params"] = params(dependant.path_params)
+            entry["query_params"] = params(dependant.query_params)
+            entry["header_params"] = params(dependant.header_params)
+            entry["body_params"] = params(dependant.body_params)
+            entry["response_model"] = _annotation(route.response_model) if route.response_model else None
+            entry["status_code"] = route.status_code
+            response_class = route.response_class
+            # FastAPI wraps the app default in a DefaultPlaceholder (repr has an address).
+            response_class = getattr(response_class, "value", response_class)
+            entry["response_class"] = getattr(response_class, "__name__", repr(response_class))
+        routes.append(entry)
+    routes.sort(key=lambda r: (str(r["path"]), ",".join(r["methods"]), str(r["name"])))
+    handlers = sorted(
+        f"{getattr(k, '__name__', repr(k))}->{getattr(v, '__name__', repr(v))}"
+        for k, v in server.app.exception_handlers.items()
+    )
+    middleware = [getattr(m.cls, "__name__", repr(m.cls)) for m in server.app.user_middleware]
+    return {"routes": routes, "exception_handlers": handlers, "middleware": middleware,
+            "title": server.app.title, "version": server.app.version}
+
+
 def facade_surface() -> Dict[str, Any]:
     """Capabilities (instance and catalog), public engine methods, workflow keys."""
     from secops_engine_sdk.engine.facade import SecOpsEngine
@@ -448,6 +498,7 @@ SNAPSHOTS: Dict[str, Callable[[], Dict[str, Any]]] = {
     "adapter_surface": adapter_surface,
     "cli_surface": cli_surface,
     "agent_surface": agent_surface,
+    "web_surface": web_surface,
 }
 
 

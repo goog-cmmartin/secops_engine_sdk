@@ -1,0 +1,2599 @@
+{
+ "exception_handlers": [
+  "HTTPException->http_exception_handler",
+  "RequestValidationError->request_validation_exception_handler",
+  "SecOpsEngineUnavailableError->handle_engine_unavailable",
+  "WebSocketRequestValidationError->websocket_request_validation_exception_handler"
+ ],
+ "middleware": [
+  "BaseHTTPMiddleware"
+ ],
+ "routes": [
+  {
+   "body_params": [],
+   "endpoint": "root_view",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "root_view",
+   "path": "/",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": null,
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_agents",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_agents",
+   "path": "/api/agents",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_agent",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_agent",
+   "path": "/api/agents/{agent_handle}",
+   "path_params": [
+    {
+     "alias": "agent_handle",
+     "default": "PydanticUndefined",
+     "name": "agent_handle",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_posture_snapshot",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_posture_snapshot",
+   "path": "/api/briefings/posture",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_shift_briefing",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_shift_briefing",
+   "path": "/api/briefings/shift",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "hours",
+     "default": "8",
+     "name": "hours",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "trigger_briefing",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "trigger_briefing",
+   "path": "/api/briefings/trigger",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "hours",
+     "default": "8",
+     "name": "hours",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_agent_config",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_agent_config",
+   "path": "/api/configs/agents/{agent_handle}",
+   "path_params": [
+    {
+     "alias": "agent_handle",
+     "default": "PydanticUndefined",
+     "name": "agent_handle",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "Dict[builtins.str, typing.Any]"
+    }
+   ],
+   "endpoint": "update_agent_config",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "PUT"
+   ],
+   "name": "update_agent_config",
+   "path": "/api/configs/agents/{agent_handle}",
+   "path_params": [
+    {
+     "alias": "agent_handle",
+     "default": "PydanticUndefined",
+     "name": "agent_handle",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_agent_schedule",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_agent_schedule",
+   "path": "/api/configs/agents/{agent_handle}/schedule",
+   "path_params": [
+    {
+     "alias": "agent_handle",
+     "default": "PydanticUndefined",
+     "name": "agent_handle",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "Dict[builtins.str, typing.Any]"
+    }
+   ],
+   "endpoint": "update_agent_schedule",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "PUT"
+   ],
+   "name": "update_agent_schedule",
+   "path": "/api/configs/agents/{agent_handle}/schedule",
+   "path_params": [
+    {
+     "alias": "agent_handle",
+     "default": "PydanticUndefined",
+     "name": "agent_handle",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "trigger_agent_schedule",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "trigger_agent_schedule",
+   "path": "/api/configs/agents/{agent_handle}/trigger",
+   "path_params": [
+    {
+     "alias": "agent_handle",
+     "default": "PydanticUndefined",
+     "name": "agent_handle",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "audit_rule_conflicts",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "audit_rule_conflicts",
+   "path": "/api/conflicts/audit/{rule_id}",
+   "path_params": [
+    {
+     "alias": "rule_id",
+     "default": "PydanticUndefined",
+     "name": "rule_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [
+    {
+     "alias": "limit",
+     "default": "6",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "batch_audit_rule_conflicts",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "batch_audit_rule_conflicts",
+   "path": "/api/conflicts/batch",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "limit",
+     "default": "50",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "batch_size",
+     "default": "10",
+     "name": "batch_size",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "min_cos",
+     "default": "45.0",
+     "name": "min_cos",
+     "required": false,
+     "type": "builtins.float"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_stored_rule_conflicts",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_stored_rule_conflicts",
+   "path": "/api/conflicts/list",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "min_cos",
+     "default": "0.0",
+     "name": "min_cos",
+     "required": false,
+     "type": "builtins.float"
+    },
+    {
+     "alias": "limit",
+     "default": "50",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "find_similar_rules",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "find_similar_rules",
+   "path": "/api/conflicts/similar/{rule_id}",
+   "path_params": [
+    {
+     "alias": "rule_id",
+     "default": "PydanticUndefined",
+     "name": "rule_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [
+    {
+     "alias": "limit",
+     "default": "6",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "sync_rule_embeddings",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "sync_rule_embeddings",
+   "path": "/api/conflicts/sync-embeddings",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "batch_size",
+     "default": "50",
+     "name": "batch_size",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "force",
+     "default": "False",
+     "name": "force",
+     "required": false,
+     "type": "builtins.bool"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "audit_rule_decay",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "audit_rule_decay",
+   "path": "/api/decay/audit/{rule_id}",
+   "path_params": [
+    {
+     "alias": "rule_id",
+     "default": "PydanticUndefined",
+     "name": "rule_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "90",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_decay_queue",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_decay_queue",
+   "path": "/api/decay/queue",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "min_dps",
+     "default": "0",
+     "name": "min_dps",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "limit",
+     "default": "50",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "run_decay_sync",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "run_decay_sync",
+   "path": "/api/decay/sync",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "90",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "sse_event_stream",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "sse_event_stream",
+   "path": "/api/events",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": null,
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_evidence",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_evidence",
+   "path": "/api/evidence",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "limit",
+     "default": "50",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_feeds_health",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_feeds_health",
+   "path": "/api/feeds",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "7",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "refresh",
+     "default": "False",
+     "name": "refresh",
+     "required": false,
+     "type": "builtins.bool"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "audit_feed_health_get_disallowed",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "audit_feed_health_get_disallowed",
+   "path": "/api/feeds/audit",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "audit_feed_health",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "audit_feed_health",
+   "path": "/api/feeds/audit",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "7",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_feed_details",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_feed_details",
+   "path": "/api/feeds/{feed_id}",
+   "path_params": [
+    {
+     "alias": "feed_id",
+     "default": "PydanticUndefined",
+     "name": "feed_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "unack_escalation",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "DELETE"
+   ],
+   "name": "unack_escalation",
+   "path": "/api/gastown/escalations/{escalation_id}/ack",
+   "path_params": [
+    {
+     "alias": "escalation_id",
+     "default": "PydanticUndefined",
+     "name": "escalation_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.AckEscalationRequest"
+    }
+   ],
+   "endpoint": "ack_escalation",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "ack_escalation",
+   "path": "/api/gastown/escalations/{escalation_id}/ack",
+   "path_params": [
+    {
+     "alias": "escalation_id",
+     "default": "PydanticUndefined",
+     "name": "escalation_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_gastown_overview",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_gastown_overview",
+   "path": "/api/gastown/overview",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_gastown_patrols",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_gastown_patrols",
+   "path": "/api/gastown/patrols",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "trigger_gastown_patrol_all",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "trigger_gastown_patrol_all",
+   "path": "/api/gastown/patrols/run-all",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "trigger_gastown_agent_patrol",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "trigger_gastown_agent_patrol",
+   "path": "/api/gastown/patrols/{agent_handle}/run",
+   "path_params": [
+    {
+     "alias": "agent_handle",
+     "default": "PydanticUndefined",
+     "name": "agent_handle",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "health_check",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "health_check",
+   "path": "/api/health",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_iam_audits",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_iam_audits",
+   "path": "/api/iam/audits",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "limit",
+     "default": "20",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "run_iam_audit",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "run_iam_audit",
+   "path": "/api/iam/audits/run",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "project_id",
+     "default": "None",
+     "name": "project_id",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_iam_bindings",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_iam_bindings",
+   "path": "/api/iam/bindings",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "project_id",
+     "default": "None",
+     "name": "project_id",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_iam_custom_roles",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_iam_custom_roles",
+   "path": "/api/iam/custom-roles",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "project_id",
+     "default": "None",
+     "name": "project_id",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_inbox",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_inbox",
+   "path": "/api/inbox",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "since",
+     "default": "None",
+     "name": "since",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_ingestion_labels_and_namespaces",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_ingestion_labels_and_namespaces",
+   "path": "/api/ingestion/labels-and-namespaces",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "7",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_active_jobs",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_active_jobs",
+   "path": "/api/jobs/active",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "stream",
+     "default": "None",
+     "name": "stream",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    },
+    {
+     "alias": "topic",
+     "default": "None",
+     "name": "topic",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_entity_dossier",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_entity_dossier",
+   "path": "/api/knowledge/entity/{subject_type}/{subject_id}",
+   "path_params": [
+    {
+     "alias": "subject_type",
+     "default": "PydanticUndefined",
+     "name": "subject_type",
+     "required": false,
+     "type": "builtins.str"
+    },
+    {
+     "alias": "subject_id",
+     "default": "PydanticUndefined",
+     "name": "subject_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "knowledge_graph_api",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "knowledge_graph_api",
+   "path": "/api/knowledge/graph",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "include_agents",
+     "default": "True",
+     "name": "include_agents",
+     "required": false,
+     "type": "builtins.bool"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_observations_endpoint",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_observations_endpoint",
+   "path": "/api/knowledge/observations",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "limit",
+     "default": "50",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "analyze_log_costs",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "analyze_log_costs",
+   "path": "/api/log_cost/analyze",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "days",
+     "default": "7",
+     "name": "days",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "tier",
+     "default": "'ENTERPRISE'",
+     "name": "tier",
+     "required": false,
+     "type": "builtins.str"
+    },
+    {
+     "alias": "bloat_threshold",
+     "default": "2048",
+     "name": "bloat_threshold",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_latest_log_costs",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_latest_log_costs",
+   "path": "/api/log_cost/latest",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "clear_messages",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "DELETE"
+   ],
+   "name": "clear_messages",
+   "path": "/api/messages",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "stream",
+     "default": "PydanticUndefined",
+     "name": "stream",
+     "required": false,
+     "type": "builtins.str"
+    },
+    {
+     "alias": "topic",
+     "default": "PydanticUndefined",
+     "name": "topic",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_messages",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_messages",
+   "path": "/api/messages",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "stream",
+     "default": "PydanticUndefined",
+     "name": "stream",
+     "required": false,
+     "type": "builtins.str"
+    },
+    {
+     "alias": "topic",
+     "default": "None",
+     "name": "topic",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    },
+    {
+     "alias": "limit",
+     "default": "100",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.PostMessageRequest"
+    }
+   ],
+   "endpoint": "post_message",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "post_message",
+   "path": "/api/messages",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "run_mitre_audit_endpoint",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "run_mitre_audit_endpoint",
+   "path": "/api/mitre/audit",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "profile",
+     "default": "'global_baseline'",
+     "name": "profile",
+     "required": false,
+     "type": "builtins.str"
+    },
+    {
+     "alias": "time_unit",
+     "default": "'DAY'",
+     "name": "time_unit",
+     "required": false,
+     "type": "builtins.str"
+    },
+    {
+     "alias": "time_value",
+     "default": "'7'",
+     "name": "time_value",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_mitre_coverage_endpoint",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_mitre_coverage_endpoint",
+   "path": "/api/mitre/coverage",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "profile",
+     "default": "'global_baseline'",
+     "name": "profile",
+     "required": false,
+     "type": "builtins.str"
+    },
+    {
+     "alias": "lookback_days",
+     "default": "7",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_mitre_profiles_endpoint",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_mitre_profiles_endpoint",
+   "path": "/api/mitre/profiles",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_mitre_report_endpoint",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_mitre_report_endpoint",
+   "path": "/api/mitre/report",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "profile",
+     "default": "'global_baseline'",
+     "name": "profile",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "sync_mitre_rules_endpoint",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "sync_mitre_rules_endpoint",
+   "path": "/api/mitre/sync",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "force",
+     "default": "False",
+     "name": "force",
+     "required": false,
+     "type": "builtins.bool"
+    },
+    {
+     "alias": "include_curated",
+     "default": "True",
+     "name": "include_curated",
+     "required": false,
+     "type": "builtins.bool"
+    },
+    {
+     "alias": "max_rules",
+     "default": "None",
+     "name": "max_rules",
+     "required": false,
+     "type": "Union[None, builtins.int]"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_technique_rules_endpoint",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_technique_rules_endpoint",
+   "path": "/api/mitre/technique/{technique_id}",
+   "path_params": [
+    {
+     "alias": "technique_id",
+     "default": "PydanticUndefined",
+     "name": "technique_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_parsers_health",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_parsers_health",
+   "path": "/api/parsers",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "7",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "refresh",
+     "default": "False",
+     "name": "refresh",
+     "required": false,
+     "type": "builtins.bool"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "audit_parser_health",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "audit_parser_health",
+   "path": "/api/parsers/audit",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "7",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_parser_cbn",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_parser_cbn",
+   "path": "/api/parsers/{log_type}/cbn",
+   "path_params": [
+    {
+     "alias": "log_type",
+     "default": "PydanticUndefined",
+     "name": "log_type",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [
+    {
+     "alias": "parser_id",
+     "default": "None",
+     "name": "parser_id",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "diagnose_unparsed_logs",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "diagnose_unparsed_logs",
+   "path": "/api/parsers/{log_type}/diagnose",
+   "path_params": [
+    {
+     "alias": "log_type",
+     "default": "PydanticUndefined",
+     "name": "log_type",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [
+    {
+     "alias": "lookback_hours",
+     "default": "168",
+     "name": "lookback_hours",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "limit",
+     "default": "5",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_playbooks",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_playbooks",
+   "path": "/api/playbooks",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "limit",
+     "default": "100",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "audit_playbooks_get_disallowed",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "audit_playbooks_get_disallowed",
+   "path": "/api/playbooks/audit",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "audit_playbooks",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "audit_playbooks",
+   "path": "/api/playbooks/audit",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "workflow_identifier",
+     "default": "None",
+     "name": "workflow_identifier",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    },
+    {
+     "alias": "category",
+     "default": "None",
+     "name": "category",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    },
+    {
+     "alias": "lookback_days",
+     "default": "30",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "limit",
+     "default": "20",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_playbook_audit",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_playbook_audit",
+   "path": "/api/playbooks/{workflow_identifier}",
+   "path_params": [
+    {
+     "alias": "workflow_identifier",
+     "default": "PydanticUndefined",
+     "name": "workflow_identifier",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_proposals",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_proposals",
+   "path": "/api/proposals",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "status",
+     "default": "None",
+     "name": "status",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    },
+    {
+     "alias": "subsystem",
+     "default": "None",
+     "name": "subsystem",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_proposal",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_proposal",
+   "path": "/api/proposals/{proposal_id}",
+   "path_params": [
+    {
+     "alias": "proposal_id",
+     "default": "PydanticUndefined",
+     "name": "proposal_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.AbandonProposalRequest"
+    }
+   ],
+   "endpoint": "abandon_proposal",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "abandon_proposal",
+   "path": "/api/proposals/{proposal_id}/abandon",
+   "path_params": [
+    {
+     "alias": "proposal_id",
+     "default": "PydanticUndefined",
+     "name": "proposal_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.ApproveProposalRequest"
+    }
+   ],
+   "endpoint": "approve_proposal",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "approve_proposal",
+   "path": "/api/proposals/{proposal_id}/approve",
+   "path_params": [
+    {
+     "alias": "proposal_id",
+     "default": "PydanticUndefined",
+     "name": "proposal_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.MarkAppliedRequest"
+    }
+   ],
+   "endpoint": "mark_proposal_applied",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "mark_proposal_applied",
+   "path": "/api/proposals/{proposal_id}/mark-applied",
+   "path_params": [
+    {
+     "alias": "proposal_id",
+     "default": "PydanticUndefined",
+     "name": "proposal_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.RejectProposalRequest"
+    }
+   ],
+   "endpoint": "reject_proposal",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "reject_proposal",
+   "path": "/api/proposals/{proposal_id}/reject",
+   "path_params": [
+    {
+     "alias": "proposal_id",
+     "default": "PydanticUndefined",
+     "name": "proposal_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "run_rule_audit",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "run_rule_audit",
+   "path": "/api/rules/audit",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "include_curated",
+     "default": "True",
+     "name": "include_curated",
+     "required": false,
+     "type": "builtins.bool"
+    },
+    {
+     "alias": "sync_embeddings",
+     "default": "True",
+     "name": "sync_embeddings",
+     "required": false,
+     "type": "builtins.bool"
+    },
+    {
+     "alias": "lookback_days",
+     "default": "90",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "run_conflict_scan",
+     "default": "True",
+     "name": "run_conflict_scan",
+     "required": false,
+     "type": "builtins.bool"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_latest_rule_audit",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_latest_rule_audit",
+   "path": "/api/rules/audit/latest",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_rules_state",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_rules_state",
+   "path": "/api/rules/state",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "limit",
+     "default": "50",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_rule_state",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_rule_state",
+   "path": "/api/rules/{rule_id}/state",
+   "path_params": [
+    {
+     "alias": "rule_id",
+     "default": "PydanticUndefined",
+     "name": "rule_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_soc_issues",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_soc_issues",
+   "path": "/api/soc/issues",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "status",
+     "default": "None",
+     "name": "status",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    },
+    {
+     "alias": "plane",
+     "default": "None",
+     "name": "plane",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    },
+    {
+     "alias": "limit",
+     "default": "100",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_soc_issue",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_soc_issue",
+   "path": "/api/soc/issues/{issue_id}",
+   "path_params": [
+    {
+     "alias": "issue_id",
+     "default": "PydanticUndefined",
+     "name": "issue_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.ClaimIssueRequest"
+    }
+   ],
+   "endpoint": "claim_soc_issue",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "claim_soc_issue",
+   "path": "/api/soc/issues/{issue_id}/claim",
+   "path_params": [
+    {
+     "alias": "issue_id",
+     "default": "PydanticUndefined",
+     "name": "issue_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.CloseIssueRequest"
+    }
+   ],
+   "endpoint": "close_soc_issue",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "close_soc_issue",
+   "path": "/api/soc/issues/{issue_id}/close",
+   "path_params": [
+    {
+     "alias": "issue_id",
+     "default": "PydanticUndefined",
+     "name": "issue_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.DecideIssueRequest"
+    }
+   ],
+   "endpoint": "decide_soc_issue",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "decide_soc_issue",
+   "path": "/api/soc/issues/{issue_id}/decide",
+   "path_params": [
+    {
+     "alias": "issue_id",
+     "default": "PydanticUndefined",
+     "name": "issue_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.HeartbeatIssueRequest"
+    }
+   ],
+   "endpoint": "heartbeat_soc_issue",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "heartbeat_soc_issue",
+   "path": "/api/soc/issues/{issue_id}/heartbeat",
+   "path_params": [
+    {
+     "alias": "issue_id",
+     "default": "PydanticUndefined",
+     "name": "issue_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.ReleaseIssueRequest"
+    }
+   ],
+   "endpoint": "release_soc_issue",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "release_soc_issue",
+   "path": "/api/soc/issues/{issue_id}/release",
+   "path_params": [
+    {
+     "alias": "issue_id",
+     "default": "PydanticUndefined",
+     "name": "issue_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.RequeueIssueRequest"
+    }
+   ],
+   "endpoint": "requeue_soc_issue",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "requeue_soc_issue",
+   "path": "/api/soc/issues/{issue_id}/requeue",
+   "path_params": [
+    {
+     "alias": "issue_id",
+     "default": "PydanticUndefined",
+     "name": "issue_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_soc_workers",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_soc_workers",
+   "path": "/api/soc/workers",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "active_only",
+     "default": "False",
+     "name": "active_only",
+     "required": false,
+     "type": "builtins.bool"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_soc_worker",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_soc_worker",
+   "path": "/api/soc/workers/{agent_handle}",
+   "path_params": [
+    {
+     "alias": "agent_handle",
+     "default": "PydanticUndefined",
+     "name": "agent_handle",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_streams",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_streams",
+   "path": "/api/streams",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_stream_topics",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_stream_topics",
+   "path": "/api/streams/{stream}/topics",
+   "path_params": [
+    {
+     "alias": "stream",
+     "default": "PydanticUndefined",
+     "name": "stream",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "list_todos",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_todos",
+   "path": "/api/todos",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "status",
+     "default": "'PENDING'",
+     "name": "status",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    },
+    {
+     "alias": "target_agent",
+     "default": "None",
+     "name": "target_agent",
+     "required": false,
+     "type": "Union[None, builtins.str]"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "List[Dict[builtins.str, typing.Any]]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.CreateTodoRequest"
+    }
+   ],
+   "endpoint": "create_todo",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "create_todo",
+   "path": "/api/todos",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "deduplicate_todos_endpoint",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "deduplicate_todos_endpoint",
+   "path": "/api/todos/deduplicate",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "delete_todo_by_id",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "DELETE"
+   ],
+   "name": "delete_todo_by_id",
+   "path": "/api/todos/{todo_id}",
+   "path_params": [
+    {
+     "alias": "todo_id",
+     "default": "PydanticUndefined",
+     "name": "todo_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_todo_by_id",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_todo_by_id",
+   "path": "/api/todos/{todo_id}",
+   "path_params": [
+    {
+     "alias": "todo_id",
+     "default": "PydanticUndefined",
+     "name": "todo_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [
+    {
+     "alias": "body",
+     "default": "PydanticUndefined",
+     "name": "body",
+     "required": false,
+     "type": "secops_engine_sdk.clients.web.server.UpdateTodoStatusRequest"
+    }
+   ],
+   "endpoint": "update_todo_status_endpoint",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "PATCH"
+   ],
+   "name": "update_todo_status_endpoint",
+   "path": "/api/todos/{todo_id}",
+   "path_params": [
+    {
+     "alias": "todo_id",
+     "default": "PydanticUndefined",
+     "name": "todo_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_tuning_distribution",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_tuning_distribution",
+   "path": "/api/tuning/distribution/{rule_id}",
+   "path_params": [
+    {
+     "alias": "rule_id",
+     "default": "PydanticUndefined",
+     "name": "rule_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "14",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "limit",
+     "default": "10",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_tuning_noisy_rules",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_tuning_noisy_rules",
+   "path": "/api/tuning/noisy-rules",
+   "path_params": [],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "14",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "limit",
+     "default": "20",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "propose_tuning",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "POST"
+   ],
+   "name": "propose_tuning",
+   "path": "/api/tuning/propose/{rule_id}",
+   "path_params": [
+    {
+     "alias": "rule_id",
+     "default": "PydanticUndefined",
+     "name": "rule_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "14",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "dominance",
+     "default": "0.2",
+     "name": "dominance",
+     "required": false,
+     "type": "builtins.float"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "body_params": [],
+   "endpoint": "get_tuning_samples",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "get_tuning_samples",
+   "path": "/api/tuning/samples/{rule_id}",
+   "path_params": [
+    {
+     "alias": "rule_id",
+     "default": "PydanticUndefined",
+     "name": "rule_id",
+     "required": false,
+     "type": "builtins.str"
+    }
+   ],
+   "query_params": [
+    {
+     "alias": "lookback_days",
+     "default": "14",
+     "name": "lookback_days",
+     "required": false,
+     "type": "builtins.int"
+    },
+    {
+     "alias": "limit",
+     "default": "10",
+     "name": "limit",
+     "required": false,
+     "type": "builtins.int"
+    }
+   ],
+   "response_class": "JSONResponse",
+   "response_model": "Dict[builtins.str, typing.Any]",
+   "status_code": null
+  },
+  {
+   "kind": "Route",
+   "methods": [
+    "GET",
+    "HEAD"
+   ],
+   "name": "swagger_ui_html",
+   "path": "/docs"
+  },
+  {
+   "kind": "Route",
+   "methods": [
+    "GET",
+    "HEAD"
+   ],
+   "name": "swagger_ui_redirect",
+   "path": "/docs/oauth2-redirect"
+  },
+  {
+   "body_params": [],
+   "endpoint": "knowledge_viz_view",
+   "header_params": [],
+   "kind": "APIRoute",
+   "methods": [
+    "GET"
+   ],
+   "name": "knowledge_viz_view",
+   "path": "/knowledge/viz.html",
+   "path_params": [],
+   "query_params": [],
+   "response_class": "JSONResponse",
+   "response_model": null,
+   "status_code": null
+  },
+  {
+   "kind": "Route",
+   "methods": [
+    "GET",
+    "HEAD"
+   ],
+   "name": "openapi",
+   "path": "/openapi.json"
+  },
+  {
+   "kind": "Route",
+   "methods": [
+    "GET",
+    "HEAD"
+   ],
+   "name": "redoc_html",
+   "path": "/redoc"
+  },
+  {
+   "kind": "Mount",
+   "methods": [],
+   "name": "static",
+   "path": "/static"
+  }
+ ],
+ "title": "Google SecOps Multi-Agent Fleet Chat",
+ "version": "1.0.0"
+}

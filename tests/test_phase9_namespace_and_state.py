@@ -68,7 +68,7 @@ class StateRootTest(unittest.TestCase):
         from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
         from secops_engine_sdk.agents.core.knowledge_store import LocalKnowledgeStore
         from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
-        from secops_engine_sdk.clients.web.chat_engine import ChatStore
+        from secops_engine_sdk.agents.runtime.chat import ChatStore
 
         with tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ, {"SECOPS_STATE_ROOT": td}):
             root = Path(td).resolve()

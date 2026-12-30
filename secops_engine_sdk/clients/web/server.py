@@ -14,13 +14,12 @@ import html
 import json
 import logging
 import os
-from pathlib import Path
 import secrets
 import threading
 from typing import Any, Dict, List, Optional
 
-from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from secops_engine_sdk.agents.core.base_adk_agent import llm_credentials_status
@@ -32,35 +31,20 @@ from secops_engine_sdk.agents.core.proposal_manager import (
     APPLY_STATUS_MANUAL_REQUIRED,
     APPLY_STATUS_MANUALLY_APPLIED,
     MERGED_MANUAL_APPLY_REQUIRED,
-    ProposalManager,
     has_executor,
 )
-from secops_engine_sdk.agents.core.evidence_store import get_evidence_store, EvidenceFabricStore
-from secops_engine_sdk.agents.core.fleet_scheduler import FleetScheduler, SCHEDULE_UPDATE_FIELDS
-from secops_engine_sdk.agents.core.work_queue import get_work_queue, BaseWorkQueue, ATTENTION_STATUSES
-from secops_engine_sdk.agents.core.materializer import IssueMaterializer
-from secops_engine_sdk.agents.core.lifecycle import SOCLifecycleManager
+from secops_engine_sdk.agents.core.evidence_store import EvidenceFabricStore
+from secops_engine_sdk.agents.core.fleet_scheduler import SCHEDULE_UPDATE_FIELDS
+from secops_engine_sdk.agents.core.work_queue import ATTENTION_STATUSES
 from secops_engine_sdk.agents.core.knowledge_store import get_knowledge_store
-from secops_engine_sdk.engine.knowledge_graph import KnowledgeGraphCache, overlay_agents
-from secops_engine_sdk.agents.core.communication_router import get_communication_router
-from secops_engine_sdk.agents.generated import create_agent_fleet
-from secops_engine_sdk.clients.web.chat_engine import ChatMessage, ChatStore, AgentDispatcher
+from secops_engine_sdk.engine.knowledge_graph import overlay_agents
 
-from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueSeverity
-from secops_engine_sdk.agents.core.governance import (
-    OperationalPlane,
-    AuthorityTier,
-    SOCIssue,
-    IssueProblem,
-    IssueRouting,
-    IssueGovernance,
-    Lease,
-    AgentCapabilityProfile,
-)
-from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
-from secops_engine_sdk.engine.facade import SecOpsEngine
-from secops_engine_sdk.engine.registry import WorkflowRegistry
 from secops_engine_sdk._resources import package_path
+from secops_engine_sdk.agents.runtime import (
+    DisconnectedSecOpsAdapter as _DisconnectedSecOpsAdapter,  # noqa: F401 - used by tests
+    SecOpsEngineUnavailableError,
+    SecOpsRuntime,
+)
 from secops_engine_sdk.state import state_root
 
 logger = logging.getLogger(__name__)
@@ -72,101 +56,26 @@ STATE_ROOT = state_root()
 STATIC_DIR = package_path("clients", "web", "static")
 
 
-class SecOpsEngineUnavailableError(RuntimeError):
-    """Raised when a web endpoint requires live SecOps connectivity that is not configured."""
+# The engine, stores, fleet, dispatcher, scheduler and lifecycle are built once by the
+# shared agent runtime. The module-level names below are the same objects, kept so
+# routes (and tests that patch them) keep working unchanged.
+runtime = SecOpsRuntime.build(state_root=STATE_ROOT)
+runtime.prepare()
 
-
-class _DisconnectedSecOpsAdapter:
-    """Adapter attached when live Google SecOps credentials or tenant parameters are absent."""
-
-    def __init__(self, reason: str):
-        self.reason = reason
-
-    def __getattr__(self, name: str) -> Any:
-        def _unavailable(*args: Any, **kwargs: Any) -> Any:
-            raise SecOpsEngineUnavailableError(
-                f"Google SecOps live engine is unavailable ({self.reason}). Cannot call adapter.{name}()."
-            )
-        return _unavailable
-
-
-def _build_engine() -> tuple[SecOpsEngine, bool]:
-    """Instantiates a live SecOpsEngine via GoogleSecOpsAdapter, or a disconnected engine."""
-    try:
-        live_adapter = GoogleSecOpsAdapter()
-        return SecOpsEngine(adapter=live_adapter), True
-    except Exception as e:
-        logger.info("Live GoogleSecOpsAdapter not configured (%s); attaching disconnected adapter.", e)
-        return (
-            SecOpsEngine(adapter=_DisconnectedSecOpsAdapter(str(e)), custom_registry=WorkflowRegistry()),
-            False,
-        )
-
-
-# Core singleton instances
-chat_store = ChatStore(root_dir=STATE_ROOT)
-proposal_manager = ProposalManager()
-engine, _ENGINE_CONNECTED = _build_engine()
-evidence_store = get_evidence_store(root_dir=str(STATE_ROOT))
-work_queue = get_work_queue(root_dir=str(STATE_ROOT))
-issue_materializer = IssueMaterializer()
-lifecycle_manager = SOCLifecycleManager(
-    work_queue=work_queue,
-    materializer=issue_materializer,
-)
-fleet = create_agent_fleet(
-    engine=engine,
-    proposal_manager=proposal_manager,
-    evidence_store=evidence_store,
-    work_queue=work_queue,
-    lifecycle_manager=lifecycle_manager,
-)
-dispatcher = AgentDispatcher(
-    chat_store=chat_store,
-    fleet=fleet,
-    engine=engine,
-    proposal_manager=proposal_manager,
-    evidence_store=evidence_store,
-)
-knowledge_store = get_knowledge_store(root_dir=STATE_ROOT)
-knowledge_graph_cache = KnowledgeGraphCache(package_path("knowledge"))
-communication_router = get_communication_router(
-    work_queue=work_queue,
-    chat_store=chat_store,
-    knowledge_store=knowledge_store,
-)
-fleet_scheduler = FleetScheduler(
-    fleet=fleet,
-    evidence_store=evidence_store,
-    chat_store=chat_store,
-    lifecycle_manager=lifecycle_manager,
-    work_queue=work_queue,
-    communication_router=communication_router,
-    knowledge_store=knowledge_store,
-)
-
-
-try:
-    dedup_stats = evidence_store.deduplicate_todos()
-    if dedup_stats.get("deleted", 0) > 0:
-        logger.info("Consolidated duplicate Gas Town tasks on startup: %s", dedup_stats)
-except Exception as e:
-    logger.warning("Failed to deduplicate todos on startup: %s", e)
-
-# Seed an initial announcement if store is empty
-if len(chat_store.list_messages("general", "announcements")) == 0:
-    chat_store.add_message(
-        stream="general",
-        topic="announcements",
-        sender_handle="@secops-dispatcher",
-        sender_type="agent",
-        content=(
-            "🚀 **SecOps Multi-Agent Fleet is Online**.\n\n"
-            "Welcome to the fleet workspace. You can coordinate with 17 specialized agents across "
-            "`#general`, `#detections`, `#ingestion`, `#testing`, `#identity`, and `#soar`.\n\n"
-            "Try asking `@rule-troubleshooter analyze ru_0e378636` or `@yaral-optimizer optimize ru_0e378636`!"
-        ),
-    )
+engine = runtime.engine
+_ENGINE_CONNECTED = runtime.engine_connected
+chat_store = runtime.chat_store
+proposal_manager = runtime.proposal_manager
+evidence_store = runtime.evidence_store
+work_queue = runtime.work_queue
+issue_materializer = runtime.issue_materializer
+lifecycle_manager = runtime.lifecycle_manager
+fleet = runtime.fleet
+dispatcher = runtime.dispatcher
+knowledge_store = runtime.knowledge_store
+knowledge_graph_cache = runtime.knowledge_graph_cache
+communication_router = runtime.communication_router
+fleet_scheduler = runtime.fleet_scheduler
 
 API_TOKEN_ENV_VAR = "SECOPS_WEB_API_TOKEN"
 OPERATOR_ID_ENV_VAR = "SECOPS_OPERATOR_ID"
@@ -397,18 +306,12 @@ async def enforce_api_auth_and_headers(request: Request, call_next: Any) -> Any:
 
 @app.on_event("startup")
 async def startup_event() -> None:
-    for agent in fleet.values():
-        if hasattr(agent, "register_worker"):
-            try:
-                agent.register_worker()
-            except Exception as reg_err:
-                logger.warning("Failed to register agent %s: %s", getattr(agent, "handle", "unknown"), reg_err)
-    fleet_scheduler.start()
+    runtime.start()
 
 
 @app.on_event("shutdown")
 async def shutdown_event() -> None:
-    fleet_scheduler.stop()
+    runtime.stop()
 
 
 # --- Request/Response Models ---

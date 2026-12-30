@@ -94,6 +94,33 @@ def add_parser_parser(subparsers):
     parser_run.add_argument("--cbn-file", help="Optional path to custom Logstash CBN filter file (defaults to active parser)")
     parser_run.add_argument("--format", choices=["text", "json"], default="text", help="Output format (default: text)")
 
+    parser_create = parser_sub.add_parser("create", help="Create an INACTIVE custom parser from a CBN file")
+    parser_create.add_argument("log_type", help="Target log type (e.g. CUSTOM_CSV_LOG)")
+    parser_create.add_argument("--file", "-f", required=True, help="Path to the parser (CBN) code file")
+    parser_create.add_argument("--sample-file", action="append", default=[],
+                               help="Sample raw log file to test first (repeatable; one log per file)")
+    parser_create.add_argument("--no-validate-empty", action="store_true",
+                               help="Send validated_on_empty_logs=false")
+    parser_create.add_argument("--no-wait", action="store_true", help="Do not wait for server validation")
+    parser_create.add_argument("--json", action="store_true", help="Output JSON")
+
+    parser_copy = parser_sub.add_parser("copy", help="Copy a prebuilt parser (the copy becomes ACTIVE immediately)")
+    parser_copy.add_argument("log_type")
+    parser_copy.add_argument("parser_id", help="Prebuilt parser ID to copy")
+    parser_copy.add_argument("--yes", action="store_true", help="Confirm the copy becomes the active parser")
+    parser_copy.add_argument("--json", action="store_true", help="Output JSON")
+
+    for verb, help_text in (
+        ("activate", "Activate a parser after validation (refuses a FAIL verdict unless --force)"),
+        ("deactivate", "Deactivate an ACTIVE parser (falls back to the prebuilt parser)"),
+        ("delete", "Delete a CUSTOM parser (--force for an ACTIVE parser)"),
+    ):
+        sub = parser_sub.add_parser(verb, help=help_text)
+        sub.add_argument("log_type")
+        sub.add_argument("parser_id")
+        sub.add_argument("--force", action="store_true", help="Override the safety check")
+        sub.add_argument("--json", action="store_true", help="Output JSON")
+
     parser_diag = parser_sub.add_parser("diagnose-unparsed", help="Find unparsed raw logs and test them against active parser to diagnose ingestion errors")
     parser_diag.add_argument("log_type", help="Target log type (e.g. PAN_FIREWALL, GCP_IDS)")
     parser_diag.add_argument("--lookback-hours", type=int, default=168, help="Lookback window in hours (default: 168)")
@@ -472,6 +499,50 @@ def run_parser_cli(args):
         except Exception as e:
             print(f"Error retrieving parser setting: {e}", file=sys.stderr)
             sys.exit(1)
+
+    elif args.parser_action in ("create", "copy", "activate", "deactivate", "delete"):
+        try:
+            if args.parser_action == "create":
+                with open(args.file, encoding="utf-8") as fh:
+                    code = fh.read()
+                samples = []
+                for path in args.sample_file:
+                    with open(path, encoding="utf-8") as fh:
+                        samples.append(fh.read().rstrip("\n"))
+                res = engine.create_parser(args.log_type, code, validated_on_empty_logs=not args.no_validate_empty,
+                                           wait_for_validation=not args.no_wait, sample_logs=samples or None)
+            elif args.parser_action == "copy":
+                res = engine.copy_parser(args.log_type, args.parser_id, confirm_activation=args.yes)
+            elif args.parser_action == "activate":
+                res = engine.activate_parser(args.log_type, args.parser_id, force=args.force)
+            elif args.parser_action == "deactivate":
+                res = engine.deactivate_parser(args.log_type, args.parser_id, force=args.force)
+            else:
+                res = engine.delete_parser(args.log_type, args.parser_id, force=args.force)
+        except (ValueError, OSError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
+        if args.json:
+            import json as json_mod
+            from dataclasses import asdict
+
+            row = asdict(res)
+            row.pop("raw", None)
+            print(json_mod.dumps(row, indent=2, default=str))
+            return
+        print(f"\n[{res.action.upper()}] {res.log_type} parser {res.parser_id}")
+        print(f"     Type/State : {res.parser_type or '-'} / {res.state or '-'}")
+        if res.validation_stage or res.validation_verdict:
+            print(f"     Validation : {res.validation_stage or '-'} / verdict {res.validation_verdict or '-'}")
+        for err in res.validation_errors:
+            print(f"     Error      : {err}")
+        if res.previous_active_parser_ids:
+            print(f"     Previously active: {', '.join(res.previous_active_parser_ids)}")
+        if res.fallback_parser_id:
+            print(f"     Now active (prebuilt): {res.fallback_parser_id}")
+        for warning in res.warnings:
+            print(f"     Note       : {warning}")
+        print()
 
     elif args.parser_action == "run":
         log_type = args.log_type

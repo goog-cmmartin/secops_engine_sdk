@@ -171,6 +171,57 @@ class IngestionApi(AdapterTransport):
         }
         return self._request("POST", path, body=body)
 
+    # -------------------------------------------------------------------------
+    # Parser lifecycle writes (verified live 2026-12-30 on CUSTOM_CSV_LOG and BRO_JSON)
+    # -------------------------------------------------------------------------
+
+    def _parser_collection_path(self, log_type: str) -> str:
+        clean_lt = self._encode_segment(log_type, "log_type")
+        return (
+            f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+            f"/instances/{self.customer_id}/logTypes/{clean_lt}/parsers"
+        )
+
+    def create_parser(self, log_type: str, cbn_b64: str, validated_on_empty_logs: bool = True) -> Dict[str, Any]:
+        """Creates a custom parser (INACTIVE, validationStage NEW; validation runs async)."""
+        body = {"cbn": cbn_b64, "validated_on_empty_logs": bool(validated_on_empty_logs)}
+        res = self._request("POST", self._parser_collection_path(log_type), body=body)
+        return self._expect_dict(res, "create_parser")
+
+    def copy_parser(self, log_type: str, parser_id: str) -> Dict[str, Any]:
+        """Copies a prebuilt parser into a custom one. The copy is created ACTIVE."""
+        clean_id = self._encode_segment(parser_id, "parser_id")
+        res = self._request("POST", f"{self._parser_collection_path(log_type)}/{clean_id}:copy", body={})
+        return self._expect_dict(res, "copy_parser")
+
+    def activate_parser(self, log_type: str, parser_id: str) -> Dict[str, Any]:
+        """Activates a parser; the previously active custom parser is deactivated by the server."""
+        clean_id = self._encode_segment(parser_id, "parser_id")
+        res = self._request("POST", f"{self._parser_collection_path(log_type)}/{clean_id}:activate", body={})
+        return res if isinstance(res, dict) else {}
+
+    def deactivate_parser(self, log_type: str, parser_id: str) -> Dict[str, Any]:
+        """Deactivates an ACTIVE parser (400 "Precondition check failed" if it is not active)."""
+        clean_id = self._encode_segment(parser_id, "parser_id")
+        res = self._request("POST", f"{self._parser_collection_path(log_type)}/{clean_id}:deactivate", body={})
+        return res if isinstance(res, dict) else {}
+
+    def delete_parser(self, log_type: str, parser_id: str, force: bool = False) -> Dict[str, Any]:
+        """Deletes a parser; an ACTIVE parser needs ``force=True`` (else an opaque 400)."""
+        clean_id = self._encode_segment(parser_id, "parser_id")
+        params = {"force": "true"} if force else None
+        res = self._request("DELETE", f"{self._parser_collection_path(log_type)}/{clean_id}", params=params)
+        return res if isinstance(res, dict) else {}
+
+    def get_parser_validation_report(self, report_name: str) -> Dict[str, Any]:
+        """Fetches a parser validation report by resource name (``.../validationReports/<id>``)."""
+        name = str(report_name or "").strip().lstrip("/")
+        if (not name.startswith("projects/") or "/parsers/" not in name or "/validationReports/" not in name
+                or ".." in name or "?" in name or "#" in name):
+            raise ValueError(f"Invalid validation report name: {report_name!r}")
+        res = self._request("GET", f"/v1alpha/{name}")
+        return self._expect_dict(res, "get_parser_validation_report")
+
     def list_parser_extensions(
         self,
         log_type: str = "-",

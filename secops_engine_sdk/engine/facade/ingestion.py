@@ -38,6 +38,8 @@ from secops_engine_sdk.engine.workflows.parser import (
     SearchParsersWorkflow,
 )
 from secops_engine_sdk.engine.workflows.parser_health import AuditParserHealthWorkflow
+from secops_engine_sdk.engine.workflows.parser_lifecycle import ParserLifecycleWorkflow
+from secops_engine_sdk.engine.domain import ParserWriteResult
 from secops_engine_sdk.engine.workflows.timestamp_integrity import TimestampIntegrityWorkflow
 from secops_engine_sdk.engine.workflows.rule_decay import (
     AuditUdmFieldPopulationWorkflow,
@@ -71,6 +73,7 @@ class IngestionMixin:
         "_search_parsers_wf": lambda e: SearchParsersWorkflow(e.adapter),
         "_get_parser_wf": lambda e: GetParserDetailWorkflow(e.adapter),
         "_run_parser_wf": lambda e: RunParserWorkflow(e.adapter),
+        "_parser_lifecycle_wf": lambda e: ParserLifecycleWorkflow(e.adapter, run_parser_workflow=e._run_parser_wf),
         "_diagnose_unparsed_wf": lambda e: FindUnparsedLogsAndDiagnoseWorkflow(e.adapter),
         "_search_parser_extensions_wf": lambda e: SearchParserExtensionsWorkflow(e.adapter),
         "_get_parser_extension_wf": lambda e: GetParserExtensionDetailWorkflow(e.adapter),
@@ -312,6 +315,111 @@ class IngestionMixin:
             raw_log_text=raw_log_text,
             parser_cbn=parser_cbn,
         )
+
+    @capability(
+        capability_id="parser.create",
+        name="Create Custom Parser",
+        description=(
+            "Creates an INACTIVE custom parser for a log type from plain-text parser (CBN) code, "
+            "optionally testing sample logs first, and waits for server validation (PASS/FAIL)."
+        ),
+        category="parser",
+        mcp_tool_name="create_parser",
+        composed=False,
+        side_effects=["create_parser"],
+        evidence_path="evidence/parser/create",
+    )
+    def create_parser(
+        self,
+        log_type: str,
+        parser_code: str,
+        validated_on_empty_logs: bool = True,
+        wait_for_validation: bool = True,
+        timeout_s: float = 60.0,
+        sample_logs: Optional[List[str]] = None,
+    ) -> ParserWriteResult:
+        """Creates a custom parser (INACTIVE). Activate it separately with ``activate_parser``.
+
+        ``sample_logs`` (up to 50) are run through the code first; any failure aborts
+        before anything is created. Keep the returned ``parser_id``: list endpoints can
+        omit parsers of log types without ingestion.
+        """
+        return self._parser_lifecycle_wf.create(
+            log_type=log_type,
+            parser_code=parser_code,
+            validated_on_empty_logs=validated_on_empty_logs,
+            wait_for_validation=wait_for_validation,
+            timeout_s=timeout_s,
+            sample_logs=sample_logs,
+        )
+
+    @capability(
+        capability_id="parser.copy",
+        name="Copy Prebuilt Parser",
+        description=(
+            "Copies a Google prebuilt parser into a custom parser. The copy becomes ACTIVE immediately "
+            "and replaces the prebuilt parser until deactivated; requires confirm_activation=True."
+        ),
+        category="parser",
+        mcp_tool_name="copy_parser",
+        composed=False,
+        side_effects=["create_parser", "write_parser_state"],
+        evidence_path="evidence/parser/copy",
+    )
+    def copy_parser(self, log_type: str, parser_id: str, confirm_activation: bool = False) -> ParserWriteResult:
+        """Copies a prebuilt parser; the copy is ACTIVE at once (verified live)."""
+        return self._parser_lifecycle_wf.copy(log_type=log_type, parser_id=parser_id,
+                                              confirm_activation=confirm_activation)
+
+    @capability(
+        capability_id="parser.activate",
+        name="Activate Parser",
+        description=(
+            "Activates a parser for its log type after its validation finishes; refuses a FAIL verdict "
+            "unless forced. The previously active custom parser is deactivated by the server."
+        ),
+        category="parser",
+        mcp_tool_name="activate_parser",
+        composed=False,
+        side_effects=["write_parser_state"],
+        evidence_path="evidence/parser/activate",
+    )
+    def activate_parser(self, log_type: str, parser_id: str, force: bool = False,
+                        timeout_s: float = 60.0) -> ParserWriteResult:
+        """Activates a parser; ``previous_active_parser_ids`` lets you switch back."""
+        return self._parser_lifecycle_wf.activate(log_type=log_type, parser_id=parser_id, force=force,
+                                                  timeout_s=timeout_s)
+
+    @capability(
+        capability_id="parser.deactivate",
+        name="Deactivate Parser",
+        description=(
+            "Deactivates an ACTIVE parser. Deactivating a custom parser falls back to the prebuilt "
+            "parser; with no prebuilt parser (logs would go unparsed) or for a prebuilt parser it needs force."
+        ),
+        category="parser",
+        mcp_tool_name="deactivate_parser",
+        composed=False,
+        side_effects=["write_parser_state"],
+        evidence_path="evidence/parser/deactivate",
+    )
+    def deactivate_parser(self, log_type: str, parser_id: str, force: bool = False) -> ParserWriteResult:
+        """Deactivates a parser; ``fallback_parser_id`` names the prebuilt parser now active."""
+        return self._parser_lifecycle_wf.deactivate(log_type=log_type, parser_id=parser_id, force=force)
+
+    @capability(
+        capability_id="parser.delete",
+        name="Delete Custom Parser",
+        description="Deletes a CUSTOM parser; an ACTIVE parser needs force=True. Prebuilt parsers are refused.",
+        category="parser",
+        mcp_tool_name="delete_parser",
+        composed=False,
+        side_effects=["delete_parser"],
+        evidence_path="evidence/parser/delete",
+    )
+    def delete_parser(self, log_type: str, parser_id: str, force: bool = False) -> ParserWriteResult:
+        """Deletes a custom parser."""
+        return self._parser_lifecycle_wf.delete(log_type=log_type, parser_id=parser_id, force=force)
 
     @capability(
         capability_id="parser.diagnose_unparsed",

@@ -324,6 +324,32 @@ class ParserDetail:
 
 
 @dataclass
+class ParserWriteResult:
+    """Outcome of a parser lifecycle write (create, copy, activate, deactivate, delete).
+
+    ``state`` / ``validation_*`` describe the parser after the action (``None`` after a
+    delete). ``previous_active_parser_ids`` lists parsers that were ACTIVE for the log
+    type before an activation or copy (best effort: listing can omit parsers of log
+    types without ingestion). ``fallback_parser_id`` is the prebuilt parser that is
+    active after a deactivation, when one is known.
+    """
+    action: str
+    log_type: str
+    parser_id: str
+    parser_name: str = ""
+    parser_type: str = ""
+    state: Optional[str] = None
+    validation_stage: Optional[str] = None
+    validation_verdict: Optional[str] = None
+    validation_errors: List[str] = field(default_factory=list)
+    previous_active_parser_ids: List[str] = field(default_factory=list)
+    fallback_parser_id: Optional[str] = None
+    warnings: List[str] = field(default_factory=list)
+    raw: Dict[str, Any] = field(default_factory=dict)
+    performed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+@dataclass
 class ParserBatch(UniversalBatchMixin):
     """Container for parser discovery results."""
     parsers: List[ParserSummary]

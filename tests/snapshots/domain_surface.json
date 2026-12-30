@@ -16007,6 +16007,118 @@
    "__repr__": "(self)"
   }
  },
+ "ParserWriteResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "action",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "log_type",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "parser_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "parser_name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "parser_type",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "state",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "validation_stage",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "validation_verdict",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "validation_errors",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "previous_active_parser_ids",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "fallback_parser_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   },
+   {
+    "default_factory": "ParserWriteResult.<lambda>",
+    "init": true,
+    "name": "performed_at",
+    "repr": true,
+    "type": "datetime"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, action: str, log_type: str, parser_id: str, parser_name: str = '', parser_type: str = '', state: Optional[str] = None, validation_stage: Optional[str] = None, validation_verdict: Optional[str] = None, validation_errors: List[str] = <factory>, previous_active_parser_ids: List[str] = <factory>, fallback_parser_id: Optional[str] = None, warnings: List[str] = <factory>, raw: Dict[str, Any] = <factory>, performed_at: datetime = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "PlaybookAttachResult": {
   "bases": [
    "object"

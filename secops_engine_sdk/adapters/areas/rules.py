@@ -1,0 +1,175 @@
+"""Google SecOps adapter: Detection rules, revisions, deployments, execution errors."""
+
+from typing import Any, Dict, Optional
+
+
+from secops_engine_sdk.adapters._transport import (
+    AdapterTransport,
+)
+
+
+class RulesApi(AdapterTransport):
+    """Detection rules, revisions, deployments, execution errors."""
+
+    # -------------------------------------------------------------------------
+    # Chronicle SIEM Detection Rules (projects.locations.instances.rules)
+    # -------------------------------------------------------------------------
+
+    def list_rules(
+        self,
+        page_size: int = 100,
+        page_token: Optional[str] = None,
+        filter_expr: Optional[str] = None,
+        view: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Lists custom YARA-L detection rules in Chronicle SIEM."""
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/rules"
+        params: Dict[str, Any] = {"pageSize": page_size}
+        if page_token:
+            params["pageToken"] = page_token
+        if filter_expr:
+            params["filter"] = filter_expr
+        if view:
+            params["view"] = view
+        return self._request("GET", path, params=params)
+
+    def get_rule(
+        self,
+        rule_id_or_name: str,
+        view: str = "FULL",
+    ) -> Dict[str, Any]:
+        """Retrieves full details of a custom Chronicle SIEM detection rule."""
+        res_name = self._resolve_instance_resource(rule_id_or_name, "rules")
+        path = f"/v1alpha/{res_name}"
+        params = {"view": view} if view else None
+        return self._request("GET", path, params=params)
+
+    def verify_rule_text(self, rule_text: str) -> Dict[str, Any]:
+        """Validates/compiles YARA-L 2.0 rule text against the Chronicle compiler."""
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}:verifyRuleText"
+        body = {"ruleText": rule_text}
+        return self._request("POST", path, body=body)
+
+    def create_rule(self, rule_text: str) -> Dict[str, Any]:
+        """Creates a new YARA-L detection rule in Chronicle SIEM."""
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/rules"
+        body = {"text": rule_text}
+        return self._request("POST", path, body=body)
+
+    def patch_rule(
+        self,
+        rule_id_or_name: str,
+        rule_text: str,
+        update_mask: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Updates a custom detection rule with new YARA-L text."""
+        res_name = self._resolve_instance_resource(rule_id_or_name, "rules")
+        path = f"/v1alpha/{res_name}"
+        body = {
+            "name": res_name,
+            "text": rule_text,
+        }
+        params: Dict[str, Any] = {}
+        if update_mask:
+            params["updateMask"] = update_mask
+        else:
+            params["updateMask"] = "text"
+        return self._request("PATCH", path, params=params, body=body)
+
+    def delete_rule(self, rule_id_or_name: str) -> Dict[str, Any]:
+        """Deletes a custom detection rule from Chronicle SIEM."""
+        res_name = self._resolve_instance_resource(rule_id_or_name, "rules")
+        path = f"/v1alpha/{res_name}"
+        return self._request("DELETE", path)
+
+    def list_rule_revisions(
+        self,
+        rule_id_or_name: str,
+        page_size: int = 100,
+        page_token: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Lists all revisions/version history of a custom detection rule."""
+        res_name = self._resolve_instance_resource(rule_id_or_name, "rules")
+        path = f"/v1alpha/{res_name}:listRevisions"
+        params: Dict[str, Any] = {"pageSize": page_size}
+        if page_token:
+            params["pageToken"] = page_token
+        return self._request("GET", path, params=params)
+
+    def list_rule_deployments(
+        self,
+        page_size: int = 1000,
+        page_token: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Lists rule deployments across all detection rules in Chronicle SIEM."""
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/rules/-/deployments"
+        params: Dict[str, Any] = {"pageSize": page_size}
+        if page_token:
+            params["pageToken"] = page_token
+        return self._request("GET", path, params=params)
+
+    def get_rule_deployment(self, rule_id_or_name: str) -> Dict[str, Any]:
+        """Gets deployment, frequency, and alerting status for a detection rule."""
+        res_name = self._resolve_instance_resource(
+            rule_id_or_name, "rules", strip_trailing_segment="deployment"
+        )
+        path = f"/v1alpha/{res_name}/deployment"
+        return self._request("GET", path)
+
+    def update_rule_deployment(
+        self,
+        rule_id_or_name: str,
+        enabled: Optional[bool] = None,
+        alerting: Optional[bool] = None,
+        run_frequency: Optional[str] = None,
+        update_mask: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Updates deployment properties (enabled, alerting, runFrequency) of a rule."""
+        res_name = self._resolve_instance_resource(
+            rule_id_or_name, "rules", strip_trailing_segment="deployment"
+        )
+        deployment_name = f"{res_name}/deployment"
+        path = f"/v1alpha/{deployment_name}"
+
+        body: Dict[str, Any] = {"name": deployment_name}
+        mask_parts = []
+        if enabled is not None:
+            body["enabled"] = enabled
+            mask_parts.append("enabled")
+        if alerting is not None:
+            body["alerting"] = alerting
+            mask_parts.append("alerting")
+        if run_frequency is not None:
+            body["runFrequency"] = run_frequency
+            mask_parts.append("runFrequency")
+
+        params: Dict[str, Any] = {}
+        if update_mask:
+            params["updateMask"] = update_mask
+        elif mask_parts:
+            params["updateMask"] = ",".join(mask_parts)
+
+        return self._request("PATCH", path, params=params if params else None, body=body)
+
+    def list_rule_execution_errors(
+        self,
+        rule_id_or_name: Optional[str] = None,
+        page_size: int = 100,
+        page_token: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Lists runtime / execution errors for Chronicle detection rules."""
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/ruleExecutionErrors"
+        params: Dict[str, Any] = {"pageSize": page_size}
+        if page_token:
+            params["pageToken"] = page_token
+        if rule_id_or_name:
+            if "curatedRules/" in rule_id_or_name:
+                filter_key = "curated_rule"
+                full_name = self._resolve_instance_resource(
+                    rule_id_or_name, "curatedRules", use_project_number=True
+                )
+            else:
+                filter_key = "rule"
+                full_name = self._resolve_instance_resource(rule_id_or_name, "rules")
+            params["filter"] = f'{filter_key} = "{full_name}"'
+        return self._request("GET", path, params=params)

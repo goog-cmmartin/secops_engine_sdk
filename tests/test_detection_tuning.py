@@ -184,6 +184,8 @@ class TestDetectionTuningLiveOffline(unittest.TestCase):
             *sorted(glob.glob(os.path.join(repo_root, "secops_engine_sdk", "engine", "domain", "*.py"))),
             os.path.join(repo_root, "secops_engine_sdk", "agents", "core", "governance.py"),
             os.path.join(repo_root, "secops_engine_sdk", "adapters", "google_secops.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "adapters", "_transport.py"),
+            *sorted(glob.glob(os.path.join(repo_root, "secops_engine_sdk", "adapters", "areas", "*.py"))),
             *sorted(glob.glob(os.path.join(repo_root, "secops_engine_sdk", "engine", "facade", "*.py"))),
         ]
 

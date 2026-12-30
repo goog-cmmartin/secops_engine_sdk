@@ -122,6 +122,8 @@ class TestMilestone5CaseInvestigationOffline(unittest.TestCase):
             os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/workflows/case_investigation.py")),
             os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/workflows/alert_investigation.py")),
             os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/adapters/google_secops.py")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/adapters/_transport.py")),
+            *sorted(glob.glob(os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/adapters/areas/*.py")))),
             *sorted(glob.glob(os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/facade/*.py")))),
         ]
         banned_terms = ["mock", "fixture", "dummy", "fake", "placeholderdata", "sampledata"]

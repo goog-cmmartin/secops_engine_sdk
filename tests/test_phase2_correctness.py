@@ -343,7 +343,7 @@ class Phase2CorrectnessTests(unittest.TestCase):
             raise urllib.error.HTTPError(req.full_url, 503, "Unavailable", {}, io.BytesIO(b"{}"))
 
         with mock.patch("urllib.request.urlopen", side_effect=fail_503), \
-                mock.patch("secops_engine_sdk.adapters.google_secops.time.sleep") as sleep_mock:
+                mock.patch("secops_engine_sdk.adapters._transport.time.sleep") as sleep_mock:
             with self.assertRaises(SecOpsApiError):
                 ad.create_case_comment("101", "hello")
         self.assertEqual(calls, 1)
@@ -355,8 +355,8 @@ class Phase2CorrectnessTests(unittest.TestCase):
         clock = iter([0.0, 0.2, 2.8])  # 1st sleep 2.5s fits (0.2+2.5<=3.0); 2nd sleep 5.0s exceeds (2.8+5.0>3.0)
 
         with mock.patch("urllib.request.urlopen", side_effect=fail_503), \
-                mock.patch("secops_engine_sdk.adapters.google_secops.time.monotonic", side_effect=lambda: next(clock)), \
-                mock.patch("secops_engine_sdk.adapters.google_secops.time.sleep") as sleep_mock:
+                mock.patch("secops_engine_sdk.adapters._transport.time.monotonic", side_effect=lambda: next(clock)), \
+                mock.patch("secops_engine_sdk.adapters._transport.time.sleep") as sleep_mock:
             with self.assertRaises(SecOpsApiError):
                 ad._request("POST", "/v1alpha/projects/p/locations/us/instances/c:validateQuery", body={"query": "x"})
         self.assertEqual(calls, 2)

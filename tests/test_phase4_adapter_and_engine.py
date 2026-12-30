@@ -150,7 +150,7 @@ class Phase4TransportConcurrencyAndMixinsTests(unittest.TestCase):
 
         with patch("tests.live_guard._installed", False), \
              patch.object(ad._http_session, "request", side_effect=[resp_429, resp_200]) as sess_req, \
-             patch("secops_engine_sdk.adapters.google_secops.time.sleep") as sleep_mock:
+             patch("secops_engine_sdk.adapters._transport.time.sleep") as sleep_mock:
             res = ad.get_tenant_instance()
         self.assertEqual(sess_req.call_count, 2)
         sleep_mock.assert_called_once_with(4.0)
@@ -172,7 +172,7 @@ class Phase4TransportConcurrencyAndMixinsTests(unittest.TestCase):
         ad.max_retry_budget_seconds = 30.0
         with patch("tests.live_guard._installed", False), \
              patch.object(ad._http_session, "request", return_value=SimpleNamespace(status_code=503, text="{}", headers={})) as start_req, \
-             patch("secops_engine_sdk.adapters.google_secops.time.sleep") as sleep_mock2:
+             patch("secops_engine_sdk.adapters._transport.time.sleep") as sleep_mock2:
             with self.assertRaises(SecOpsApiError):
                 ad.start_search("principal.ip != ''", "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z")
         self.assertEqual(start_req.call_count, 1)

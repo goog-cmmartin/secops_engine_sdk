@@ -97,6 +97,24 @@ def _value(value: Any) -> Any:
 _DOMAIN_HOMES = ("secops_engine_sdk.engine.domain", "secops_engine_sdk.agents.core.governance")
 
 
+def _stdlib_generated(cls: type, name: str) -> bool:
+    """Members the standard library adds, which vary by Python version.
+
+    Dataclasses gain ``__replace__`` in 3.13; enums carry ``_sunder_`` internals
+    (``_generate_next_value_``, ``_unhashable_values_map_``) whose presence and
+    kind differ between versions. Enum reserves sunder names, so user code
+    cannot define them.
+    """
+    import enum
+
+    if name == "__replace__" and dataclasses.is_dataclass(cls):
+        return True
+    if issubclass(cls, enum.Enum) and len(name) > 2 and name[0] == "_" and name[-1] == "_" \
+            and name[1] != "_" and name[-2] != "_":
+        return True
+    return False
+
+
 def _describe_class(cls: type) -> Dict[str, Any]:
     import enum
 
@@ -129,6 +147,8 @@ def _describe_class(cls: type) -> Dict[str, Any]:
                     "__parameters__", "__abstractmethods__", "_abc_impl", "__qualname__"):
             continue
         if name in field_names:
+            continue
+        if _stdlib_generated(cls, name):
             continue
         if isinstance(member, enum.Enum):
             continue
@@ -236,26 +256,73 @@ def _capture_cli_parser() -> Any:
     raise AssertionError("CLI main() did not call parse_args")
 
 
-def cli_surface() -> Dict[str, Any]:
-    """Help text of every CLI command and subcommand, and each command's handler."""
+def _describe_parser(parser: Any) -> Dict[str, Any]:
+    """Version-independent description of an argparse parser.
+
+    ``format_help()`` layout changes between Python versions (for example 3.13
+    prints ``-q, --query QUERY`` instead of ``-q QUERY, --query QUERY``), so
+    record what defines the interface instead of how argparse renders it.
+    """
     import argparse
-    import os
+
+    def name(obj: Any) -> Any:
+        if obj is None:
+            return None
+        return getattr(obj, "__name__", None) or repr(obj)
+
+    actions = []
+    for action in parser._actions:
+        entry: Dict[str, Any] = {
+            "kind": type(action).__name__,
+            "option_strings": list(action.option_strings),
+            "dest": action.dest,
+            "nargs": action.nargs,
+            "default": _value(action.default),
+            "const": _value(action.const),
+            "type": name(action.type),
+            "required": action.required,
+            "help": action.help,
+            "metavar": action.metavar if not isinstance(action.metavar, tuple) else list(action.metavar),
+        }
+        if isinstance(action, argparse._SubParsersAction):
+            primary = {id(ca): ca.dest for ca in action._choices_actions}
+            entry["subcommands"] = [
+                {"name": ca.dest, "help": ca.help, "metavar": ca.metavar} for ca in action._choices_actions
+            ]
+            entry["aliases"] = {
+                alias: next((n for n, p in action.choices.items() if p is sub and n in primary.values()), None)
+                for alias, sub in action.choices.items()
+                if alias not in primary.values()
+            }
+        elif action.choices is not None:
+            entry["choices"] = [_value(c) for c in action.choices]
+        actions.append(entry)
+    return {
+        "description": parser.description,
+        "epilog": parser.epilog,
+        "formatter_class": parser.formatter_class.__name__,
+        "actions": actions,
+    }
+
+
+def cli_surface() -> Dict[str, Any]:
+    """Structure of every CLI command and subcommand, and each command's handler."""
+    import argparse
     from unittest import mock
 
     from secops_engine_sdk.clients.cli import secops as cli
 
-    with mock.patch.dict(os.environ, {"COLUMNS": "120"}):
-        parser = _capture_cli_parser()
-        helps: Dict[str, str] = {}
+    parser = _capture_cli_parser()
+    parsers: Dict[str, Any] = {}
 
-        def walk(p: Any, path: str) -> None:
-            helps[path] = p.format_help()
-            for action in p._actions:
-                if isinstance(action, argparse._SubParsersAction):
-                    for name, sub in action.choices.items():
-                        walk(sub, f"{path} {name}")
+    def walk(p: Any, path: str) -> None:
+        parsers[path] = _describe_parser(p)
+        for action in p._actions:
+            if isinstance(action, argparse._SubParsersAction):
+                for name, sub in action.choices.items():
+                    walk(sub, f"{path} {name}")
 
-        walk(parser, "secops")
+    walk(parser, "secops")
 
     top = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
     cli_dir = str(Path(cli.__file__).resolve().parent)
@@ -283,7 +350,7 @@ def cli_surface() -> Dict[str, Any]:
             finally:
                 sys.settrace(None)
         dispatch[command] = seen[0] if seen else "<none>"
-    return {"help": helps, "dispatch": dict(sorted(dispatch.items()))}
+    return {"parsers": parsers, "dispatch": dict(sorted(dispatch.items()))}
 
 
 def facade_surface() -> Dict[str, Any]:

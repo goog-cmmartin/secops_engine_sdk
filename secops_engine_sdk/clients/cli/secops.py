@@ -9,6 +9,7 @@ from secops_engine_sdk.clients.cli.commands import cases
 from secops_engine_sdk.clients.cli.commands import dashboards
 from secops_engine_sdk.clients.cli.commands import data_tables
 from secops_engine_sdk.clients.cli.commands import detections
+from secops_engine_sdk.clients.cli.commands import governance
 from secops_engine_sdk.clients.cli.commands import ingestion
 from secops_engine_sdk.clients.cli.commands import operations
 from secops_engine_sdk.clients.cli.commands import search
@@ -89,6 +90,8 @@ PARSERS = [
     operations.add_cartography_parser,
     operations.add_mitre_parser,
     operations.add_cloud_status_parser,
+    governance.add_proposals_parser,
+    governance.add_fleet_parser,
 ]
 
 # Command (and alias) -> handler.
@@ -165,6 +168,8 @@ COMMANDS = {
     "cartography": operations.run_cartography_cli,
     "mitre": operations.run_mitre_cli,
     "cloud-status": operations.run_cloud_status_cli,
+    "proposals": governance.run_proposals_cli,
+    "fleet": governance.run_fleet_cli,
 }
 
 

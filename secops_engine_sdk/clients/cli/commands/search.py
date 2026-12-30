@@ -534,14 +534,14 @@ def run_search_cli(args):
 
     start_perf = time.time()
 
-    print(f"\n[bold green]Initiating Search Session...[/bold green]")
+    print("\nInitiating Search Session...")
 
     def on_batch(batch: SearchBatchResult, session: SearchSession):
         s_idx = getattr(batch, "returned_start_index", getattr(batch, "requested_start_index", 1))
         e_idx = getattr(batch, "returned_end_index", getattr(batch, "requested_end_index", 1))
-        prov_info = f" [dim](Op: {batch.operation_id[-12:] if batch.operation_id else 'N/A'}, idx: {s_idx}-{e_idx})[/dim]"
+        prov_info = f" (Op: {batch.operation_id[-12:] if batch.operation_id else 'N/A'}, idx: {s_idx}-{e_idx})"
         print(
-            f" [bold blue]➜ Batch received:[/bold blue] {batch.batch_count} events "
+            f" ➜ Batch received: {batch.batch_count} events "
             f"(Total so far: {session.received_count}){prov_info}"
         )
 
@@ -609,7 +609,7 @@ def run_search_stats_cli(args):
 
     start_perf = time.time()
     if out_format == "table":
-        print(f"\n[bold green]Initiating UDM Stats Search...[/bold green]")
+        print("\nInitiating UDM Stats Search...")
     else:
         print(f"Initiating UDM Stats Search...", file=sys.stderr)
 
@@ -626,7 +626,7 @@ def run_search_stats_cli(args):
     duration = time.time() - start_perf
 
     if session.lifecycle == LifecycleState.FAILED:
-        print(f"\n[bold red]Stats Search Failed:[/bold red] {session.error}", file=sys.stderr)
+        print(f"\nStats Search Failed: {session.error}", file=sys.stderr)
         sys.exit(1)
 
     res = session.result

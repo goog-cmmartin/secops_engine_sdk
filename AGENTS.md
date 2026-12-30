@@ -196,7 +196,10 @@ contract. Treat this as the merge gate.
       structured contract.
 
 ### 6.4 Frontends
-- [ ] CLI (`secops_engine_sdk/clients/cli/secops.py`) wiring + `--help` text.
+- [ ] CLI wiring + `--help` text: parser and handler in the matching
+      `secops_engine_sdk/clients/cli/commands/<group>.py`, registered in the `PARSERS` and
+      `COMMANDS` tables in `clients/cli/secops.py`; refresh the CLI snapshot on purpose
+      (`python -m tests.surface_snapshot --write`).
 - [ ] MCP tool name is unique and stable (matches `mcp_tool_name`).
 - [ ] Web console (`secops_engine_sdk/clients/web/`) surface updated **if** the capability is
       user-facing there.

@@ -173,16 +173,21 @@ contract. Treat this as the merge gate.
 ### 6.2 Engine core
 - [ ] Handler implemented in the appropriate `secops_engine_sdk/engine/workflows/` module
       (no synthetic data — see §4 banned terms).
-- [ ] Registered as a `WorkflowCapability` in `secops_engine_sdk/engine/registry.py` with:
-      `capability_id`, `name`, `description`, `category`, `handler`,
-      `mcp_tool_name`, `evidence_path`.
+- [ ] Public engine method added to the matching area mixin in
+      `secops_engine_sdk/engine/facade/<area>.py`, with its workflow listed in that
+      mixin's `_WORKFLOWS` map (built lazily on first use).
+- [ ] Declared with `@capability(...)` on that method: `capability_id`, `name`,
+      `description`, `category`, `mcp_tool_name`, `evidence_path` (the method is
+      the handler). Registration is automatic for every `SecOpsEngine` instance
+      and for the module catalog.
 - [ ] Taxonomy correct (§2 axes): `kind`, `domain`, `cardinality`. Rely on
       `secops_engine_sdk/engine/taxonomy.py` derivation; set explicit values only to override,
       and add a comment explaining why.
 - [ ] `composed` workflows declare their `uses` edges (composition DAG stays
       acyclic and non-dangling — enforced by the capability contract suite).
 - [ ] `unbounded` queries carry the require-filter policy (Invariant #9).
-- [ ] Exposed on the SDK facade (`secops_engine_sdk/engine/facade.py`) via lazy loading.
+- [ ] Surface snapshot updated on purpose: `python -m tests.surface_snapshot --write`,
+      and the diff (new capability only) called out in review.
 
 ### 6.3 Schema
 - [ ] Canonical UDM fields / mappings added or updated in `secops_engine_sdk/engine/schema.py`

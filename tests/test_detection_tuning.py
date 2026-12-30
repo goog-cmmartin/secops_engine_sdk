@@ -11,6 +11,7 @@ Verifies:
 """
 import pytest
 
+import glob
 import os
 import unittest
 from datetime import datetime
@@ -182,7 +183,7 @@ class TestDetectionTuningLiveOffline(unittest.TestCase):
             os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "detection_tuning.py"),
             os.path.join(repo_root, "secops_engine_sdk", "engine", "domain.py"),
             os.path.join(repo_root, "secops_engine_sdk", "adapters", "google_secops.py"),
-            os.path.join(repo_root, "secops_engine_sdk", "engine", "facade.py"),
+            *sorted(glob.glob(os.path.join(repo_root, "secops_engine_sdk", "engine", "facade", "*.py"))),
         ]
 
         for path in prod_files:

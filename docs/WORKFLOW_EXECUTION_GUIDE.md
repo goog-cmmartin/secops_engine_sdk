@@ -6,7 +6,7 @@ This guide documents all **21 composed workflows** provided by the SecOps Workfl
 
 ## Architecture & Operational Invariants
 
-The SecOps Workflow Engine (`secops_engine_sdk/engine/facade.py`) provides high-level orchestrations over raw REST/SOAR APIs:
+The SecOps Workflow Engine (`secops_engine_sdk/engine/facade/`) provides high-level orchestrations over raw REST/SOAR APIs:
 - **No Mock Guarantee:** Every finding, event, alert, and metric documented here originated from live Google SecOps APIs.
 - **Architectural Separation:** Frontends (CLI, Desktop UI, MCP Tools) consume workflows; they never execute ad-hoc chains of low-level API calls.
 - **Provenance:** Every workflow preserves end-to-end trace evidence: `Finding → Workflow Step → API Call / Response → Raw Event IDs / Query`.

@@ -53,6 +53,8 @@ from secops_engine_sdk.engine.domain import (
     RuleAuditReport,
 )
 from secops_engine_sdk.engine.workflows.rule_audit import AuditRulesWorkflow
+from secops_engine_sdk.engine.workflows.rule_detections import ListRuleDetectionsWorkflow
+from secops_engine_sdk.engine.domain import RuleDetectionBatch
 from secops_engine_sdk.engine.facade._base import capability
 
 
@@ -72,6 +74,7 @@ class RulesMixin:
         "_get_rule_deployment_wf": lambda e: GetRuleDeploymentWorkflow(e.adapter),
         "_update_rule_deployment_wf": lambda e: UpdateRuleDeploymentWorkflow(e.adapter),
         "_list_rule_errors_wf": lambda e: ListRuleErrorsWorkflow(e.adapter),
+        "_list_rule_detections_wf": lambda e: ListRuleDetectionsWorkflow(e.adapter),
         "_audit_rule_health_wf": lambda e: AuditRuleHealthWorkflow(e.adapter),
         "_audit_rule_decay_wf": lambda e: AuditRuleDecayWorkflow(e.adapter),
         "_query_rule_detection_counts_wf": lambda e: QueryRuleDetectionCountsWorkflow(e.adapter),
@@ -352,6 +355,54 @@ class RulesMixin:
             all_pages=all_pages,
             max_results=max_results,
             since=since,
+        )
+
+    @capability(
+        capability_id="rule.detections.list",
+        name="List Rule Detections",
+        description=(
+            "Lists detection records of one custom rule (latest, a specific version or all versions) with "
+            "time window, time basis and alert-state filters: detection fields, outcomes, risk score, MITRE "
+            "labels and UI link. UDM event references are opt-in. Curated rules are not served."
+        ),
+        category="rule",
+        mcp_tool_name="list_rule_detections",
+        composed=False,
+        # Explicit: scoped to one required rule_id and capped by max_results (default 100).
+        cardinality="bounded",
+        evidence_path="evidence/rule/detections",
+    )
+    def list_rule_detections(
+        self,
+        rule_id: str,
+        start_time: Optional[str] = None,
+        end_time: Optional[str] = None,
+        list_basis: Optional[str] = None,
+        alert_state: Optional[str] = None,
+        include_events: bool = False,
+        max_results: int = 100,
+    ) -> RuleDetectionBatch:
+        """Lists detection records of a custom rule (``legacy:legacySearchDetections``).
+
+        Args:
+            rule_id: ``ru_<uuid>`` (latest version), ``ru_<uuid>@v_<s>_<ns>`` (one version),
+                ``ru_<uuid>@-`` (all versions), or a ``.../rules/...`` resource name.
+                Curated ``ur_`` IDs raise ValueError (the endpoint rejects them).
+            start_time / end_time: RFC 3339 window; ``list_basis`` defaults to
+                ``DETECTION_TIME`` when either is set (or ``CREATED_TIME``).
+            alert_state: ``ALERTING`` or ``NOT_ALERTING``.
+            include_events: add ``collection_elements`` (UDM event references, ~8 KB
+                per detection).
+            max_results: cap on detections returned; ``truncated`` reports more exist.
+        """
+        return self._list_rule_detections_wf.execute(
+            rule_id=rule_id,
+            start_time=start_time,
+            end_time=end_time,
+            list_basis=list_basis,
+            alert_state=alert_state,
+            include_events=include_events,
+            max_results=max_results,
         )
 
     @capability(

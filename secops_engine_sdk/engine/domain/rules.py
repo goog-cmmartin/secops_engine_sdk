@@ -364,6 +364,54 @@ class RuleDetectionSeries:
 
 
 @dataclass
+class RuleDetection:
+    """One detection of a custom rule (``legacy:legacySearchDetections``).
+
+    ``collection_elements`` (references to the matching UDM events, ~8 KB per
+    detection) is only populated with ``include_events=True``.
+    """
+    detection_id: str
+    rule_id: str = ""
+    rule_name: str = ""
+    rule_version: str = ""
+    rule_type: str = ""
+    severity: str = ""
+    alert_state: str = ""
+    detection_type: str = ""
+    detection_time: Optional[datetime] = None
+    created_time: Optional[datetime] = None
+    window_start: Optional[datetime] = None
+    window_end: Optional[datetime] = None
+    description: str = ""
+    risk_score: Optional[int] = None
+    detection_fields: Dict[str, str] = field(default_factory=dict)
+    outcomes: Dict[str, str] = field(default_factory=dict)
+    labels: Dict[str, List[str]] = field(default_factory=dict)
+    mitre_tactics: List[str] = field(default_factory=list)
+    mitre_techniques: List[str] = field(default_factory=list)
+    url: str = ""
+    collection_elements: Optional[List[Dict[str, Any]]] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class RuleDetectionBatch(UniversalBatchMixin):
+    """Detections of one custom rule, newest first as returned by the server."""
+    _items_field = "detections"
+    detections: List[RuleDetection]
+    rule_id: str
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    list_basis: Optional[str] = None
+    alert_state: Optional[str] = None
+    events_included: bool = False
+    # True when max_results cut the listing short (more matching detections exist).
+    truncated: bool = False
+    provenance: Dict[str, Any] = field(default_factory=dict)
+    retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+@dataclass
 class RuleDetectionSeriesResult(UniversalBatchMixin):
     """Bucketed detection counts for every rule (custom ``ru_`` and curated ``ur_``) that fired."""
     series: List[RuleDetectionSeries] = field(default_factory=list)

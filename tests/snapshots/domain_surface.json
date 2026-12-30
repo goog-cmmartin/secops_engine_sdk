@@ -19893,6 +19893,262 @@
    "yara_l_code": "property"
   }
  },
+ "RuleDetection": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "detection_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "rule_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "rule_name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "rule_version",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "rule_type",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "severity",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "alert_state",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "detection_type",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "detection_time",
+    "repr": true,
+    "type": "Optional[datetime]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "created_time",
+    "repr": true,
+    "type": "Optional[datetime]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "window_start",
+    "repr": true,
+    "type": "Optional[datetime]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "window_end",
+    "repr": true,
+    "type": "Optional[datetime]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "description",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "risk_score",
+    "repr": true,
+    "type": "Optional[int]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "detection_fields",
+    "repr": true,
+    "type": "Dict[str, str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "outcomes",
+    "repr": true,
+    "type": "Dict[str, str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "labels",
+    "repr": true,
+    "type": "Dict[str, List[str]]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "mitre_tactics",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "mitre_techniques",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "url",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "collection_elements",
+    "repr": true,
+    "type": "Optional[List[Dict[str, Any]]]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, detection_id: str, rule_id: str = '', rule_name: str = '', rule_version: str = '', rule_type: str = '', severity: str = '', alert_state: str = '', detection_type: str = '', detection_time: Optional[datetime] = None, created_time: Optional[datetime] = None, window_start: Optional[datetime] = None, window_end: Optional[datetime] = None, description: str = '', risk_score: Optional[int] = None, detection_fields: Dict[str, str] = <factory>, outcomes: Dict[str, str] = <factory>, labels: Dict[str, List[str]] = <factory>, mitre_tactics: List[str] = <factory>, mitre_techniques: List[str] = <factory>, url: str = '', collection_elements: Optional[List[Dict[str, Any]]] = None, raw: Dict[str, Any] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "RuleDetectionBatch": {
+  "bases": [
+   "UniversalBatchMixin"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "detections",
+    "repr": true,
+    "type": "List[RuleDetection]"
+   },
+   {
+    "init": true,
+    "name": "rule_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "start_time",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "end_time",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "list_basis",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "alert_state",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "events_included",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "truncated",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "provenance",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   },
+   {
+    "default_factory": "RuleDetectionBatch.<lambda>",
+    "init": true,
+    "name": "retrieved_at",
+    "repr": true,
+    "type": "datetime"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, detections: List[RuleDetection], rule_id: str, start_time: Optional[str] = None, end_time: Optional[str] = None, list_basis: Optional[str] = None, alert_state: Optional[str] = None, events_included: bool = False, truncated: bool = False, provenance: Dict[str, Any] = <factory>, retrieved_at: datetime = <factory>) -> None",
+   "__repr__": "(self)",
+   "_items_field": "attr 'detections'"
+  }
+ },
  "RuleDetectionBucket": {
   "bases": [
    "object"

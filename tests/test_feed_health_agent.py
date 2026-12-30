@@ -82,6 +82,7 @@ class TestFeedHealthAgent(unittest.TestCase):
 
         prod_files = [
             os.path.join(repo_root, "secops_engine_sdk", "agents", "generated", "feed_health_agent.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "agents", "tools", "feed_health_agent.py"),
             os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "feed.py"),
         ]
 

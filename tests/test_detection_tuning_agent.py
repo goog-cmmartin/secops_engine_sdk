@@ -197,6 +197,7 @@ class TestDetectionTuningAgent(unittest.TestCase):
 
         prod_files = [
             os.path.join(repo_root, "secops_engine_sdk", "agents", "generated", "detection_tuning_agent.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "agents", "tools", "detection_tuning_agent.py"),
             os.path.join(repo_root, "scripts", "generate_adk_agents.py"),
             os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "detection_tuning.py"),
         ]

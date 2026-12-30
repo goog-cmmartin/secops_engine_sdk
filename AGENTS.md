@@ -203,6 +203,10 @@ contract. Treat this as the merge gate.
 - [ ] MCP tool name is unique and stable (matches `mcp_tool_name`).
 - [ ] Web console (`secops_engine_sdk/clients/web/`) surface updated **if** the capability is
       user-facing there.
+- [ ] Agent tools (if an agent exposes the capability as a custom tool): edit the method in
+      `secops_engine_sdk/agents/tools/<key>.py`, never in `agents/generated/` or in
+      `scripts/generate_adk_agents.py` (the generator only writes manifest wiring and the
+      `self._tools[...]` binds). Regenerate with `python scripts/generate_adk_agents.py`.
 
 ### 6.5 Tests (anti-mock; live-decoupled)
 - [ ] Capability contract test coverage (`tests/test_capability_contract.py`)

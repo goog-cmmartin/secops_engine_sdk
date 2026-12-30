@@ -98,6 +98,7 @@ files = [
     "secops_engine_sdk/engine/facade/_helpers.py",
     "secops_engine_sdk/engine/taxonomy.py",
     "secops_engine_sdk/agents/core",
+    "secops_engine_sdk/agents/tools",
 ]
 explicit_package_bases = true
 ignore_missing_imports = true
@@ -113,6 +114,22 @@ module = [
     "secops_engine_sdk.agents.core.communication_router",
     "secops_engine_sdk.agents.core.evidence_store",
     "secops_engine_sdk.agents.core.fleet_scheduler",
+    # Agent tool code moved out of generator string templates in Phase 3.5;
+    # first type-checked then (43 errors at move time).
+    "secops_engine_sdk.agents.tools.detection_decay_agent",
+    "secops_engine_sdk.agents.tools.detection_tuning_agent",
+    "secops_engine_sdk.agents.tools.feed_health_agent",
+    "secops_engine_sdk.agents.tools.gcp_telemetry",
+    "secops_engine_sdk.agents.tools.identity_governor",
+    "secops_engine_sdk.agents.tools.logjammer_agent",
+    "secops_engine_sdk.agents.tools.mitre_attack_agent",
+    "secops_engine_sdk.agents.tools.parser_health_agent",
+    "secops_engine_sdk.agents.tools.rule_conflict_agent",
+    "secops_engine_sdk.agents.tools.secops_dispatcher",
+    "secops_engine_sdk.agents.tools.sql_analyst",
+    "secops_engine_sdk.agents.tools.tenant_posture",
+    "secops_engine_sdk.agents.tools.timestamp_integrity",
+    "secops_engine_sdk.agents.tools.yaral_optimizer",
 ]
 ignore_errors = true
 

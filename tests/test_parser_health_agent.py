@@ -86,6 +86,7 @@ class TestParserHealthAgent(unittest.TestCase):
 
         prod_files = [
             os.path.join(repo_root, "secops_engine_sdk", "agents", "generated", "parser_health_agent.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "agents", "tools", "parser_health_agent.py"),
             os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "parser.py"),
         ]
 

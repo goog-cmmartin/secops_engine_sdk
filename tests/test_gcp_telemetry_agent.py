@@ -200,6 +200,7 @@ class TestGcpTelemetryAgent(unittest.TestCase):
 
         prod_files = [
             os.path.join(repo_root, "secops_engine_sdk", "agents", "generated", "gcp_telemetry.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "agents", "tools", "gcp_telemetry.py"),
             os.path.join(repo_root, "secops_engine_sdk", "agents", "manifests", "gcp_telemetry.yaml"),
         ]
 

@@ -98,13 +98,21 @@ class SearchEnterpriseIocsWorkflow:
         `lookback_days` before now when given.
         """
         val_clean = value.strip()
-        if not value_type:
-            detected = detect_entity(val_clean)
-            if not detected.ioc_value_type:
+        if value_type:
+            value_type = normalize_summarize_value_type(value_type)
+            if value_type in IOC_UNSUPPORTED_VALUE_TYPES:
                 raise ValueError(
-                    f"Indicator '{val_clean}' of category {detected.category} does not map to an Enterprise IoC valueType."
+                    f"Enterprise IoC search does not support {value_type}; supported: "
+                    f"{', '.join(sorted(set(IOC_VALUE_TYPES.values())))}."
                 )
-            value_type = detected.ioc_value_type
+        else:
+            detected = detect_entity(val_clean)
+            value_type = IOC_VALUE_TYPES.get(detected.entity_type)
+            if not value_type:
+                raise ValueError(
+                    f"Indicator '{val_clean}' ({detected.entity_type.value}) does not map to an Enterprise IoC "
+                    f"value type; supported: {', '.join(sorted(set(IOC_VALUE_TYPES.values())))}."
+                )
 
         # Time range defaults: all time (epoch start) unless lookback_days or an
         # explicit start_time is given. The previous comment claimed "past 30
@@ -160,10 +168,24 @@ class SearchEnterpriseIocsWorkflow:
         )
 
 
+# legacySearchEnterpriseWideIoCs ``FieldAndValue.ValueType`` per detected type (verified
+# live 2026-12-30). EMAIL and USERNAME are valid enum values but the endpoint rejects them
+# (400 invalid argument); URL and the IoC-style names in ``DetectedEntity.ioc_value_type``
+# (EMAIL_ADDRESS, USER_ID, MAC_ADDRESS) are not enum values at all.
+IOC_VALUE_TYPES: Dict[EntityType, str] = {
+    EntityType.IP: "ASSET_IP_ADDRESS",
+    EntityType.HOSTNAME: "HOSTNAME",
+    EntityType.DOMAIN: "DOMAIN_NAME",
+    EntityType.MD5: "HASH_MD5",
+    EntityType.SHA1: "HASH_SHA1",
+    EntityType.SHA256: "HASH_SHA256",
+    EntityType.MAC: "MAC",
+}
+IOC_UNSUPPORTED_VALUE_TYPES = frozenset({"EMAIL", "USERNAME", "URL"})
+
 # :summarizeEntity ``FieldAndValue.ValueType`` per detected type (verified live 2026-12-30).
-# This enum differs from the IoC valueType in ``DetectedEntity.ioc_value_type``
-# (EMAIL_ADDRESS, USER_ID, MAC_ADDRESS, URL are rejected here). URL and file paths
-# have no value type; use entity.search_udm for those.
+# Same enum as the IoC search; EMAIL and USERNAME work here. URL and file paths have no
+# value type; use entity.search_udm for those.
 SUMMARIZE_VALUE_TYPES: Dict[EntityType, str] = {
     EntityType.IP: "ASSET_IP_ADDRESS",
     EntityType.HOSTNAME: "HOSTNAME",
@@ -362,12 +384,13 @@ class InvestigateEntityWorkflow:
 
         # 3. Search Enterprise IoCs if applicable
         ioc_matches: List[EnterpriseIocMatch] = []
-        if detected.ioc_value_type:
+        ioc_value_type = IOC_VALUE_TYPES.get(detected.entity_type)
+        if ioc_value_type:
             attempted_stages += 1
             try:
                 batch = self.search_iocs_wf.execute(
                     value=detected.raw_value,
-                    value_type=detected.ioc_value_type,
+                    value_type=ioc_value_type,
                     start_time=start_time,
                     end_time=end_time,
                 )

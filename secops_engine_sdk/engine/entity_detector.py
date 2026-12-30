@@ -52,6 +52,9 @@ class DetectedEntity:
     graph_field: str
     graph_query: str
     event_query: str
+    # Legacy IoC-style value type. Not all values are accepted by the Chronicle
+    # FieldAndValue APIs (EMAIL_ADDRESS, USER_ID, MAC_ADDRESS, URL are rejected); the
+    # workflows use IOC_VALUE_TYPES / SUMMARIZE_VALUE_TYPES in workflows/entity_search.py.
     ioc_value_type: Optional[str] = None
     graph_fields: tuple = ()
 

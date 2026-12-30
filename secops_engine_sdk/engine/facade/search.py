@@ -715,7 +715,10 @@ class SearchMixin:
         """Searches enterprise-wide IoC matches and Mandiant threat intel for an indicator.
 
         Without ``start_time`` the window is all time (epoch), or the last
-        ``lookback_days`` when given. IPs auto-detect to ``ASSET_IP_ADDRESS``.
+        ``lookback_days`` when given. Supported value types (detected when omitted):
+        ASSET_IP_ADDRESS, HOSTNAME, DOMAIN_NAME, HASH_MD5, HASH_SHA1, HASH_SHA256, MAC.
+        Emails, usernames and URLs are not supported by the endpoint and raise
+        ValueError before any call.
         """
         return self._search_enterprise_iocs_wf.execute(
             value=value,

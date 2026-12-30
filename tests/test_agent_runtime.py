@@ -85,26 +85,27 @@ class BuildEngineOffline(unittest.TestCase):
 
 
 class WebServerUsesRuntimeOffline(unittest.TestCase):
-    def test_module_names_are_runtime_objects(self) -> None:
+    def test_app_carries_the_server_runtime(self) -> None:
+        from secops_engine_sdk.clients.web import server
+        from secops_engine_sdk.clients.web.deps import get_runtime
+
+        self.assertIsInstance(server.runtime, SecOpsRuntime)
+        self.assertIs(server.app.state.runtime, server.runtime)
+
+        class _Req:
+            app = server.app
+
+        self.assertIs(get_runtime(_Req()), server.runtime)  # type: ignore[arg-type]
+
+    def test_runtime_singletons_are_not_module_globals(self) -> None:
+        # Routes read the runtime through the request; module aliases would be a trap
+        # (patching them would silently not affect handlers).
         from secops_engine_sdk.clients.web import server
 
-        rt = server.runtime
-        for name, attr in (
-            ("engine", "engine"),
-            ("chat_store", "chat_store"),
-            ("proposal_manager", "proposal_manager"),
-            ("evidence_store", "evidence_store"),
-            ("work_queue", "work_queue"),
-            ("lifecycle_manager", "lifecycle_manager"),
-            ("fleet", "fleet"),
-            ("dispatcher", "dispatcher"),
-            ("fleet_scheduler", "fleet_scheduler"),
-            ("knowledge_graph_cache", "knowledge_graph_cache"),
-            ("communication_router", "communication_router"),
-        ):
+        for name in ("engine", "chat_store", "proposal_manager", "evidence_store", "work_queue",
+                     "lifecycle_manager", "fleet", "dispatcher", "fleet_scheduler"):
             with self.subTest(name=name):
-                self.assertIs(getattr(server, name), getattr(rt, attr))
-        self.assertEqual(server._ENGINE_CONNECTED, rt.engine_connected)
+                self.assertFalse(hasattr(server, name))
 
 
 if __name__ == "__main__":

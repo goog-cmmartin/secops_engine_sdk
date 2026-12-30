@@ -68,7 +68,7 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
 │   ├── engine/               # facade/ (per-area mixins), domain/, registry, taxonomy, config, workflows/
 │   ├── agents/               # core/ (proposals, queue, ledger), runtime/ (SecOpsRuntime, chat),
 │   │                         #   tools/ (agent tool code), manifests/, generated/ (wiring)
-│   ├── clients/              # cli/ (secops, commands/) and web/ (console over SecOpsRuntime)
+│   ├── clients/              # cli/ (secops, commands/) and web/ (server.py, auth.py, routes/ over SecOpsRuntime)
 │   ├── runbooks/             # Incident response and operations runbooks
 │   ├── knowledge/            # OKF knowledge base used by agents and the knowledge graph
 │   └── schemas/              # SecOps proto schemas used for query validation

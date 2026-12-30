@@ -177,12 +177,15 @@ class VizEndpointTest(unittest.TestCase):
 @unittest.skipIf(TestClient is None, "fastapi not installed in active environment")
 class GraphApiTest(unittest.TestCase):
     def setUp(self):
-        from secops_engine_sdk.clients.web.server import WEB_API_TOKEN, app, fleet
+        from secops_engine_sdk.clients.web.auth import WEB_API_TOKEN
+        from secops_engine_sdk.clients.web.server import app, runtime
+        fleet = runtime.fleet
+        self.runtime = runtime
         self.client = TestClient(app, headers={"X-SecOps-Token": WEB_API_TOKEN})
         self.fleet = fleet
 
     def test_graph_api_includes_agent_layer_matching_library_skills(self):
-        from secops_engine_sdk.clients.web.server import _serialize_agent
+        from secops_engine_sdk.clients.web.routes.agents import _serialize_agent
         r = self.client.get("/api/knowledge/graph")
         self.assertEqual(r.status_code, 200)
         g = r.json()
@@ -191,7 +194,7 @@ class GraphApiTest(unittest.TestCase):
         # Graph "uses" edges and the Agent Library's skill list apply the same rule.
         for handle, agent in self.fleet.items():
             lib = {s["source_path"].removeprefix("knowledge/").removesuffix(".md")
-                   for s in _serialize_agent(agent)["skills"]}
+                   for s in _serialize_agent(self.runtime, agent)["skills"]}
             graph = {e["data"]["target"] for e in g["edges"]
                      if e["data"]["kind"] == "uses" and e["data"]["source"] == f"agent:{handle}"}
             self.assertEqual(graph, lib, handle)

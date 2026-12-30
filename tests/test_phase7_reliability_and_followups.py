@@ -72,6 +72,7 @@ def _bare_adapter() -> GoogleSecOpsAdapter:
 class ReviewFollowUpsTest(unittest.TestCase):
     def test_iap_unknown_kid_refresh_is_rate_limited(self):
         import secops_engine_sdk.clients.web.server as srv
+        from secops_engine_sdk.clients.web import auth as web_auth
 
         fetches = []
 
@@ -82,15 +83,15 @@ class ReviewFollowUpsTest(unittest.TestCase):
             resp.data = b'{"known-kid": "-----BEGIN PUBLIC KEY-----"}'
             return resp
 
-        saved = dict(srv._iap_certs_cache)
-        self.addCleanup(lambda: srv._iap_certs_cache.update(saved))
-        srv._iap_certs_cache.update({"certs": None, "fetched_at": 0.0, "last_attempt": float("-inf")})
+        saved = dict(web_auth._iap_certs_cache)
+        self.addCleanup(lambda: web_auth._iap_certs_cache.update(saved))
+        web_auth._iap_certs_cache.update({"certs": None, "fetched_at": 0.0, "last_attempt": float("-inf")})
         with patch("google.auth.transport.requests.Request", return_value=fake_request):
-            srv._get_iap_certs()
+            web_auth._get_iap_certs()
             for _ in range(20):  # forged tokens with random kids force refresh attempts
-                srv._get_iap_certs(force_refresh=True)
+                web_auth._get_iap_certs(force_refresh=True)
         self.assertEqual(len(fetches), 1)
-        self.assertFalse(srv._iap_certs_need_fetch())
+        self.assertFalse(web_auth._iap_certs_need_fetch())
 
     def test_dotenv_cannot_set_web_auth_or_ledger_settings(self):
         keys = ["SECOPS_WEB_API_TOKEN", "SECOPS_OPERATOR_ID", "SECOPS_TRUST_IAP_HEADERS", "SECOPS_LEDGER_ROOT",

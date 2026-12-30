@@ -241,7 +241,7 @@ class Phase2LifecycleAndWebSecurityTest(unittest.TestCase):
             self.assertEqual(bad_widget.status_code, 400)
 
             # 3. Reject & escalation ack ignore spoofed body identity and record session operator
-            prop_id = srv.proposal_manager.create_proposal(
+            prop_id = srv.runtime.proposal_manager.create_proposal(
                 ChangeProposal(
                     id="",
                     title="Test reject identity",
@@ -259,11 +259,11 @@ class Phase2LifecycleAndWebSecurityTest(unittest.TestCase):
                     json={"reason": "Not safe", "rejected_by": "spoofed-attacker"},
                 )
                 self.assertEqual(rej.status_code, 200)
-                rejected_prop = srv.proposal_manager.get_proposal(prop_id)
+                rejected_prop = srv.runtime.proposal_manager.get_proposal(prop_id)
                 self.assertIn("[verified-human@corp]:", rejected_prop.rejection_reason or "")
                 self.assertNotIn("spoofed-attacker", rejected_prop.rejection_reason or "")
             finally:
-                for d in (srv.proposal_manager.open_dir, srv.proposal_manager.rejected_dir):
+                for d in (srv.runtime.proposal_manager.open_dir, srv.runtime.proposal_manager.rejected_dir):
                     (d / f"{prop_id}.md").unlink(missing_ok=True)
 
             ack = client.post(

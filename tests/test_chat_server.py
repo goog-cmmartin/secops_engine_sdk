@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
 from secops_engine_sdk.agents.generated import create_agent_fleet
-from secops_engine_sdk.clients.web.chat_engine import ActiveAgentJob, AgentDispatcher, ChatMessage, ChatStore
+from secops_engine_sdk.agents.runtime.chat import ActiveAgentJob, AgentDispatcher, ChatMessage, ChatStore
 from secops_engine_sdk.engine.facade import SecOpsEngine
 from secops_engine_sdk.engine.registry import WorkflowRegistry
 

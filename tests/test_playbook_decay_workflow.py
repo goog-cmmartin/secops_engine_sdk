@@ -378,7 +378,7 @@ class TestPlaybookDecayAgent(unittest.IsolatedAsyncioTestCase):
         self.assertIn("list_playbook_reports", agent._tools)
 
     def test_mention_routing_in_dispatcher(self):
-        from secops_engine_sdk.clients.web.chat_engine import AgentDispatcher, ChatStore
+        from secops_engine_sdk.agents.runtime.chat import AgentDispatcher, ChatStore
         with tempfile.TemporaryDirectory() as temp_dir:
             store = ChatStore(root_dir=temp_dir)
             agent = PlaybookDecayAgent()
@@ -395,7 +395,7 @@ class TestPlaybookDecayAgent(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(mentions_alias, ["@playbook-decay"])
 
     async def test_dispatch_execution_to_playbook_decay_agent(self):
-        from secops_engine_sdk.clients.web.chat_engine import AgentDispatcher, ChatStore
+        from secops_engine_sdk.agents.runtime.chat import AgentDispatcher, ChatStore
         with tempfile.TemporaryDirectory() as temp_dir:
             store = ChatStore(root_dir=temp_dir)
             agent = PlaybookDecayAgent()

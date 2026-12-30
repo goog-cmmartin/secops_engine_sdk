@@ -498,6 +498,63 @@ class IntegrationBatch(UniversalBatchMixin):
     retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+@dataclass
+class IntegrationAction:
+    """An action defined by an installed SOAR integration (ListIntegrationActions).
+
+    Listing an action does not mean it can run. With instance status included
+    (the default), ``configured_environments`` lists the environments that have a
+    configured instance of the integration (``"*"`` is global), and ``runnable``
+    is True when the action is enabled and such an instance exists.
+    """
+
+    name: str
+    action_id: str
+    integration: str
+    display_name: str
+    description: str = ""
+    enabled: bool = True
+    custom: bool = False
+    action_type: str = ""
+    is_async: bool = False
+    timeout_seconds: Optional[int] = None
+    async_polling_interval_seconds: Optional[int] = None
+    async_total_timeout_seconds: Optional[int] = None
+    entity_types: List[str] = field(default_factory=list)
+    ai_categories: List[str] = field(default_factory=list)
+    author: str = ""
+    ai_generated: bool = False
+    script_result_name: str = ""
+    script: Optional[str] = None
+    ai_description: Optional[str] = None
+    # Instance status (None when not requested).
+    configured_environments: Optional[List[str]] = None
+    has_configured_instance: Optional[bool] = None
+    runnable: Optional[bool] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+    def runnable_in(self, environment: str) -> Optional[bool]:
+        """True if enabled and a configured instance covers ``environment`` (or is global)."""
+        if self.configured_environments is None:
+            return None
+        return bool(self.enabled) and ("*" in self.configured_environments or environment in self.configured_environments)
+
+
+@dataclass
+class IntegrationActionBatch(UniversalBatchMixin):
+    """Result of listing integration actions."""
+
+    _items_field = "actions"
+    actions: List[IntegrationAction]
+    integration_id: str = "-"
+    instance_status_included: bool = True
+    environment: Optional[str] = None
+    # True when max_results cut the listing short (more matching actions exist).
+    truncated: bool = False
+    provenance: Dict[str, Any] = field(default_factory=dict)
+    retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 # =====================================================================
 # Milestone 5.5: SOAR Jobs, Job Instances & Execution Logs Domain
 # =====================================================================

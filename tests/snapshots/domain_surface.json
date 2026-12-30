@@ -11271,6 +11271,247 @@
    "to_dict": "(self) -> Dict[str, Any]"
   }
  },
+ "IntegrationAction": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "action_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "integration",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "display_name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "description",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "True",
+    "init": true,
+    "name": "enabled",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "custom",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "action_type",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "is_async",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "timeout_seconds",
+    "repr": true,
+    "type": "Optional[int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "async_polling_interval_seconds",
+    "repr": true,
+    "type": "Optional[int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "async_total_timeout_seconds",
+    "repr": true,
+    "type": "Optional[int]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "entity_types",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "ai_categories",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "author",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "ai_generated",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "script_result_name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "script",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "ai_description",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "configured_environments",
+    "repr": true,
+    "type": "Optional[List[str]]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "has_configured_instance",
+    "repr": true,
+    "type": "Optional[bool]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "runnable",
+    "repr": true,
+    "type": "Optional[bool]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, name: str, action_id: str, integration: str, display_name: str, description: str = '', enabled: bool = True, custom: bool = False, action_type: str = '', is_async: bool = False, timeout_seconds: Optional[int] = None, async_polling_interval_seconds: Optional[int] = None, async_total_timeout_seconds: Optional[int] = None, entity_types: List[str] = <factory>, ai_categories: List[str] = <factory>, author: str = '', ai_generated: bool = False, script_result_name: str = '', script: Optional[str] = None, ai_description: Optional[str] = None, configured_environments: Optional[List[str]] = None, has_configured_instance: Optional[bool] = None, runnable: Optional[bool] = None, raw: Dict[str, Any] = <factory>) -> None",
+   "__repr__": "(self)",
+   "runnable_in": "(self, environment: str) -> Optional[bool]"
+  }
+ },
+ "IntegrationActionBatch": {
+  "bases": [
+   "UniversalBatchMixin"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "actions",
+    "repr": true,
+    "type": "List[IntegrationAction]"
+   },
+   {
+    "default": "'-'",
+    "init": true,
+    "name": "integration_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "True",
+    "init": true,
+    "name": "instance_status_included",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "environment",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "truncated",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "provenance",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   },
+   {
+    "default_factory": "IntegrationActionBatch.<lambda>",
+    "init": true,
+    "name": "retrieved_at",
+    "repr": true,
+    "type": "datetime"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, actions: List[IntegrationAction], integration_id: str = '-', instance_status_included: bool = True, environment: Optional[str] = None, truncated: bool = False, provenance: Dict[str, Any] = <factory>, retrieved_at: datetime = <factory>) -> None",
+   "__repr__": "(self)",
+   "_items_field": "attr 'actions'"
+  }
+ },
  "IntegrationBatch": {
   "bases": [
    "UniversalBatchMixin"

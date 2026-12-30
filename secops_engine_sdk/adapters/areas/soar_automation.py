@@ -576,6 +576,51 @@ class SoarAutomationApi(AdapterTransport):
             params["pageToken"] = page_token
         return self._request("GET", path, params=params)
 
+    # Field mask for ListIntegrationActions. The full payload also carries each action's
+    # Python source (``script``) and a long markdown ``aiDescription``; both are opt-in.
+    _INTEGRATION_ACTION_FIELDS = (
+        "actions.name", "actions.id", "actions.displayName", "actions.description",
+        "actions.integration", "actions.enabled", "actions.custom", "actions.actionType",
+        "actions.async", "actions.timeoutSeconds", "actions.asyncPollingIntervalSeconds",
+        "actions.asyncTotalTimeoutSeconds", "actions.entityTypes", "actions.aiCategories",
+        "actions.author", "actions.aiGenerated", "actions.scriptResultName", "nextPageToken",
+    )
+
+    def list_integration_actions(
+        self,
+        integration_id: str = "-",
+        filter: Optional[str] = None,
+        order_by: Optional[str] = None,
+        page_size: int = 1000,
+        page_token: Optional[str] = None,
+        include_script: bool = False,
+        include_ai_description: bool = False,
+    ) -> Dict[str, Any]:
+        """Lists the actions defined by an installed SOAR integration (one page).
+
+        ``integration_id="-"`` lists actions across all installed integrations.
+        Filter syntax is ``Field=value`` (fields: Id, Author, DisplayName, Custom,
+        HasJsonResult, Integration, Enabled); ``Field:value`` is rejected by the server.
+        """
+        integ = self._encode_segment(integration_id, "integration_id", allow_wildcard=True)
+        path = (
+            f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+            f"/instances/{self.customer_id}/integrations/{integ}/actions"
+        )
+        fields = list(self._INTEGRATION_ACTION_FIELDS)
+        if include_script:
+            fields.append("actions.script")
+        if include_ai_description:
+            fields.append("actions.aiDescription")
+        params: Dict[str, Any] = {"pageSize": int(page_size), "fields": ",".join(fields)}
+        if filter:
+            params["filter"] = filter
+        if order_by:
+            params["orderBy"] = order_by
+        if page_token:
+            params["pageToken"] = page_token
+        return self._expect_dict(self._request("GET", path, params=params), "list_integration_actions")
+
     def list_all_integration_instances(
         self,
         page_size: int = 1000,

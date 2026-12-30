@@ -107,6 +107,8 @@ from secops_engine_sdk.engine.domain.search import (
     EntityInvestigationReport,
 )
 from secops_engine_sdk.engine.domain.soar_automation import (
+    IntegrationAction,
+    IntegrationActionBatch,
     PlaybookType,
     coerce_playbook_type,
     PlaybookAttachResult,
@@ -618,6 +620,8 @@ __all__ = [
     "IdentityGovernanceReport",
     "IngestionLabelMetric",
     "IngestionMetricPoint",
+    "IntegrationAction",
+    "IntegrationActionBatch",
     "IntegrationBatch",
     "IntegrationDetail",
     "IntegrationInstance",

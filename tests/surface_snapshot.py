@@ -421,6 +421,17 @@ def web_surface() -> Dict[str, Any]:
     """Web console routes: method, path, endpoint name, parameters, models, status codes."""
     from secops_engine_sdk.clients.web import server
 
+    from pydantic import BaseModel
+
+    models: Dict[str, Any] = {}
+
+    def type_text(annotation: Any) -> Any:
+        # Request models are compared by schema, not by the module that defines them.
+        if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+            models[annotation.__name__] = annotation.model_json_schema()
+            return f"model:{annotation.__name__}"
+        return _annotation(annotation) if annotation is not None else None
+
     def params(fields: Any) -> List[Dict[str, Any]]:
         out = []
         for f in fields:
@@ -430,13 +441,29 @@ def web_surface() -> Dict[str, Any]:
                 "name": f.name,
                 "alias": getattr(f, "alias", f.name),
                 "required": bool(getattr(f, "required", False)),
-                "type": _annotation(annotation) if annotation is not None else None,
+                "type": type_text(annotation),
                 "default": _value(getattr(info, "default", None)) if info is not None else None,
             })
         return out
 
+    def flat(items: Any) -> List[Any]:
+        # FastAPI >= 0.16x keeps included routers as lazy _IncludedRouter entries;
+        # older versions copy their routes. Flatten both, in matching order.
+        out = []
+        for item in items:
+            sub = getattr(item, "original_router", None)
+            if sub is None:
+                out.append(item)
+                continue
+            prefix = getattr(getattr(item, "include_context", None), "prefix", "") or ""
+            if prefix:
+                raise NotImplementedError(f"router included with prefix {prefix!r}")
+            out.extend(flat(sub.routes))
+        return out
+
+    all_routes = flat(server.app.routes)
     routes = []
-    for route in server.app.routes:
+    for route in all_routes:
         entry: Dict[str, Any] = {
             "path": getattr(route, "path", None),
             "kind": type(route).__name__,
@@ -458,12 +485,31 @@ def web_surface() -> Dict[str, Any]:
             entry["response_class"] = getattr(response_class, "__name__", repr(response_class))
         routes.append(entry)
     routes.sort(key=lambda r: (str(r["path"]), ",".join(r["methods"]), str(r["name"])))
+
+    # FastAPI matches in registration order. Record the relative order of every pair
+    # of routes that one request could match (same method, same segment count, each
+    # segment equal or a {param}); order between non-overlapping routes is irrelevant.
+    def overlaps(a: str, b: str) -> bool:
+        sa, sb = a.strip("/").split("/"), b.strip("/").split("/")
+        if len(sa) != len(sb):
+            return False
+        return all(x == y or x.startswith("{") or y.startswith("{") for x, y in zip(sa, sb, strict=True))
+
+    ordered = [r for r in all_routes if getattr(r, "methods", None)]
+    precedence = []
+    for i, first in enumerate(ordered):
+        for second in ordered[i + 1:]:
+            shared = sorted(set(first.methods) & set(second.methods))
+            if shared and first.path != second.path and overlaps(first.path, second.path):
+                precedence.append(f"{','.join(shared)} {first.path} before {second.path}")
+    precedence.sort()
     handlers = sorted(
         f"{getattr(k, '__name__', repr(k))}->{getattr(v, '__name__', repr(v))}"
         for k, v in server.app.exception_handlers.items()
     )
     middleware = [getattr(m.cls, "__name__", repr(m.cls)) for m in server.app.user_middleware]
-    return {"routes": routes, "exception_handlers": handlers, "middleware": middleware,
+    return {"routes": routes, "precedence": precedence, "models": dict(sorted(models.items())),
+            "exception_handlers": handlers, "middleware": middleware,
             "title": server.app.title, "version": server.app.version}
 
 

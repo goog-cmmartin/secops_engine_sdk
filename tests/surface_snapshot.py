@@ -171,6 +171,48 @@ def domain_surface() -> Dict[str, Any]:
     return dict(sorted(out.items()))
 
 
+def adapter_surface() -> Dict[str, Any]:
+    """GoogleSecOpsAdapter methods (public and private, inherited included), class
+    constants, and the public names of the ``adapters.google_secops`` module."""
+    from secops_engine_sdk.adapters import google_secops as mod
+
+    cls = mod.GoogleSecOpsAdapter
+    methods: Dict[str, Any] = {}
+    constants: Dict[str, Any] = {}
+    for name in dir(cls):
+        if name.startswith("__"):
+            continue
+        member = inspect.getattr_static(cls, name)
+        if isinstance(member, (staticmethod, classmethod)):
+            methods[name] = type(member).__name__ + _signature(member.__func__)
+        elif isinstance(member, property):
+            methods[name] = "property"
+        elif inspect.isfunction(member):
+            methods[name] = _signature(member)
+        else:
+            constants[name] = _value(member)
+    module_names: Dict[str, Any] = {}
+    # Honour an explicit __all__ so helper imports are not mistaken for public API.
+    public = getattr(mod, "__all__", None)
+    for name, obj in vars(mod).items():
+        if public is not None and name not in public:
+            continue
+        if name.startswith("_") or inspect.ismodule(obj) or name == "GoogleSecOpsAdapter":
+            continue
+        if inspect.isclass(obj) and obj.__module__.startswith("secops_engine_sdk.adapters"):
+            module_names[name] = {"class": [b.__qualname__ for b in obj.__mro__[1:]],
+                                  "init": _signature(obj.__init__)}
+        elif inspect.isfunction(obj) and obj.__module__.startswith("secops_engine_sdk.adapters"):
+            module_names[name] = {"function": _signature(obj)}
+        elif name.isupper():
+            module_names[name] = {"constant": _value(obj)}
+    return {
+        "methods": dict(sorted(methods.items())),
+        "class_constants": dict(sorted(constants.items())),
+        "module": dict(sorted(module_names.items())),
+    }
+
+
 def facade_surface() -> Dict[str, Any]:
     """Capabilities (instance and catalog), public engine methods, workflow keys."""
     from secops_engine_sdk.engine.facade import SecOpsEngine
@@ -199,6 +241,7 @@ def facade_surface() -> Dict[str, Any]:
 SNAPSHOTS: Dict[str, Callable[[], Dict[str, Any]]] = {
     "facade_surface": facade_surface,
     "domain_surface": domain_surface,
+    "adapter_surface": adapter_surface,
 }
 
 

@@ -786,7 +786,7 @@ class TestRetryVisibility(unittest.TestCase):
         err = urllib.error.HTTPError("https://example.invalid/x", 429, "Too Many", {}, io.BytesIO(b"{}"))
         marker = ad.retry_marker()
         with mock.patch("urllib.request.urlopen", side_effect=[err, _Resp(b'{"ok": true}')]), \
-                mock.patch("secops_engine_sdk.adapters.google_secops.time.sleep") as sl, \
+                mock.patch("secops_engine_sdk.adapters._transport.time.sleep") as sl, \
                 self.assertLogs("secops_engine_sdk.adapters.google_secops", level=logging.WARNING) as logs:
             out = ad._request("GET", "/v1alpha/x:validateQuery", params={"a": 1})
         self.assertEqual(out, {"ok": True})

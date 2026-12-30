@@ -109,23 +109,35 @@ class TestConfigAndParsing(unittest.TestCase):
             env_path.unlink(missing_ok=True)
 
     def test_adapter_has_no_duplicate_method_definitions(self):
+        """No method is defined twice in a class, or in two adapter mixins (MRO would hide one)."""
         import ast
-        adapter_path = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "adapters", "google_secops.py")
-        )
-        with open(adapter_path, "r", encoding="utf-8") as fh:
-            tree = ast.parse(fh.read(), adapter_path)
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef):
-                seen = set()
-                for item in node.body:
-                    if isinstance(item, ast.FunctionDef):
-                        self.assertNotIn(
-                            item.name,
-                            seen,
-                            f"Duplicate method '{item.name}' in {node.name}",
-                        )
-                        seen.add(item.name)
+        import glob
+        adapters_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "adapters"))
+        paths = [os.path.join(adapters_dir, "google_secops.py"), os.path.join(adapters_dir, "_transport.py")]
+        paths += sorted(glob.glob(os.path.join(adapters_dir, "areas", "*.py")))
+        owner = {}
+        for adapter_path in paths:
+            with open(adapter_path, "r", encoding="utf-8") as fh:
+                tree = ast.parse(fh.read(), adapter_path)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ClassDef):
+                    seen = set()
+                    for item in node.body:
+                        if isinstance(item, ast.FunctionDef):
+                            self.assertNotIn(
+                                item.name,
+                                seen,
+                                f"Duplicate method '{item.name}' in {node.name}",
+                            )
+                            seen.add(item.name)
+                            if item.name != "__init__":
+                                self.assertNotIn(
+                                    item.name,
+                                    owner,
+                                    f"Method '{item.name}' defined in both {owner.get(item.name)} and {node.name}",
+                                )
+                                owner[item.name] = node.name
+        self.assertGreater(len(owner), 200)
 
     def test_adapter_request_preserves_pre_encoded_percent_sequences(self):
         from unittest.mock import MagicMock

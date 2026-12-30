@@ -1,0 +1,150 @@
+"""Google SecOps adapter: Data tables and rows."""
+
+from typing import Any, Dict, List, Optional
+
+
+from secops_engine_sdk.adapters._transport import (
+    AdapterTransport,
+)
+
+
+class DataTablesApi(AdapterTransport):
+    """Data tables and rows."""
+
+    # -------------------------------------------------------------------------
+    # Chronicle SIEM Data Tables (projects.locations.instances.dataTables)
+    # -------------------------------------------------------------------------
+
+    def list_data_tables(
+        self,
+        page_size: int = 100,
+        page_token: Optional[str] = None,
+        order_by: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Lists structured data tables in Chronicle SIEM."""
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables"
+        params: Dict[str, Any] = {"pageSize": page_size}
+        if page_token:
+            params["pageToken"] = page_token
+        if order_by:
+            params["orderBy"] = order_by
+        return self._request("GET", path, params=params)
+
+    def get_data_table(self, table_name_or_id: str) -> Dict[str, Any]:
+        """Gets metadata and schema for a specific Chronicle SIEM Data Table."""
+        clean_id = self._encode_segment(table_name_or_id, "table_name_or_id")
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_id}"
+        return self._request("GET", path)
+
+    def create_data_table(
+        self,
+        table_id: str,
+        display_name: Optional[str] = None,
+        description: Optional[str] = None,
+        column_info: Optional[List[Dict[str, Any]]] = None,
+        row_time_to_live: Optional[str] = None,
+        scope_info: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Creates a new structured Data Table in Chronicle SIEM."""
+        clean_id = self._validate_segment(table_id, "table_id")
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables"
+        params = {"dataTableId": clean_id}
+        body: Dict[str, Any] = {
+            "displayName": display_name or clean_id,
+            "columnInfo": column_info or [],
+        }
+        if description:
+            body["description"] = description
+        if row_time_to_live:
+            body["rowTimeToLive"] = row_time_to_live
+        if scope_info:
+            body["scopeInfo"] = scope_info
+        return self._request("POST", path, params=params, body=body)
+
+    def patch_data_table(
+        self,
+        table_name_or_id: str,
+        description: Optional[str] = None,
+        row_time_to_live: Optional[str] = None,
+        scope_info: Optional[Dict[str, Any]] = None,
+        update_mask: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Updates metadata, TTL, or scope info for an existing Data Table."""
+        raw_id = self._validate_segment(table_name_or_id, "table_name_or_id")
+        clean_id = self._encode_segment(table_name_or_id, "table_name_or_id")
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_id}"
+        body: Dict[str, Any] = {
+            "name": f"projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{raw_id}"
+        }
+        mask_parts = []
+        if description is not None:
+            body["description"] = description
+            mask_parts.append("description")
+        if row_time_to_live is not None:
+            body["rowTimeToLive"] = row_time_to_live
+            mask_parts.append("rowTimeToLive")
+        if scope_info is not None:
+            body["scopeInfo"] = scope_info
+            mask_parts.append("scopeInfo")
+
+        params: Dict[str, Any] = {}
+        if update_mask:
+            params["updateMask"] = update_mask
+        elif mask_parts:
+            params["updateMask"] = ",".join(mask_parts)
+
+        return self._request("PATCH", path, params=params if params else None, body=body)
+
+    def delete_data_table(self, table_name_or_id: str) -> Dict[str, Any]:
+        """Deletes a Chronicle SIEM Data Table."""
+        clean_id = self._encode_segment(table_name_or_id, "table_name_or_id")
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_id}"
+        return self._request("DELETE", path)
+
+    def list_data_table_rows(
+        self,
+        table_name_or_id: str,
+        page_size: int = 50,
+        page_token: Optional[str] = None,
+        filter_expr: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Lists rows contained within a Chronicle SIEM Data Table."""
+        clean_id = self._encode_segment(table_name_or_id, "table_name_or_id")
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_id}/dataTableRows"
+        params: Dict[str, Any] = {"pageSize": page_size}
+        if page_token:
+            params["pageToken"] = page_token
+        if filter_expr:
+            params["filter"] = filter_expr
+        return self._request("GET", path, params=params)
+
+    def bulk_create_data_table_rows(
+        self,
+        table_name_or_id: str,
+        rows: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Creates data table rows in bulk in Chronicle SIEM."""
+        clean_id = self._encode_segment(table_name_or_id, "table_name_or_id")
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_id}/dataTableRows:bulkCreate"
+        # Each row can be {"values": [...]} or raw list of values
+        requests = []
+        for r in rows:
+            if isinstance(r, dict) and "values" in r:
+                requests.append({"row": r})
+            elif isinstance(r, (list, tuple)):
+                requests.append({"row": {"values": [str(v) for v in r]}})
+            elif isinstance(r, dict):
+                requests.append({"row": r})
+        body = {"requests": requests}
+        return self._request("POST", path, body=body)
+
+    def delete_data_table_row(
+        self,
+        table_name_or_id: str,
+        row_id: str,
+    ) -> Dict[str, Any]:
+        """Deletes a specific row from a Chronicle SIEM Data Table."""
+        clean_table_id = self._encode_segment(table_name_or_id, "table_name_or_id")
+        clean_row_id = self._encode_segment(row_id, "row_id")
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_table_id}/dataTableRows/{clean_row_id}"
+        return self._request("DELETE", path)

@@ -20,7 +20,7 @@
 "scripts/validate_knowledge.py" = ["BLE001", "F401", "F841"]
 "scripts/verify_agent_status.py" = ["BLE001", "F401"]
 "scripts/verify_proto_schemas.py" = ["F401"]
-"secops_engine_sdk/adapters/google_secops.py" = ["BLE001"]
+"secops_engine_sdk/adapters/_transport.py" = ["BLE001"]
 "secops_engine_sdk/agents/core/base_adk_agent.py" = ["BLE001", "S110"]
 "secops_engine_sdk/agents/core/communication_router.py" = ["BLE001", "F401"]
 "secops_engine_sdk/agents/core/evidence_store.py" = ["B007", "B905", "BLE001", "S110"]

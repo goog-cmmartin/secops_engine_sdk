@@ -94,6 +94,8 @@ python_version = "3.11"
 files = [
     "secops_engine_sdk/adapters",
     "secops_engine_sdk/engine/registry.py",
+    "secops_engine_sdk/engine/facade/_base.py",
+    "secops_engine_sdk/engine/facade/_helpers.py",
     "secops_engine_sdk/engine/taxonomy.py",
     "secops_engine_sdk/agents/core",
 ]

@@ -28,7 +28,7 @@ class PackageLayoutTest(unittest.TestCase):
     def test_lazy_top_level_exports(self):
         import secops_engine_sdk as sdk
 
-        self.assertEqual(sdk.SecOpsEngine.__module__, "secops_engine_sdk.engine.facade")
+        self.assertEqual(sdk.SecOpsEngine.__module__, "secops_engine_sdk.engine.facade.engine")
         self.assertEqual(sdk.GoogleSecOpsAdapter.__module__, "secops_engine_sdk.adapters.google_secops")
         with self.assertRaises(AttributeError):
             _ = sdk.engine_that_does_not_exist

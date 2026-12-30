@@ -1,0 +1,612 @@
+"""Engine mixin: Detection rules, deployments, errors, health, decay, conflicts."""
+
+from typing import Any, Dict, List, Optional, Union
+
+
+from secops_engine_sdk.engine.domain import (
+    RuleValidationResult,
+    RuleDeployment,
+    RuleDeploymentListResult,
+    RuleExecutionErrorListResult,
+    RuleDetail,
+    RuleListResult,
+    RuleRevisionListResult,
+    RuleHealthReport,
+)
+from secops_engine_sdk.engine.parsing import parse_id_list, parse_strict_bool
+from secops_engine_sdk.engine.workflows.detection_tuning import (
+    QueryRuleCaseEnvironmentsWorkflow,
+)
+from secops_engine_sdk.engine.workflows.detection_rules import (
+    ListRulesWorkflow,
+    GetRuleWorkflow,
+    VerifyRuleWorkflow,
+    CreateRuleWorkflow,
+    PatchRuleWorkflow,
+    DeleteRuleWorkflow,
+    ListRuleRevisionsWorkflow,
+    ListRuleDeploymentsWorkflow,
+    GetRuleDeploymentWorkflow,
+    UpdateRuleDeploymentWorkflow,
+    ListRuleErrorsWorkflow,
+)
+from secops_engine_sdk.engine.workflows.rule_health import AuditRuleHealthWorkflow
+from secops_engine_sdk.engine.workflows.rule_decay import (
+    AuditRuleDecayWorkflow,
+    QueryRuleDetectionCountsWorkflow,
+    QueryRuleDetectionSeriesWorkflow,
+)
+from secops_engine_sdk.engine.domain import RuleDecayReport
+from secops_engine_sdk.engine.domain import (
+    RuleCaseEnvironmentResult,
+    RuleDetectionSeriesResult,
+)
+from secops_engine_sdk.engine.workflows.rule_conflict import (
+    AuditRuleConflictWorkflow,
+    BatchAuditRuleConflictsWorkflow,
+    FindSimilarRulesWorkflow,
+    SyncRuleEmbeddingsWorkflow,
+)
+from secops_engine_sdk.engine.domain import (
+    RuleConflictAuditResult,
+    BatchRuleConflictAuditResult,
+    RuleAuditReport,
+)
+from secops_engine_sdk.engine.workflows.rule_audit import AuditRulesWorkflow
+from secops_engine_sdk.engine.facade._base import capability
+
+
+class RulesMixin:
+    """Detection rules, deployments, errors, health, decay, conflicts."""
+
+    _WORKFLOWS = {
+        "_rule_case_environments_wf": lambda e: QueryRuleCaseEnvironmentsWorkflow(e.adapter),
+        "_list_rules_wf": lambda e: ListRulesWorkflow(e.adapter),
+        "_get_rule_wf": lambda e: GetRuleWorkflow(e.adapter),
+        "_verify_rule_wf": lambda e: VerifyRuleWorkflow(e.adapter),
+        "_create_rule_wf": lambda e: CreateRuleWorkflow(e.adapter),
+        "_patch_rule_wf": lambda e: PatchRuleWorkflow(e.adapter),
+        "_delete_rule_wf": lambda e: DeleteRuleWorkflow(e.adapter),
+        "_list_rule_revisions_wf": lambda e: ListRuleRevisionsWorkflow(e.adapter),
+        "_list_rule_deployments_wf": lambda e: ListRuleDeploymentsWorkflow(e.adapter),
+        "_get_rule_deployment_wf": lambda e: GetRuleDeploymentWorkflow(e.adapter),
+        "_update_rule_deployment_wf": lambda e: UpdateRuleDeploymentWorkflow(e.adapter),
+        "_list_rule_errors_wf": lambda e: ListRuleErrorsWorkflow(e.adapter),
+        "_audit_rule_health_wf": lambda e: AuditRuleHealthWorkflow(e.adapter),
+        "_audit_rule_decay_wf": lambda e: AuditRuleDecayWorkflow(e.adapter),
+        "_query_rule_detection_counts_wf": lambda e: QueryRuleDetectionCountsWorkflow(e.adapter),
+        "_query_rule_detection_series_wf": lambda e: QueryRuleDetectionSeriesWorkflow(e.adapter),
+        "_audit_rule_conflict_wf": lambda e: AuditRuleConflictWorkflow(e.adapter),
+        "_batch_audit_rule_conflicts_wf": lambda e: BatchAuditRuleConflictsWorkflow(e.adapter),
+        "_find_similar_rules_wf": lambda e: FindSimilarRulesWorkflow(e.adapter),
+        "_sync_rule_embeddings_wf": lambda e: SyncRuleEmbeddingsWorkflow(e.adapter),
+        "_audit_rules_wf": lambda e: AuditRulesWorkflow(e.adapter),
+    }
+
+    @capability(
+        capability_id="rule.case_environments",
+        name="Rule to SOAR Environment Join",
+        description="Counts distinct SOAR cases per (detection rule_id, case.environment) over a lookback window in one dashboard query.",
+        category="rule",
+        mcp_tool_name="get_rule_case_environments",
+        composed=False,
+        # Explicit: "case_environments" is not a known read verb. The
+        # result is one aggregated dashboard query with a fixed row
+        # limit, so it is bounded (same as rule.decay.telemetry).
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/rule/case_environments",
+    )
+    def get_rule_case_environments(self, lookback_days: int = 30) -> RuleCaseEnvironmentResult:
+        """Rule -> SOAR environment join: distinct cases per (rule_id, environment).
+
+        Pairs carry ``rule_id``, ``rule_name``, ``environment``, ``case_count``.
+        One dashboard query (~15-20 s for 30 days). Raises on query error.
+        """
+        return self._rule_case_environments_wf.execute(lookback_days=lookback_days)
+
+    # -------------------------------------------------------------------------
+    # Custom YARA-L Detection Rules Facade Methods
+    # -------------------------------------------------------------------------
+
+    @capability(
+        capability_id="rule.list",
+        name="Search Detection Rules",
+        description="Lists custom YARA-L detection rules in Chronicle SIEM.",
+        category="rule",
+        mcp_tool_name="list_rules",
+        composed=False,
+        evidence_path="evidence/rule/list",
+    )
+    def list_rules(
+        self,
+        page_size: int = 100,
+        page_token: Optional[str] = None,
+        filter_expr: Optional[str] = None,
+        view: Optional[str] = None,
+        all_pages: bool = False,
+        max_results: Optional[int] = None,
+    ) -> RuleListResult:
+        """Lists custom YARA-L detection rules in Chronicle SIEM.
+
+        One page by default (backward compatible). ``all_pages=True`` follows
+        ``nextPageToken`` to the end; ``max_results`` caps the item count.
+        """
+        return self._list_rules_wf.execute(
+            page_size=page_size,
+            page_token=page_token,
+            filter_expr=filter_expr,
+            view=view,
+            all_pages=all_pages,
+            max_results=max_results,
+        )
+
+    @capability(
+        capability_id="rule.get",
+        name="Get Detection Rule",
+        description="Retrieves full details and YARA-L logic of a detection rule.",
+        category="rule",
+        mcp_tool_name="get_rule",
+        composed=False,
+        evidence_path="evidence/rule/get",
+    )
+    def get_rule(
+        self,
+        rule_id_or_name: str,
+        view: str = "FULL",
+    ) -> RuleDetail:
+        """Retrieves full details and YARA-L logic of a detection rule."""
+        return self._get_rule_wf.execute(
+            rule_id_or_name=rule_id_or_name,
+            view=view,
+        )
+
+    @capability(
+        capability_id="rule.verify",
+        name="Verify Rule Text",
+        description="Validates YARA-L 2.0 rule syntax against the Chronicle compiler.",
+        category="rule",
+        mcp_tool_name="verify_rule_text",
+        composed=False,
+        evidence_path="evidence/rule/verify",
+    )
+    def verify_rule(self, rule_text: str) -> RuleValidationResult:
+        """Validates YARA-L 2.0 rule syntax against the Chronicle compiler."""
+        return self._verify_rule_wf.execute(rule_text=rule_text)
+
+    def validate_rule(self, rule_text: str) -> RuleValidationResult:
+        """Alias for verify_rule: validates YARA-L 2.0 rule syntax."""
+        return self.verify_rule(rule_text=rule_text)
+
+    @capability(
+        capability_id="rule.create",
+        name="Create Detection Rule",
+        description="Creates a new YARA-L detection rule in Chronicle SIEM.",
+        category="rule",
+        mcp_tool_name="create_rule",
+        composed=False,
+        side_effects=["create_rule"],
+        evidence_path="evidence/rule/create",
+    )
+    def create_rule(self, rule_text: str) -> RuleDetail:
+        """Creates a new YARA-L detection rule in Chronicle SIEM."""
+        return self._create_rule_wf.execute(rule_text=rule_text)
+
+    @capability(
+        capability_id="rule.patch",
+        name="Patch Detection Rule",
+        description="Updates the YARA-L logic of an existing detection rule.",
+        category="rule",
+        mcp_tool_name="patch_rule",
+        composed=False,
+        side_effects=["write_rule"],
+        evidence_path="evidence/rule/patch",
+    )
+    def patch_rule(
+        self,
+        rule_id_or_name: str,
+        rule_text: str,
+        update_mask: Optional[str] = None,
+    ) -> RuleDetail:
+        """Updates the YARA-L logic of an existing detection rule."""
+        return self._patch_rule_wf.execute(
+            rule_id_or_name=rule_id_or_name,
+            rule_text=rule_text,
+            update_mask=update_mask,
+        )
+
+    @capability(
+        capability_id="rule.delete",
+        name="Delete Detection Rule",
+        description="Deletes a custom detection rule from Chronicle SIEM.",
+        category="rule",
+        mcp_tool_name="delete_rule",
+        composed=False,
+        side_effects=["delete_rule"],
+        evidence_path="evidence/rule/delete",
+    )
+    def delete_rule(self, rule_id_or_name: str) -> Dict[str, Any]:
+        """Deletes a custom detection rule from Chronicle SIEM."""
+        return self._delete_rule_wf.execute(rule_id_or_name=rule_id_or_name)
+
+    @capability(
+        capability_id="rule.revisions",
+        name="List Rule Revisions",
+        description="Lists historical revisions and version history of a detection rule.",
+        category="rule",
+        mcp_tool_name="list_rule_revisions",
+        composed=False,
+        evidence_path="evidence/rule/revisions",
+    )
+    def list_rule_revisions(
+        self,
+        rule_id_or_name: str,
+        page_size: int = 100,
+        page_token: Optional[str] = None,
+    ) -> RuleRevisionListResult:
+        """Lists historical revisions and version history of a detection rule."""
+        return self._list_rule_revisions_wf.execute(
+            rule_id_or_name=rule_id_or_name,
+            page_size=page_size,
+            page_token=page_token,
+        )
+
+    @capability(
+        capability_id="rule.deployment.list",
+        name="List Rule Deployments",
+        description="Lists deployment, frequency, and alerting status for all detection rules.",
+        category="rule",
+        mcp_tool_name="list_rule_deployments",
+        composed=False,
+        # Explicit: detection/config inventory sized by tenant configuration (not event volume)
+        # and capped by max_results/page_size; agents audit it as a whole.
+        cardinality="bounded",
+        evidence_path="evidence/rule/deployment/list",
+    )
+    def list_rule_deployments(
+        self,
+        page_size: int = 1000,
+        page_token: Optional[str] = None,
+        all_pages: bool = False,
+        max_results: Optional[int] = None,
+    ) -> RuleDeploymentListResult:
+        """Lists deployment, frequency, and alerting status for all detection rules.
+
+        ``all_pages=True`` follows ``nextPageToken`` to the end.
+        """
+        return self._list_rule_deployments_wf.execute(
+            page_size=page_size,
+            page_token=page_token,
+            all_pages=all_pages,
+            max_results=max_results,
+        )
+
+    @capability(
+        capability_id="rule.deployment.get",
+        name="Get Rule Deployment",
+        description="Retrieves deployment, frequency, and alerting status of a rule.",
+        category="rule",
+        mcp_tool_name="get_rule_deployment",
+        composed=False,
+        evidence_path="evidence/rule/deployment/get",
+    )
+    def get_rule_deployment(self, rule_id_or_name: str) -> RuleDeployment:
+        """Retrieves deployment, frequency, and alerting status of a rule."""
+        return self._get_rule_deployment_wf.execute(rule_id_or_name=rule_id_or_name)
+
+    @capability(
+        capability_id="rule.deployment.update",
+        name="Update Rule Deployment",
+        description="Updates deployment properties (enabled, alerting, frequency) of a rule.",
+        category="rule",
+        mcp_tool_name="update_rule_deployment",
+        composed=False,
+        side_effects=["write_rule_deployment"],
+        evidence_path="evidence/rule/deployment/update",
+    )
+    def update_rule_deployment(
+        self,
+        rule_id_or_name: str,
+        enabled: Optional[bool] = None,
+        alerting: Optional[bool] = None,
+        run_frequency: Optional[str] = None,
+        update_mask: Optional[str] = None,
+    ) -> RuleDeployment:
+        """Updates deployment properties (enabled, alerting, frequency) of a rule."""
+        return self._update_rule_deployment_wf.execute(
+            rule_id_or_name=rule_id_or_name,
+            enabled=parse_strict_bool(enabled, "enabled"),
+            alerting=parse_strict_bool(alerting, "alerting"),
+            run_frequency=run_frequency,
+            update_mask=update_mask,
+        )
+
+    @capability(
+        capability_id="rule.errors",
+        name="List Rule Execution Errors",
+        description="Lists runtime and execution errors across detection rules.",
+        category="rule",
+        mcp_tool_name="list_rule_errors",
+        composed=False,
+        evidence_path="evidence/rule/errors",
+    )
+    def list_rule_errors(
+        self,
+        rule_id_or_name: Optional[str] = None,
+        page_size: int = 100,
+        page_token: Optional[str] = None,
+        all_pages: bool = False,
+        max_results: Optional[int] = None,
+        since: Optional[Any] = None,
+    ) -> RuleExecutionErrorListResult:
+        """Lists runtime and execution errors across detection rules.
+
+        The API has no time filter. ``since`` (datetime or RFC3339) keeps
+        errors whose ``timeRange.endTime`` is at or after it and implies
+        ``all_pages=True``.
+        """
+        return self._list_rule_errors_wf.execute(
+            rule_id_or_name=rule_id_or_name,
+            page_size=page_size,
+            page_token=page_token,
+            all_pages=all_pages,
+            max_results=max_results,
+            since=since,
+        )
+
+    @capability(
+        capability_id="rule.audit_health",
+        name="Audit Detection Rule Health",
+        description="Audits and correlates Chronicle YARA-L rules, execution errors, latency observability, and detection decay.",
+        category="rule",
+        mcp_tool_name="audit_rule_health",
+        composed=True,
+        uses=(
+            "rule.list",
+            "rule.errors",
+            "rule.deployment.list",
+            "rule.decay.telemetry",
+            "curated_detections.deployments.list",
+            "dashboard.execute_query",
+        ),
+        evidence_path="evidence/rule/audit_health",
+    )
+    def audit_rule_health(
+        self,
+        include_curated: bool = True,
+        latency_threshold_min: float = 30.0,
+        page_size: int = 100,
+        error_lookback_days: Optional[int] = None,
+    ) -> RuleHealthReport:
+        """Audits detection rule health, errors, latencies, and decay.
+
+        Reads every page of rules, deployments and errors; curated rule sets
+        are classified from their real deployments. Telemetry failures are
+        reported in ``telemetry_errors`` / ``*_available``.
+        ``error_lookback_days`` limits which execution errors count (None =
+        full history, the previous behaviour).
+        """
+        return self._audit_rule_health_wf.execute(
+            include_curated=include_curated,
+            latency_threshold_min=latency_threshold_min,
+            page_size=page_size,
+            error_lookback_days=error_lookback_days,
+        )
+
+    @capability(
+        capability_id="rule.decay.audit",
+        name="Audit Detection Rule Decay",
+        description="Audits detection rules for compilation breakage, silence, staleness, and unpopulated UDM fields with DPS scoring.",
+        category="rule",
+        mcp_tool_name="audit_rule_decay",
+        composed=True,
+        uses=(
+            "rule.list",
+            "rule.get",
+            "rule.verify",
+            "rule.deployment.list",
+            "rule.decay.telemetry",
+            "dashboard.execute_query",
+        ),
+        evidence_path="evidence/rule/decay_audit",
+    )
+    def audit_rule_decay(
+        self,
+        rule_id: Optional[str] = None,
+        lookback_days: int = 90,
+        check_population: bool = True,
+        schema_cache: Optional[Any] = None,
+        max_workers: int = 4,
+    ) -> RuleDecayReport:
+        """Audits detection rules for compilation breakage, silence, staleness, and unpopulated UDM fields with DPS scoring.
+
+        Read-only when ``schema_cache`` is None. Telemetry and per-rule check
+        failures are reported (``telemetry_available``, ``telemetry_errors``,
+        ``check_errors``), never turned into SILENT / BROKEN_COMPILATION.
+        """
+        return self._audit_rule_decay_wf.execute(
+            rule_id=rule_id,
+            lookback_days=lookback_days,
+            check_population=check_population,
+            schema_cache=schema_cache,
+            max_workers=max_workers,
+        )
+
+    @capability(
+        capability_id="rule.decay.telemetry",
+        name="Query Rule Detection Telemetry (90-Day)",
+        description="Queries 90-day detection count aggregations using authoritative native detection schema.",
+        category="rule",
+        mcp_tool_name="get_rule_detection_counts",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/rule/decay_telemetry",
+    )
+    def get_rule_detection_counts(
+        self,
+        lookback_days: int = 90,
+    ) -> Dict[str, Dict[str, Any]]:
+        """Queries 90-day detection count aggregations using authoritative native detection schema.
+
+        Raises on query failure (an empty dict means no rule fired).
+        """
+        return self._query_rule_detection_counts_wf.execute(lookback_days=lookback_days)
+
+    @capability(
+        capability_id="rule.detection_series",
+        name="Query Bucketed Rule Detection Series",
+        description="Per-rule detection counts bucketed by hour or day (UTC) over a lookback window, in one dashboard query.",
+        category="rule",
+        mcp_tool_name="get_rule_detection_series",
+        composed=False,
+        # Explicit: "detection_series" is not a known read verb. One
+        # aggregated dashboard query with a fixed row limit -> bounded.
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/rule/detection_series",
+    )
+    def get_rule_detection_series(
+        self,
+        lookback_hours: int = 24,
+        bucket: str = "hour",
+        rule_ids: Optional[Union[List[str], str]] = None,
+    ) -> RuleDetectionSeriesResult:
+        """Per-rule detection counts bucketed by ``"hour"`` or ``"day"`` (UTC), oldest first.
+
+        One dashboard query; raises on query error. Each series has
+        ``rule_id``, ``rule_name`` and ``buckets`` of ``(bucket_start, count)``;
+        empty buckets are omitted.
+        """
+        ids = parse_id_list(rule_ids, "rule_ids") if rule_ids else None
+        return self._query_rule_detection_series_wf.execute(
+            lookback_hours=lookback_hours,
+            bucket=bucket,
+            rule_ids=ids or None,
+        )
+
+    @capability(
+        capability_id="rule.conflict.audit",
+        name="Audit Detection Rule Conflicts & Overlaps",
+        description="Performs semantic dual-rule YARA-L logic comparison, identifies REDUNDANCY, OVERLAP, CONTRADICTION, or SCOPE GAPS, and computes Conflict Overlap Score (COS: 0-100).",
+        category="rule",
+        mcp_tool_name="audit_rule_conflicts",
+        composed=True,
+        uses=("rule.get", "rule.deployment.list"),
+        evidence_path="evidence/rule/conflict_audit",
+    )
+    def audit_rule_conflicts(
+        self,
+        rule_id: str,
+        limit: int = 6,
+    ) -> RuleConflictAuditResult:
+        """Audits detection rule for semantic overlaps, contradictions, redundancies, and computes COS."""
+        return self._audit_rule_conflict_wf.execute(rule_id=rule_id, limit=limit)
+
+    @capability(
+        capability_id="rule.conflict.batch_audit",
+        name="Batch Audit Rule Conflicts & Overlaps",
+        description="Discovers and ranks semantic rule conflicts across tenant active rules with batch chunking and Evidence Fabric persistence.",
+        category="rule",
+        mcp_tool_name="batch_audit_rule_conflicts",
+        composed=True,
+        uses=("rule.list", "rule.deployment.list", "rule.conflict.audit"),
+        evidence_path="evidence/rule/conflict_batch_audit",
+    )
+    def batch_audit_rule_conflicts(
+        self,
+        limit: int = 50,
+        batch_size: int = 10,
+        min_cos: float = 45.0,
+    ) -> BatchRuleConflictAuditResult:
+        """Discovers and scores rule conflicts and overlaps across all tenant active rules."""
+        return self._batch_audit_rule_conflicts_wf.execute(limit=limit, batch_size=batch_size, min_cos=min_cos)
+
+    @capability(
+        capability_id="rule.similarity.search",
+        name="Search Similar Detection Rules",
+        description="Finds semantically similar detection rules using 768-d text-embedding-004 vectors and cosine similarity.",
+        category="rule",
+        mcp_tool_name="find_similar_rules",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/rule/similarity_search",
+    )
+    def find_similar_rules(
+        self,
+        rule_id: str,
+        limit: int = 6,
+        auto_embed: bool = True,
+        persist: bool = True,
+    ) -> List[Dict[str, Any]]:
+        """Finds candidate overlapping or conflicting rules via vector similarity search.
+
+        On a cache miss the target rule is embedded (``auto_embed``) and, if
+        ``persist``, the embedding is saved. ``persist=False`` searches with
+        the fresh embedding without writing; ``auto_embed=False`` only reads
+        the existing vector store.
+        """
+        return self._find_similar_rules_wf.execute(
+            rule_id=rule_id, limit=limit, auto_embed=auto_embed, persist=persist
+        )
+
+    @capability(
+        capability_id="rule.embeddings.sync",
+        name="Synchronize Rule Embeddings",
+        description="Batch computes and stores text-embedding-004 vector embeddings for all active tenant rules.",
+        category="rule",
+        mcp_tool_name="sync_rule_embeddings",
+        composed=False,
+        kind="primitive",
+        side_effects=["write_embedding_cache"],
+        evidence_path="evidence/rule/embeddings_sync",
+    )
+    def sync_rule_embeddings(
+        self,
+        batch_size: int = 50,
+        force_refresh: bool = False,
+        include_curated: bool = True,
+    ) -> Dict[str, Any]:
+        """Synchronizes vector embeddings for all active tenant detection rules in batches."""
+        return self._sync_rule_embeddings_wf.execute(
+            batch_size=batch_size,
+            force_refresh=force_refresh,
+            include_curated=include_curated,
+        )
+
+    @capability(
+        capability_id="rule.audit",
+        name="Unified Detection Rule Repository Audit",
+        description="Performs an end-to-end repository audit across custom and curated rules, synchronizing vector embeddings, calculating DPS decay, discovering cross-rule conflicts, and updating Firestore Evidence Fabric.",
+        category="rule",
+        mcp_tool_name="audit_rules",
+        composed=True,
+        uses=(
+            "rule.list",
+            "rule.deployment.list",
+            "rule.errors",
+            "rule.embeddings.sync",
+            "rule.decay.audit",
+            "rule.conflict.batch_audit",
+        ),
+        evidence_path="evidence/rule/audit",
+    )
+    def audit_rules(
+        self,
+        include_curated: bool = True,
+        sync_embeddings: bool = True,
+        lookback_days: int = 90,
+        run_conflict_scan: bool = True,
+        batch_size: int = 50,
+        page_size: int = 1000,
+    ) -> RuleAuditReport:
+        """Executes full detection rule repository audit across custom and curated rules."""
+        return self._audit_rules_wf.execute(
+            include_curated=include_curated,
+            sync_embeddings=sync_embeddings,
+            lookback_days=lookback_days,
+            run_conflict_scan=run_conflict_scan,
+            batch_size=batch_size,
+            page_size=page_size,
+        )

@@ -101,7 +101,7 @@ def _normalize_cap_id(cid: str) -> str:
 def build_registry_capabilities() -> Dict[str, Any]:
     """Construct the full engine registry OFFLINE using an inert adapter.
 
-    Workflows are lazy (see SecOpsEngine._WORKFLOW_MAP), so no network or gcloud
+    Workflows are lazy (see the mixins' _WORKFLOWS maps, merged into SecOpsEngine._WORKFLOW_MAP), so no network or gcloud
     invocation occurs merely by registering capabilities.
     """
     from secops_engine_sdk.engine.facade import SecOpsEngine

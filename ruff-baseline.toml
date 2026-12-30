@@ -59,7 +59,6 @@
 "secops_engine_sdk/clients/web/chat_engine.py" = ["BLE001", "F401", "S110"]
 "secops_engine_sdk/clients/web/server.py" = ["B007", "B904", "BLE001", "F401", "F841", "S110"]
 "secops_engine_sdk/engine/domain.py" = ["B904", "BLE001", "F401", "S110"]
-"secops_engine_sdk/engine/facade.py" = ["F401"]
 "secops_engine_sdk/engine/knowledge_graph.py" = ["BLE001"]
 "secops_engine_sdk/engine/mcp_response_patcher.py" = ["BLE001", "F401"]
 "secops_engine_sdk/engine/mitre_catalog.py" = ["B007", "BLE001", "F401"]

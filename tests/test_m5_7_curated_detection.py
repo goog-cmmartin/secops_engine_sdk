@@ -16,6 +16,7 @@ import pytest
 from tests.test_helpers import get_live_adapter, get_live_engine
 from tests.live_guard import require_live_writes
 from datetime import datetime, timedelta, timezone
+import glob
 import os
 import unittest
 
@@ -197,12 +198,12 @@ class TestCuratedDetectionsLiveOffline(unittest.TestCase):
         target_files = [
             os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "curated_detections.py"),
             os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "domain.py"),
-            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "facade.py"),
+            *sorted(glob.glob(os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "facade", "*.py"))),
         ]
 
+        self.assertGreater(len(target_files), 3)
         for filepath in target_files:
-            if not os.path.exists(filepath):
-                continue
+            self.assertTrue(os.path.exists(filepath), f"Audited file missing: {filepath}")
             with open(filepath, "r", encoding="utf-8") as f:
                 content = f.read()
                 for term in banned_terms:

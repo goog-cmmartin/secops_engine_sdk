@@ -352,20 +352,19 @@ class _CatalogWorkflowRegistry(WorkflowRegistry):
         if self._loaded:
             return
         self._loaded = True
-        from dataclasses import replace
-        import inspect
         from secops_engine_sdk.engine.facade import SecOpsEngine
+        from secops_engine_sdk.engine.facade._base import (
+            build_capability,
+            iter_capability_methods,
+            unbound_signature,
+        )
 
-        temp_registry = WorkflowRegistry()
-        SecOpsEngine(adapter=object(), custom_registry=temp_registry)
-        for cap in temp_registry.list_capabilities():
-            sig = inspect.signature(cap.handler)
-            fn_name = getattr(cap.handler, "__name__", cap.capability_id)
-            unbound_cap = replace(
-                cap,
-                handler=_make_unbound_catalog_handler(cap.capability_id, sig, fn_name),
+        # Read @capability metadata from the class; no engine instance is built.
+        for name, fn, metadata in iter_capability_methods(SecOpsEngine):
+            handler = _make_unbound_catalog_handler(
+                metadata["capability_id"], unbound_signature(fn), name
             )
-            super().register(unbound_cap)
+            super().register(build_capability(handler, metadata))
 
     def register(self, capability: WorkflowCapability) -> None:
         self._ensure_loaded()

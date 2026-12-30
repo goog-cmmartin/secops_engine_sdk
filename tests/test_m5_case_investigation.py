@@ -13,6 +13,7 @@ import pytest
 from tests.test_helpers import get_live_adapter, get_live_engine
 from tests.live_guard import require_live_writes
 import ast
+import glob
 import os
 import unittest
 from datetime import datetime, timezone
@@ -121,7 +122,7 @@ class TestMilestone5CaseInvestigationOffline(unittest.TestCase):
             os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/workflows/case_investigation.py")),
             os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/workflows/alert_investigation.py")),
             os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/adapters/google_secops.py")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/facade.py")),
+            *sorted(glob.glob(os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/facade/*.py")))),
         ]
         banned_terms = ["mock", "fixture", "dummy", "fake", "placeholderdata", "sampledata"]
 

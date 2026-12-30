@@ -1,6 +1,6 @@
 # Google SecOps SDK Runbooks & Autonomous Procedures
 
-This directory contains executable, multi-step incident response, threat hunting, governance, and configuration audit runbooks built directly on top of the [`SecOpsEngine`](../engine/facade.py) Python SDK.
+This directory contains executable, multi-step incident response, threat hunting, governance, and configuration audit runbooks built directly on top of the [`SecOpsEngine`](../engine/facade/engine.py) Python SDK.
 
 ---
 

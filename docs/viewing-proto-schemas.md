@@ -152,4 +152,4 @@ git commit -m "chore: Update secops_protos submodule to latest"
 
 - [`docs/proto-schemas.md`](proto-schemas.md) - Complete proto reference and capabilities table
 - [`examples/dashboard_query_proto_demo.py`](../examples/dashboard_query_proto_demo.py) - Working query examples for each proto
-- [`engine/query_capabilities.py`](../engine/query_capabilities.py) - Programmatic proto/table validation
+- [`secops_engine_sdk/engine/query_capabilities.py`](../engine/query_capabilities.py) - Programmatic proto/table validation

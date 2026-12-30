@@ -19,7 +19,7 @@ from pathlib import Path
 # Add parent to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from engine import SecOpsEngine
+from secops_engine_sdk.engine import SecOpsEngine
 from rich.console import Console
 from rich.table import Table
 from rich.syntax import Syntax

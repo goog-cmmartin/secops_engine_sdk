@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     DashboardBatch,
     DashboardChart,
     DashboardDetail,
@@ -17,9 +17,9 @@ from engine.domain import (
     FeedHealthStatus,
     FeedSummary,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.feed_health import AuditFeedHealthWorkflow
-from engine.workflows.health_utils import DeepDiveTelemetry
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.feed_health import AuditFeedHealthWorkflow
+from secops_engine_sdk.engine.workflows.health_utils import DeepDiveTelemetry
 from tests.test_helpers import get_live_engine
 
 

@@ -16,9 +16,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.taxonomy import has_tenant_side_effects
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.taxonomy import has_tenant_side_effects
 
 
 class _InertAdapterForValidation:
@@ -94,7 +94,7 @@ def generate_agent_module(manifest: Dict[str, Any]) -> str:
     custom_binds = ""
 
     if key == "yaral_optimizer":
-        custom_imports = "import difflib\nfrom datetime import datetime, timezone\nfrom agents.core.proposal_manager import PreflightProof\n"
+        custom_imports = "import difflib\nfrom datetime import datetime, timezone\nfrom secops_engine_sdk.agents.core.proposal_manager import PreflightProof\n"
         custom_binds = "        self._tools[\"submit_rule_proposal\"] = self.submit_rule_proposal\n"
         custom_methods = '''
     def submit_rule_proposal(
@@ -869,7 +869,7 @@ def generate_agent_module(manifest: Dict[str, Any]) -> str:
 import json
 import logging
 from typing import Any, Dict, List, Optional
-from agents.core.evidence_store import diff_iam_audits
+from secops_engine_sdk.agents.core.evidence_store import diff_iam_audits
 """
         custom_binds = (
             "        self._tools[\"audit_chronicle_iam_bindings\"] = self.audit_chronicle_iam_bindings\n"
@@ -1099,8 +1099,8 @@ from datetime import datetime, timezone
 import json
 import logging
 from typing import Any, Dict, List, Optional
-from agents.core.proposal_manager import PreflightProof
-from engine.workflows.rule_decay import (
+from secops_engine_sdk.agents.core.proposal_manager import PreflightProof
+from secops_engine_sdk.engine.workflows.rule_decay import (
     calculate_decay_score,
     extract_udm_fields_from_yaral,
 )
@@ -1524,7 +1524,7 @@ from datetime import datetime, timezone
 import json
 import logging
 from typing import Any, Dict, List, Optional
-from agents.core.proposal_manager import PreflightProof
+from secops_engine_sdk.agents.core.proposal_manager import PreflightProof
 """
         custom_binds = (
             "        self._tools[\"find_noisy_rules\"] = self.find_noisy_rules\n"
@@ -1913,7 +1913,7 @@ from datetime import datetime, timezone
 import json
 import logging
 from typing import Any, Dict, List, Optional
-from agents.core.proposal_manager import PreflightProof
+from secops_engine_sdk.agents.core.proposal_manager import PreflightProof
 """
         custom_binds = (
             "        self._tools[\"audit_feeds\"] = self.audit_feeds\n"
@@ -2126,7 +2126,7 @@ from datetime import datetime, timezone
 import json
 import logging
 from typing import Any, Dict, List, Optional
-from agents.core.proposal_manager import PreflightProof
+from secops_engine_sdk.agents.core.proposal_manager import PreflightProof
 """
         custom_binds = (
             "        self._tools[\"audit_parsers\"] = self.audit_parsers\n"
@@ -2548,7 +2548,7 @@ from agents.core.proposal_manager import PreflightProof
 '''
 
     elif key == "sql_analyst":
-        custom_imports = "from typing import Dict, List\nfrom engine.schema_catalog import SecOpsSchemaCatalog\n"
+        custom_imports = "from typing import Dict, List\nfrom secops_engine_sdk.engine.schema_catalog import SecOpsSchemaCatalog\n"
         custom_binds = """        self.catalog = SecOpsSchemaCatalog()
         self.system_instruction = self.catalog.get_nl_to_sql_system_prompt()
         self.last_widget: Optional[Dict[str, Any]] = None
@@ -2954,7 +2954,7 @@ from typing import Any, Dict, List, Optional
 import json
 import logging
 from typing import Any, Dict, List, Optional
-from agents.core.evidence_store import compute_tenant_subsystem_hashes, diff_tenant_baselines
+from secops_engine_sdk.agents.core.evidence_store import compute_tenant_subsystem_hashes, diff_tenant_baselines
 """
         custom_binds = (
             "        self._tools[\"audit_tenant_posture\"] = self.audit_tenant_posture\n"
@@ -3696,10 +3696,10 @@ Auto-generated from agents/manifests/{key}.yaml. Do not edit directly.
 """
 
 {typing_line}
-{deduped_custom_imports}from agents.core.base_adk_agent import BaseSecOpsAdkAgent
-from engine.facade import SecOpsEngine
-from agents.core.proposal_manager import ProposalManager
-from agents.core.evidence_store import EvidenceFabricStore
+{deduped_custom_imports}from secops_engine_sdk.agents.core.base_adk_agent import BaseSecOpsAdkAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.core.evidence_store import EvidenceFabricStore
 
 
 class {class_name}(BaseSecOpsAdkAgent):
@@ -3756,7 +3756,7 @@ def generate_init_module(manifests: List[Dict[str, Any]]) -> str:
     for m in manifests:
         key = m["key"]
         class_name = "".join(part.capitalize() for part in key.split("_")) + "Agent"
-        imports.append(f"from agents.generated.{key} import {class_name}")
+        imports.append(f"from secops_engine_sdk.agents.generated.{key} import {class_name}")
         classes.append(class_name)
         fleet_entries.append(f'        "{m["handle"]}": {class_name}(engine=engine, proposal_manager=proposal_manager, inventory_client=inventory_client, evidence_store=evidence_store, work_queue=work_queue, lifecycle_manager=lifecycle_manager),')
 
@@ -3770,10 +3770,10 @@ Auto-generated by scripts/generate_adk_agents.py.
 """
 
 from typing import Any, Dict, Optional
-from engine.facade import SecOpsEngine
-from agents.core.proposal_manager import ProposalManager
-from agents.core.base_adk_agent import BaseSecOpsAdkAgent
-from agents.core.evidence_store import EvidenceFabricStore
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.core.base_adk_agent import BaseSecOpsAdkAgent
+from secops_engine_sdk.agents.core.evidence_store import EvidenceFabricStore
 
 {imports_code}
 
@@ -3804,8 +3804,8 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="Check if generated code is up-to-date without writing.")
     args = parser.parse_args()
 
-    manifests_dir = REPO_ROOT / "agents" / "manifests"
-    generated_dir = REPO_ROOT / "agents" / "generated"
+    manifests_dir = REPO_ROOT / "secops_engine_sdk" / "agents" / "manifests"
+    generated_dir = REPO_ROOT / "secops_engine_sdk" / "agents" / "generated"
     generated_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. Initialize engine registry for validation

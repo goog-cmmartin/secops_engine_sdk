@@ -4,14 +4,14 @@ from pathlib import Path
 import re
 import unittest
 
-from agents.core.base_adk_agent import SUBSYSTEM_PLANES
-from agents.core.issue_worker import OUTCOME_ESCALATED, failed_attempt_count
-from agents.core.work_queue import REOPENED_OUTCOME
-from engine.domain import IssueLifecycleStatus, IssueSeverity, OperationalPlane, VerificationProof
+from secops_engine_sdk.agents.core.base_adk_agent import SUBSYSTEM_PLANES
+from secops_engine_sdk.agents.core.issue_worker import OUTCOME_ESCALATED, failed_attempt_count
+from secops_engine_sdk.agents.core.work_queue import REOPENED_OUTCOME
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueSeverity, OperationalPlane, VerificationProof
 from tests.test_issue_worker import IssueWorkerTestBase, _parser_issue
 
 ISSUE_ID = "SOC-DATA-PARSER-WINEVTLOG"
-GENERATED_DIR = Path(__file__).resolve().parent.parent / "agents" / "generated"
+GENERATED_DIR = Path(__file__).resolve().parent.parent / "secops_engine_sdk" / "agents" / "generated"
 
 
 class TestReobserveKeepsProgress(IssueWorkerTestBase):

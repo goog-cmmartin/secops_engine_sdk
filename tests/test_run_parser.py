@@ -6,12 +6,13 @@ Verifies:
 3. Deterministic log type display name resolution.
 4. Strict anti-mock audit compliance.
 """
+import pytest
 
 import os
 import unittest
 from datetime import datetime
 
-from engine import (
+from secops_engine_sdk.engine import (
     ParserRunResult,
     ParserRunResultEntry,
     SecOpsEngine,
@@ -21,6 +22,7 @@ from engine import (
 from tests.test_helpers import get_live_engine
 
 
+@pytest.mark.live
 class TestRunParserLive(unittest.TestCase):
     """Live acceptance tests for Parser Run and Unparsed Log Diagnostics."""
 
@@ -74,16 +76,21 @@ class TestRunParserLive(unittest.TestCase):
                 "NO_REPRO_IN_TEST",
             ])
 
+
+
+class TestRunParserLiveOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestRunParserLive so they run in CI."""
+
     def test_03_no_mock_data_audit(self):
         """CI Invariant: Ensure zero banned mock/synthetic terms in production files."""
         repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
 
         prod_files = [
-            os.path.join(repo_root, "engine", "workflows", "parser.py"),
-            os.path.join(repo_root, "engine", "domain.py"),
-            os.path.join(repo_root, "adapters", "google_secops.py"),
-            os.path.join(repo_root, "engine", "facade.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "parser.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "domain.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "adapters", "google_secops.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "facade.py"),
         ]
 
         for path in prod_files:

@@ -44,8 +44,8 @@ actually committed to SecOps — never an optimistic guess.
 
 ## Operating Context
 
-- Single-page web console (`clients/web/static/`), FastAPI server with SSE
-  live updates (`clients/web/server.py`).
+- Single-page web console (`secops_engine_sdk/clients/web/static/`), FastAPI server with SSE
+  live updates (`secops_engine_sdk/clients/web/server.py`).
 - ~22 ADK agents post into chat topics/streams and DMs, open issues, and
   produce change proposals.
 - Proposal lifecycle: proposed → approved → applied / manual-apply-required →
@@ -57,7 +57,7 @@ actually committed to SecOps — never an optimistic guess.
 - No fabricated, sample, or placeholder SecOps data on screen. Unknown values
   render as "—" or an explicit "not measured"/UNKNOWN state.
 - API failures must stay visible to the operator; no silent fallbacks.
-- UI never orchestrates chained SecOps API calls; it consumes engine/server
+- UI never orchestrates chained SecOps API calls; it consumes secops_engine_sdk/engine/server
   endpoints.
 - Operator-facing terminology on screen; internal names (Gas Town, Polecats,
   Deacons, Convoys, Refinery) stay in code only. See terminology map in

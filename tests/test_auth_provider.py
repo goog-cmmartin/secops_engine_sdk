@@ -9,8 +9,8 @@ import subprocess
 import unittest
 from unittest.mock import MagicMock, patch
 
-from engine.auth import CredentialProvider, AUTH_SCOPES
-from engine.config import SecOpsConfigurationError
+from secops_engine_sdk.engine.auth import CredentialProvider, AUTH_SCOPES
+from secops_engine_sdk.engine.config import SecOpsConfigurationError
 
 
 try:
@@ -170,8 +170,8 @@ class TestCredentialProvider(unittest.TestCase):
     def test_adapter_retries_once_on_401_after_invalidating_token(self):
         import io
         import urllib.error
-        from adapters.google_secops import GoogleSecOpsAdapter
-        from engine.config import SecOpsConfig
+        from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+        from secops_engine_sdk.engine.config import SecOpsConfig
 
         c1 = subprocess.CompletedProcess(args=[], returncode=0, stdout="expired-tok\n", stderr="")
         c2 = subprocess.CompletedProcess(args=[], returncode=0, stdout="fresh-tok\n", stderr="")

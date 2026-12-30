@@ -10,11 +10,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from agents.core import fleet_scheduler
-from agents.core.fleet_scheduler import ISSUE_ROUTING, unroutable_issue_types
-from agents.core.issue_worker import ISSUE_PLAYBOOKS
-from agents.generated import create_agent_fleet
-from engine.domain import OperationalPlane
+from secops_engine_sdk.agents.core import fleet_scheduler
+from secops_engine_sdk.agents.core.fleet_scheduler import ISSUE_ROUTING, unroutable_issue_types
+from secops_engine_sdk.agents.core.issue_worker import ISSUE_PLAYBOOKS
+from secops_engine_sdk.agents.generated import create_agent_fleet
+from secops_engine_sdk.engine.domain import OperationalPlane
 
 SCHEDULER_SOURCE = Path(fleet_scheduler.__file__)
 
@@ -84,7 +84,7 @@ class TestUnroutableDetection(unittest.TestCase):
     def test_scheduler_logs_error_for_unroutable_type_at_startup(self) -> None:
         bad = {"bogus_issue": {"plane": OperationalPlane.DATA.value, "requires_capabilities": {"nope": 1}}}
         with mock.patch.dict(ISSUE_ROUTING, bad, clear=True), \
-                self.assertLogs("agents.core.fleet_scheduler", level="ERROR") as logs:
+                self.assertLogs("secops_engine_sdk.agents.core.fleet_scheduler", level="ERROR") as logs:
             fleet_scheduler.FleetScheduler(fleet=self.fleet)
         self.assertTrue(any("bogus_issue" in line for line in logs.output))
 

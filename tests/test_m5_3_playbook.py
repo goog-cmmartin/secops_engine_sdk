@@ -4,14 +4,15 @@ Validates playbook category hierarchy, discovery search, multi-facet filtering,
 and step DAG retrieval against live Google SecOps endpoints.
 Invariants: Zero mocks, strict error visibility, live API provenance.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
 import unittest
 from typing import List
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import (
     PlaybookBatch,
     PlaybookCategory,
     PlaybookDetail,
@@ -22,6 +23,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestPlaybookLiveCapabilities(unittest.TestCase):
     """Authoritative test suite for SOAR Playbook discovery and inspection."""
 
@@ -127,11 +129,16 @@ class TestPlaybookLiveCapabilities(unittest.TestCase):
         self.assertIn("playbook.get", cap_ids)
         self.assertIn("playbook.categories", cap_ids)
 
+
+
+class TestPlaybookLiveCapabilitiesOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestPlaybookLiveCapabilities so they run in CI."""
+
     def test_static_anti_mock_audit(self):
         """Validates strict compliance with no-mock invariant across playbook implementation."""
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
         target_files = [
-            "engine/workflows/playbook.py",
+            "secops_engine_sdk/engine/workflows/playbook.py",
             "specs/playbook/playbook-search-001.yaml",
             "specs/playbook/playbook-get-001.yaml",
         ]

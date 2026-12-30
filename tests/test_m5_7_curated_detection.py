@@ -11,6 +11,7 @@ Verifies:
 
 Invariants: Strict live API provenance, no synthetic fallbacks, explicit errors.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 from tests.live_guard import require_live_writes
@@ -18,8 +19,8 @@ from datetime import datetime, timedelta, timezone
 import os
 import unittest
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine.domain import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine.domain import (
     CuratedDetectionMetrics,
     CuratedPrecision,
     CuratedRuleDetail,
@@ -30,10 +31,11 @@ from engine.domain import (
     CuratedRuleSummary,
     TenantRuleMetrics,
 )
-from engine.facade import SecOpsEngine
-from engine.registry import registry
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import registry
 
 
+@pytest.mark.live
 class TestCuratedDetectionsLive(unittest.TestCase):
     """Authoritative behavioral test suite for Curated Detections against live SecOps."""
 
@@ -157,6 +159,11 @@ class TestCuratedDetectionsLive(unittest.TestCase):
         self.assertEqual(updated.alerting, precise_dep.alerting)
         self.assertTrue(updated.resource_name.endswith("/curatedRuleSetDeployments/precise"))
 
+
+
+class TestCuratedDetectionsLiveOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestCuratedDetectionsLive so they run in CI."""
+
     def test_07_capabilities_registered(self):
         """Verify engine capability registry exposes curated_detections.*."""
         caps = registry.list_capabilities(category="curated_detections")
@@ -188,9 +195,9 @@ class TestCuratedDetectionsLive(unittest.TestCase):
         ]
 
         target_files = [
-            os.path.join(os.path.dirname(__file__), "..", "engine", "workflows", "curated_detections.py"),
-            os.path.join(os.path.dirname(__file__), "..", "engine", "domain.py"),
-            os.path.join(os.path.dirname(__file__), "..", "engine", "facade.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "curated_detections.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "domain.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "facade.py"),
         ]
 
         for filepath in target_files:

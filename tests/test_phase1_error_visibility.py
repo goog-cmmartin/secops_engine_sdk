@@ -10,11 +10,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 
-from adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError
-from agents.core.base_adk_agent import BaseSecOpsAdkAgent
-from agents.core.evidence_store import LocalFileEvidenceStore
-import agents.core.evidence_store as evidence_store_mod
-from engine.domain import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError
+from secops_engine_sdk.agents.core.base_adk_agent import BaseSecOpsAdkAgent
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+import secops_engine_sdk.agents.core.evidence_store as evidence_store_mod
+from secops_engine_sdk.engine.domain import (
     CaseAlertSummary,
     CaseInvestigation,
     CasePriority,
@@ -32,30 +32,30 @@ from engine.domain import (
     SearchSession,
     TriageVerdict,
 )
-from engine.workflows.case_ai_investigation import InvestigateCaseWithAIWorkflow
-from engine.workflows.case_triage import (
+from secops_engine_sdk.engine.workflows.case_ai_investigation import InvestigateCaseWithAIWorkflow
+from secops_engine_sdk.engine.workflows.case_triage import (
     _analyze_precedents,
     _derive_verdict_and_recommendations,
 )
-from engine.workflows.correlate_silent_detections import CorrelateSilentDetectionsWorkflow
-from engine.workflows.dashboard_health import AuditDashboardHealthWorkflow
-from engine.workflows.data_table_health import AuditDataTableHealthWorkflow
-from engine.workflows.entity_search import InvestigateEntityWorkflow
-from engine.workflows.homepage_dashboard import (
+from secops_engine_sdk.engine.workflows.correlate_silent_detections import CorrelateSilentDetectionsWorkflow
+from secops_engine_sdk.engine.workflows.dashboard_health import AuditDashboardHealthWorkflow
+from secops_engine_sdk.engine.workflows.data_table_health import AuditDataTableHealthWorkflow
+from secops_engine_sdk.engine.workflows.entity_search import InvestigateEntityWorkflow
+from secops_engine_sdk.engine.workflows.homepage_dashboard import (
     _format_ai_executive_summary_markdown,
     _format_tenant_health_markdown,
     fetch_tenant_health_snapshot,
 )
-from engine.workflows.playbook_decay import (
+from secops_engine_sdk.engine.workflows.playbook_decay import (
     AuditPlaybookDecayWorkflow,
     PlaybookBriefSynthesizer,
     PlaybookDecayReport,
     PlaybookScoringEngine,
     PlaybookTelemetry,
 )
-from engine.workflows.rule_audit import AuditRulesWorkflow
-from engine.workflows.rule_conflict import AuditRuleConflictWorkflow
-from engine.workflows.timestamp_integrity import TimestampIntegrityWorkflow
+from secops_engine_sdk.engine.workflows.rule_audit import AuditRulesWorkflow
+from secops_engine_sdk.engine.workflows.rule_conflict import AuditRuleConflictWorkflow
+from secops_engine_sdk.engine.workflows.timestamp_integrity import TimestampIntegrityWorkflow
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -248,7 +248,7 @@ class TestPhase1AgentChatRaisesOnFailure(unittest.IsolatedAsyncioTestCase):
             Client=_BrokenClient,
             types=fake_types,
         )
-        import agents.core.base_adk_agent as base_adk_mod
+        import secops_engine_sdk.agents.core.base_adk_agent as base_adk_mod
 
         with patch.object(base_adk_mod, "genai", fake_genai), patch.object(
             base_adk_mod, "types", fake_types
@@ -262,22 +262,22 @@ class TestPhase1WebAndDemoHygiene(unittest.TestCase):
 
     def test_web_server_has_no_inert_adapter_or_fabricated_gastown_progress(self):
         legacy_proj = "-".join(("sdl", "preview", "americas"))
-        srv_src = (REPO_ROOT / "clients" / "web" / "server.py").read_text(encoding="utf-8")
+        srv_src = (REPO_ROOT / "secops_engine_sdk" / "clients" / "web" / "server.py").read_text(encoding="utf-8")
         self.assertNotIn("_InertAdapterForWeb", srv_src)
         self.assertNotIn("from tests.test_helpers import", srv_src)
         for hardcoded in ('"95/100"', '"11/11"', '"91/92"', '"2m ago"', '"5m ago"', '"10m ago"', '"Just now"'):
             self.assertNotIn(hardcoded, srv_src)
 
-        app_js = (REPO_ROOT / "clients" / "web" / "static" / "app.js").read_text(encoding="utf-8")
+        app_js = (REPO_ROOT / "secops_engine_sdk" / "clients" / "web" / "static" / "app.js").read_text(encoding="utf-8")
         self.assertNotIn(legacy_proj, app_js)
 
-        hp_src = (REPO_ROOT / "engine" / "workflows" / "homepage_dashboard.py").read_text(encoding="utf-8")
+        hp_src = (REPO_ROOT / "secops_engine_sdk" / "engine" / "workflows" / "homepage_dashboard.py").read_text(encoding="utf-8")
         self.assertNotIn(legacy_proj, hp_src)
 
     def test_disconnected_adapter_returns_503_when_fastapi_available(self):
         try:
             from fastapi.testclient import TestClient
-            import clients.web.server as web_server
+            import secops_engine_sdk.clients.web.server as web_server
         except ImportError:
             self.skipTest("fastapi not installed in test environment")
 

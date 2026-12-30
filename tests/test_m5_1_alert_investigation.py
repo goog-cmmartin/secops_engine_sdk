@@ -6,15 +6,17 @@ Verifies:
 3. Strict Error Visibility on invalid alert names.
 4. Capability Registration in WorkflowRegistry.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
 import unittest
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import SecOpsEngine
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import SecOpsEngine
 
 
+@pytest.mark.live
 class TestMilestone51AlertInvestigation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

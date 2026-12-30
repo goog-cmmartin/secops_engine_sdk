@@ -7,11 +7,12 @@ Validates end-to-end live API execution for:
 - Calculated Fields (formula definitions, target fields, enablement state)
 - Engine Facade Capability Registrations
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import (
     CalculatedFieldBatch,
     CalculatedFieldDetail,
     CaseViewBatch,
@@ -22,6 +23,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestMilestone62ViewsAndFields(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

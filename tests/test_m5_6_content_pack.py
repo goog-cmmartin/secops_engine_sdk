@@ -4,22 +4,24 @@ Validates discovery, search, multi-facet filtering, category hierarchy inspectio
 and component bundle deep-inspection for Google SecOps Content Hub Content Packs.
 Invariants: Strict live API provenance, zero synthetic data, explicit error visibility.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
 import unittest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     ContentPackBatch,
     ContentPackDetail,
     ContentPackSearchQuery,
     ContentPackSummary,
     ContentPackType,
 )
-from engine.facade import SecOpsEngine
-from engine.registry import registry
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import registry
 
 
+@pytest.mark.live
 class TestMilestone56ContentPack(unittest.TestCase):
     """Authoritative test suite for Content Hub Marketplace Content Packs."""
 
@@ -129,6 +131,11 @@ class TestMilestone56ContentPack(unittest.TestCase):
         for c in cats:
             self.assertGreater(c["pack_count"], 0)
 
+
+
+class TestMilestone56ContentPackOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestMilestone56ContentPack so they run in CI."""
+
     def test_07_content_pack_capabilities_registered(self):
         """Verify engine registry exposes content pack capabilities."""
         caps = {c.capability_id: c for c in registry.list_capabilities(category="content_pack")}
@@ -144,7 +151,7 @@ class TestMilestone56ContentPack(unittest.TestCase):
         """Verify production code for content packs complies with no-mock invariant."""
         banned_terms = ["mock", "Mock", "MOCK", "fixture", "Fixture", "dummy", "Dummy", "fake", "Fake", "sampleData", "sample_data"]
         target_files = [
-            os.path.join(os.path.dirname(__file__), "..", "engine", "workflows", "content_pack.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "content_pack.py"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "content_pack", "content-pack-search-001.yaml"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "content_pack", "content-pack-get-001.yaml"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "content_pack", "content-pack-categories-001.yaml"),

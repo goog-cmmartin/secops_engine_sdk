@@ -20,9 +20,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from engine.facade import SecOpsEngine  # noqa: E402
-from engine.okf import OKFDocument, OKFDocumentError, trust_tier, is_stale  # noqa: E402
-from engine.registry import WorkflowRegistry  # noqa: E402
+from secops_engine_sdk.engine.facade import SecOpsEngine  # noqa: E402
+from secops_engine_sdk.engine.okf import OKFDocument, OKFDocumentError, trust_tier, is_stale  # noqa: E402
+from secops_engine_sdk.engine.registry import WorkflowRegistry  # noqa: E402
 
 
 class _InertAdapter:
@@ -52,7 +52,7 @@ ID_PATTERNS = {
 
 def validate_knowledge(verbose: bool = False) -> List[str]:
     errors: List[str] = []
-    knowledge_dir = REPO_ROOT / "knowledge"
+    knowledge_dir = REPO_ROOT / "secops_engine_sdk" / "knowledge"
 
     if not knowledge_dir.exists():
         return [f"Knowledge directory not found: {knowledge_dir}"]
@@ -226,7 +226,7 @@ def validate_knowledge(verbose: bool = False) -> List[str]:
             if not isinstance(executor, dict) or not executor.get("resource"):
                 errors.append(f"{rel}: 'executor' must be a mapping with a 'resource' path")
             else:
-                res_path = REPO_ROOT / executor["resource"]
+                res_path = REPO_ROOT / "secops_engine_sdk" / executor["resource"]
                 if not res_path.exists():
                     errors.append(f"{rel}: executor.resource '{executor['resource']}' does not exist on disk")
 
@@ -234,7 +234,7 @@ def validate_knowledge(verbose: bool = False) -> List[str]:
             if not isinstance(attester, dict) or not attester.get("resource"):
                 errors.append(f"{rel}: 'attester' must be a mapping with a 'resource' path")
             else:
-                att_path = REPO_ROOT / attester["resource"]
+                att_path = REPO_ROOT / "secops_engine_sdk" / attester["resource"]
                 if not att_path.exists():
                     errors.append(f"{rel}: attester.resource '{attester['resource']}' does not exist on disk")
 

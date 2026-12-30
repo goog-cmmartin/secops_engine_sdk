@@ -7,16 +7,16 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from agents.core.communication_router import CommunicationRouter
-from agents.core.knowledge_store import (
+from secops_engine_sdk.agents.core.communication_router import CommunicationRouter
+from secops_engine_sdk.agents.core.knowledge_store import (
     BaseKnowledgeStore,
     LocalKnowledgeStore,
     _synthesize_entity_dossier,
     get_knowledge_store,
 )
-from agents.core.materializer import IssueMaterializer
-from agents.core.work_queue import LocalWorkQueue, get_work_queue
-from engine.domain import (
+from secops_engine_sdk.agents.core.materializer import IssueMaterializer
+from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue, get_work_queue
+from secops_engine_sdk.engine.domain import (
     ChangeRecord,
     CommunicationClass,
     CommunicationPolicy,
@@ -33,8 +33,8 @@ from engine.domain import (
     ShiftBriefing,
     SubjectRef,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.briefing_aggregation import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.briefing_aggregation import (
     compute_knowledge_snapshot,
     compute_shift_delta,
     format_slack_posture_report,

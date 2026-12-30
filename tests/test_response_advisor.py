@@ -7,7 +7,7 @@ _SDK_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _SDK_ROOT not in sys.path:
     sys.path.insert(0, _SDK_ROOT)
 
-from engine.workflows.response_advisor import ResponseAdvisorWorkflow, _infer_entity_type
+from secops_engine_sdk.engine.workflows.response_advisor import ResponseAdvisorWorkflow, _infer_entity_type
 
 
 def test_infer_entity_type():

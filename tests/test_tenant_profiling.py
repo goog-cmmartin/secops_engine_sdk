@@ -1,13 +1,14 @@
 """Unit and behavioral tests for Tenant Telemetry Cartography and Profiling workflows."""
+import pytest
 
 import unittest
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     EntityGraphSource,
     IdentityFidelityMetric,
     LogSourceVolumeMetric,
     TenantTelemetryProfile,
 )
-from engine.workflows.tenant_profiling import TenantProfilingWorkflow
+from secops_engine_sdk.engine.workflows.tenant_profiling import TenantProfilingWorkflow
 from tests.test_helpers import get_live_engine
 
 
@@ -112,6 +113,7 @@ class TestTenantProfilingDomainModels(unittest.TestCase):
         self.assertIn("durability_hash", md)
 
 
+@pytest.mark.live
 class TestTenantProfilingLiveQueries(unittest.TestCase):
     """Verifies execution of GoogleSQL pipe syntax queries against live SecOps tenant."""
 

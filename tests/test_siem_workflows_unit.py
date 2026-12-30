@@ -4,8 +4,8 @@ import unittest
 from datetime import timezone
 from unittest.mock import MagicMock
 
-from engine.config import SecOpsConfigurationError
-from engine.domain import (
+from secops_engine_sdk.engine.config import SecOpsConfigurationError
+from secops_engine_sdk.engine.domain import (
     CaseSearchBatch,
     DimensionCardinality,
     EnterpriseIocBatch,
@@ -17,19 +17,19 @@ from engine.domain import (
     RuleCaseHistoryBatch,
     SearchSession,
 )
-from engine.workflows.dashboard_health import _parse_timestamp as parse_dash_ts
-from engine.workflows.data_tables import _parse_timestamp as parse_dt_ts
-from engine.workflows.detection_tuning import (
+from secops_engine_sdk.engine.workflows.dashboard_health import _parse_timestamp as parse_dash_ts
+from secops_engine_sdk.engine.workflows.data_tables import _parse_timestamp as parse_dt_ts
+from secops_engine_sdk.engine.workflows.detection_tuning import (
     DiagnoseAndTuneDetectionWorkflow,
     translate_to_udm_refinement,
 )
-from engine.workflows.entity_search import (
+from secops_engine_sdk.engine.workflows.entity_search import (
     InvestigateEntityWorkflow,
     SearchEntityGraphWorkflow,
 )
-from engine.workflows.raw_log_search import ValidateRawLogQueryWorkflow
-from engine.workflows.refine_search import SearchFromEntityWorkflow
-from engine.workflows.siem_settings import GetLogProcessingPipelineDetailWorkflow
+from secops_engine_sdk.engine.workflows.raw_log_search import ValidateRawLogQueryWorkflow
+from secops_engine_sdk.engine.workflows.refine_search import SearchFromEntityWorkflow
+from secops_engine_sdk.engine.workflows.siem_settings import GetLogProcessingPipelineDetailWorkflow
 
 
 class TestSiemWorkflowsUnit(unittest.TestCase):

@@ -1,12 +1,13 @@
 """Tests for Google SecOps AI-Driven Agentic Response / Remediation Plans."""
+import pytest
 
 import json
 import os
 import unittest
 
-from engine.domain import RemediationAction, RemediationPlan, RemediationPlanBatch
-from engine.facade import SecOpsEngine
-from engine.workflows.remediation_plan import parse_remediation_action, parse_remediation_plan
+from secops_engine_sdk.engine.domain import RemediationAction, RemediationPlan, RemediationPlanBatch
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.remediation_plan import parse_remediation_action, parse_remediation_plan
 from tests.test_helpers import get_live_engine
 
 
@@ -82,6 +83,7 @@ class TestRemediationPlanParsing(unittest.TestCase):
         self.assertEqual(action.type, "ACTION_ORIGIN_TYPE_EXISTING")
 
 
+@pytest.mark.live
 class TestRemediationPlanLive(unittest.TestCase):
     """Executes live queries against Google SecOps for remediation plans."""
 

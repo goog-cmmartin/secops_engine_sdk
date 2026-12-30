@@ -1,13 +1,14 @@
 """Unit and contract tests for GCP Cloud Logging query workflow."""
+import pytest
 
 import unittest
 
-from engine.domain import GcpLogEntry, GcpLogQueryResult
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.domain import GcpLogEntry, GcpLogQueryResult
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 from datetime import datetime, timezone
 
-from engine.workflows.gcp_logging_query import (
+from secops_engine_sdk.engine.workflows.gcp_logging_query import (
     GcpLoggingQueryWorkflow,
     _normalize_log_entry,
     _since_clause,
@@ -121,6 +122,7 @@ class GcpLoggingWorkflowUnitTest(unittest.TestCase):
 
 
 class GcpLoggingLiveIntegrationTest(unittest.TestCase):
+    @pytest.mark.live
     def test_live_logging_query(self):
         """Optional live test against real tenant project, skips gracefully if unconfigured."""
         engine = get_live_engine()

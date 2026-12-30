@@ -1,21 +1,22 @@
 """Tests for Google Cloud SecOps Service Status Workflow, Domain Models, and Agent."""
+import pytest
 
 import unittest
 from datetime import datetime, timezone
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CloudStatusIncident,
     CloudStatusLocation,
     CloudStatusReport,
     CloudStatusUpdate,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.cloud_status import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.cloud_status import (
     audit_cloud_service_status,
     correlate_incident_with_telemetry,
     fetch_security_incidents,
 )
-from agents.generated.cloud_status import CloudStatusAgent
-from agents.core.fleet_scheduler import DEFAULT_AGENT_SCHEDULES, FleetScheduler
+from secops_engine_sdk.agents.generated.cloud_status import CloudStatusAgent
+from secops_engine_sdk.agents.core.fleet_scheduler import DEFAULT_AGENT_SCHEDULES, FleetScheduler
 from tests.live_guard import live_tests_enabled, require_live
 
 
@@ -62,6 +63,7 @@ class TestCloudStatusWorkflow(unittest.TestCase):
         self.assertTrue(d["is_active"])
         self.assertEqual(d["public_url"], "https://status.cloud.google.com/security/incidents/TEST_INCIDENT_01")
 
+    @pytest.mark.live
     def test_live_fetch_security_incidents(self):
         """Fetches live incidents from status.cloud.google.com and validates schemas."""
         require_live(self)
@@ -74,6 +76,7 @@ class TestCloudStatusWorkflow(unittest.TestCase):
         self.assertTrue(first.service_name)
         self.assertTrue(first.public_url.startswith("https://status.cloud.google.com/security/incidents/"))
 
+    @pytest.mark.live
     def test_live_audit_cloud_service_status(self):
         """Generates comprehensive status report from live endpoint."""
         require_live(self)
@@ -84,6 +87,7 @@ class TestCloudStatusWorkflow(unittest.TestCase):
         self.assertIsInstance(report.recent_resolved, list)
         self.assertEqual(report.total_incidents, len(report.active_incidents) + len(report.recent_resolved))
 
+    @pytest.mark.live
     def test_correlate_incident_with_telemetry(self):
         """Tests incident correlation and operational guidance generation."""
         require_live(self)
@@ -135,7 +139,7 @@ class TestCloudStatusWorkflow(unittest.TestCase):
             def _fake_urlopen(*_args, **_kwargs):
                 return io.BytesIO(payload_bytes)
 
-            with patch("engine.workflows.cloud_status.urllib.request.urlopen", side_effect=_fake_urlopen):
+            with patch("secops_engine_sdk.engine.workflows.cloud_status.urllib.request.urlopen", side_effect=_fake_urlopen):
                 incidents = engine.query_cloud_status_incidents(service_name="Google SecOps", lookback_days=14)
                 self.assertEqual(len(incidents), 1)
                 self.assertEqual(incidents[0].id, "OFFLINE_INCIDENT_01")

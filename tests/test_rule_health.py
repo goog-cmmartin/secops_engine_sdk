@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List
 from unittest.mock import MagicMock
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     RuleHealthFinding,
     RuleHealthReport,
     RuleHealthStatus,
@@ -15,8 +15,8 @@ from engine.domain import (
     DashboardChart,
     DashboardQueryResult,
 )
-from engine.facade import SecOpsEngine
-from engine.workflows.rule_health import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.workflows.rule_health import (
     AuditRuleHealthWorkflow,
     RULE_DETECTIONS_OVERVIEW_DASHBOARD_ID,
     RULE_OBSERVABILITY_DASHBOARD_ID,

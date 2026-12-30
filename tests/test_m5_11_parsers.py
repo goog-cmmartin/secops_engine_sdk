@@ -8,12 +8,13 @@ Verifies:
 5. Engine capability registration and registry metadata.
 6. Strict anti-mock compliance across production codebase.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
 from datetime import datetime
 
-from engine import (
+from secops_engine_sdk.engine import (
     LogTypeBatch,
     LogTypeSetting,
     LogTypeSummary,
@@ -27,6 +28,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestM511ParsersLive(unittest.TestCase):
     """Live acceptance tests for Milestone 5.11 SIEM Parsers, Log Types & Extensions."""
 
@@ -131,6 +133,11 @@ class TestM511ParsersLive(unittest.TestCase):
         self.assertIn("parser.extensions.search", cap_ids)
         self.assertIn("parser.extensions.get", cap_ids)
         self.assertIn("parser.log_type_setting.get", cap_ids)
+
+
+
+class TestM511ParsersLiveOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestM511ParsersLive so they run in CI."""
 
     def test_06_anti_mock_compliance(self):
         """Strict verification that no forbidden mock identifiers exist in production paths."""

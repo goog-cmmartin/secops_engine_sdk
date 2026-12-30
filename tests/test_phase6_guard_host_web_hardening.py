@@ -25,12 +25,12 @@ import time
 import unittest
 from unittest.mock import MagicMock, patch
 
-from agents.core.fleet_scheduler import FleetScheduler
-from agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
-from engine.config import SecOpsConfigurationError, validate_secops_api_base
-from engine.domain import StatsSearchRequest
-from engine.facade import SecOpsEngine
-from engine.registry import ALLOWED_FILTER_PARAM_NAMES, REQUIRE_FILTER_POLICY_KEY, WorkflowRegistry
+from secops_engine_sdk.agents.core.fleet_scheduler import FleetScheduler
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
+from secops_engine_sdk.engine.config import SecOpsConfigurationError, validate_secops_api_base
+from secops_engine_sdk.engine.domain import StatsSearchRequest
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import ALLOWED_FILTER_PARAM_NAMES, REQUIRE_FILTER_POLICY_KEY, WorkflowRegistry
 
 try:
     from fastapi.testclient import TestClient
@@ -136,7 +136,7 @@ class ApiHostCheckTest(unittest.TestCase):
             env["PYTHONPATH"] = str(REPO_ROOT)
             code = (
                 "import os\n"
-                "from engine.config import load_config, SecOpsConfigurationError\n"
+                "from secops_engine_sdk.engine.config import load_config, SecOpsConfigurationError\n"
                 "try:\n"
                 "    load_config(); print('LOADED')\n"
                 "except SecOpsConfigurationError:\n"
@@ -165,7 +165,7 @@ class ScheduleValidationTest(unittest.TestCase):
 @unittest.skipIf(TestClient is None, "fastapi not installed in active environment")
 class WebHardeningTest(unittest.TestCase):
     def setUp(self):
-        import clients.web.server as srv
+        import secops_engine_sdk.clients.web.server as srv
 
         self.srv = srv
         env = patch.dict(os.environ, {
@@ -216,7 +216,7 @@ class IapVerificationTest(unittest.TestCase):
             from cryptography.hazmat.primitives.asymmetric import ec
         except ImportError:  # pragma: no cover
             self.skipTest("cryptography not installed")
-        import clients.web.server as srv
+        import secops_engine_sdk.clients.web.server as srv
 
         self.srv = srv
         key = ec.generate_private_key(ec.SECP256R1())

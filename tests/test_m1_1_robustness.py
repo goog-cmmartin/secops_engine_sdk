@@ -11,6 +11,7 @@ Executes comprehensive behavioral verification against live Google SecOps APIs:
 - UDM-EXEC-008: Structural provenance verification
 - UDM-EXEC-009: Static anti-mock audit across all production code
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
@@ -18,8 +19,8 @@ import re
 import unittest
 from datetime import datetime
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import (
     CompletenessState,
     LifecycleState,
     SearchBatchResult,
@@ -29,6 +30,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestUDMSearchRobustnessM11(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -204,6 +206,11 @@ class TestUDMSearchRobustnessM11(unittest.TestCase):
             self.assertGreater(b.provider_event_count, 0)
             self.assertIsInstance(b.retrieved_at, datetime)
             self.assertIsNotNone(b.retrieved_at.tzinfo, "Timestamp must be timezone-aware UTC")
+
+
+
+class TestUDMSearchRobustnessM11Offline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestUDMSearchRobustnessM11 so they run in CI."""
 
     def test_udm_exec_009_anti_mock_audit(self):
         """UDM-EXEC-009: Strict static verification of zero synthetic data in production code."""

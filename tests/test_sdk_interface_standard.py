@@ -13,7 +13,7 @@ import unittest
 from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CasePriority,
     CaseStatus,
     EntityType,
@@ -30,8 +30,8 @@ from engine.domain import (
     coerce_filter_operator,
     coerce_playbook_type,
 )
-from engine.facade import SecOpsEngine, _normalize_case_id
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.facade import SecOpsEngine, _normalize_case_id
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 
 
 class TestUDMEvent(unittest.TestCase):
@@ -461,13 +461,13 @@ class TestPackageExports(unittest.TestCase):
     """Verifies that engine.__init__ exports all public symbols cleanly."""
 
     def test_all_exports_exist_and_wildcard_import_succeeds(self):
-        import engine
+        from secops_engine_sdk import engine
 
         missing = [name for name in engine.__all__ if not hasattr(engine, name)]
         self.assertEqual(missing, [], f"Phantom symbols in engine.__all__: {missing}")
 
         ns: Dict[str, Any] = {}
-        exec("from engine import *", ns)  # noqa: S102
+        exec("from secops_engine_sdk.engine import *", ns)  # noqa: S102
         for name in engine.__all__:
             self.assertIn(name, ns)
 
@@ -498,7 +498,7 @@ class TestDomainAndSchemaLayer3(unittest.TestCase):
         self.assertTrue("eventType" in ev.metadata)
 
     def test_event_investigation_envelope_and_case_resolution(self):
-        from engine.domain import EventInvestigation
+        from secops_engine_sdk.engine.domain import EventInvestigation
 
         inv = EventInvestigation(
             event_id="ev-123",
@@ -519,7 +519,7 @@ class TestDomainAndSchemaLayer3(unittest.TestCase):
         )
 
     def test_field_filter_udm_escaping_and_schema_canonicalization(self):
-        from engine.schema import canonicalize_udm_field
+        from secops_engine_sdk.engine.schema import canonicalize_udm_field
 
         self.assertEqual(
             canonicalize_udm_field("udm.principal.user.windowsSid"),
@@ -551,7 +551,7 @@ class TestDomainAndSchemaLayer3(unittest.TestCase):
         )
 
     def test_dashboard_detail_dashboard_type_alias(self):
-        from engine.domain import DashboardDetail, DashboardSummary
+        from secops_engine_sdk.engine.domain import DashboardDetail, DashboardSummary
 
         summary = DashboardSummary(
             id="db-1",
@@ -568,7 +568,7 @@ class TestDomainAndSchemaLayer3(unittest.TestCase):
 
     def test_playbook_instance_executed_path_mixed_naive_and_aware_datetimes(self):
         from datetime import datetime, timezone
-        from engine.domain import PlaybookInstanceRun, PlaybookInstanceStep
+        from secops_engine_sdk.engine.domain import PlaybookInstanceRun, PlaybookInstanceStep
 
         s1 = PlaybookInstanceStep(
             identifier="step_a",
@@ -599,7 +599,7 @@ class TestDomainAndSchemaLayer3(unittest.TestCase):
 
     def test_universal_dict_mixin_post_init_and_mutation_sync(self):
         from dataclasses import dataclass
-        from engine.domain import UniversalDictMixin
+        from secops_engine_sdk.engine.domain import UniversalDictMixin
 
         @dataclass
         class SampleDictModel(UniversalDictMixin):
@@ -618,7 +618,7 @@ class TestDomainAndSchemaLayer3(unittest.TestCase):
         self.assertEqual(dict(m)["normalized_id"], "XYZ")
 
     def test_universal_batch_mixin_on_list_results_and_health_reports(self):
-        from engine.domain import (
+        from secops_engine_sdk.engine.domain import (
             DashboardHealthReport,
             DataTable,
             DataTableHealthReport,

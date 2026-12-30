@@ -23,7 +23,7 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 if str(WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKSPACE_ROOT))
 
-from agents.core.base_adk_agent import SkillCatalog
+from secops_engine_sdk.agents.core.base_adk_agent import SkillCatalog
 
 
 def load_manifests(manifest_dir: Path) -> Dict[str, Dict[str, Any]]:

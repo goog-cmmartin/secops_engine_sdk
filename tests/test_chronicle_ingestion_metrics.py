@@ -3,14 +3,15 @@
 Pure tests use a recording adapter (no network). The live test SkipTests unless
 SECOPS_LIVE_TESTS=1 and a tenant is configured (tests/test_helpers.py).
 """
+import pytest
 
 import unittest
 from typing import Any, Dict, List, Optional
 
-from engine.domain import ChronicleIngestionMetricsResult, MetricPoint, TimeSeriesData
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.workflows.gcp_monitoring_query import (
+from secops_engine_sdk.engine.domain import ChronicleIngestionMetricsResult, MetricPoint, TimeSeriesData
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.workflows.gcp_monitoring_query import (
     GcpMonitoringQueryWorkflow,
     build_chronicle_ingestion_filter,
     parse_ingestion_series,
@@ -142,6 +143,7 @@ class TestSeriesQueryAndParsing(unittest.TestCase):
 
 
 class TestChronicleIngestionMetricsLive(unittest.TestCase):
+    @pytest.mark.live
     def test_live_record_count_by_log_type(self):
         engine = get_live_engine()
         res = engine.get_chronicle_ingestion_metrics(lookback_hours=24)

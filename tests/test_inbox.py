@@ -6,15 +6,15 @@ import tempfile
 import unittest
 from unittest import mock
 
-from agents.core.lifecycle import SOCLifecycleManager
-from agents.core.materializer import IssueMaterializer
-from agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
-from agents.core.work_queue import LocalWorkQueue
-from engine.domain import IssueLifecycleStatus, IssueProblem, SOCIssue
+from secops_engine_sdk.agents.core.lifecycle import SOCLifecycleManager
+from secops_engine_sdk.agents.core.materializer import IssueMaterializer
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
+from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueProblem, SOCIssue
 
 try:
     from fastapi.testclient import TestClient
-    import clients.web.server as web_server
+    import secops_engine_sdk.clients.web.server as web_server
 except ModuleNotFoundError:
     TestClient = None  # type: ignore[assignment]
     web_server = None  # type: ignore[assignment]

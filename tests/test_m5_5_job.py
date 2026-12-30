@@ -6,12 +6,13 @@ Invariants Verified:
 3. Explicit error propagation on invalid parameters.
 4. Complete provenance linking: Job -> Job Instances -> Execution Logs.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
 import unittest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     JobBatch,
     JobDetail,
     JobExecutionLog,
@@ -19,9 +20,10 @@ from engine.domain import (
     JobSearchQuery,
     JobSummary,
 )
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 
 
+@pytest.mark.live
 class TestSOARJobsEngine(unittest.TestCase):
     """Authoritative test suite for SOAR Scheduled Jobs, Instances & Logs."""
 
@@ -128,11 +130,16 @@ class TestSOARJobsEngine(unittest.TestCase):
         self.assertIn("job.instances", cap_ids)
         self.assertIn("job.logs", cap_ids)
 
+
+
+class TestSOARJobsEngineOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestSOARJobsEngine so they run in CI."""
+
     def test_08_anti_mock_audit_for_jobs(self):
         """Strict invariant check: Ensure zero banned mock terms in job code & specs."""
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "placeholder_data"]
         files_to_check = [
-            os.path.join(os.path.dirname(__file__), "..", "engine", "workflows", "job.py"),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "job.py"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "job", "job-search-001.yaml"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "job", "job-get-001.yaml"),
             os.path.join(os.path.dirname(__file__), "..", "specs", "job", "job-instance-logs-001.yaml"),

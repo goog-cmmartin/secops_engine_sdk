@@ -9,12 +9,13 @@ Verifies:
 6. High-level composite tuning diagnosis (`tune_detection`).
 7. Strict anti-mock audit compliance.
 """
+import pytest
 
 import os
 import unittest
 from datetime import datetime
 
-from engine import (
+from secops_engine_sdk.engine import (
     DetectionTuningReport,
     DimensionCardinality,
     EntityCardinalityRecord,
@@ -31,6 +32,7 @@ from engine import (
 from tests.test_helpers import get_live_engine
 
 
+@pytest.mark.live
 class TestDetectionTuningLive(unittest.TestCase):
     """Live acceptance tests for Detection Tuning and Findings Refinements workflows."""
 
@@ -105,7 +107,7 @@ class TestDetectionTuningLive(unittest.TestCase):
 
     def test_04_test_findings_refinement(self):
         """Verifies live dry-run simulation of UDM findings refinement exclusion."""
-        from engine.workflows.detection_tuning import translate_to_udm_refinement
+        from secops_engine_sdk.engine.workflows.detection_tuning import translate_to_udm_refinement
 
         curated_rule = next((r for r in self.noisy_rules if r.is_curated), None)
         if not curated_rule:
@@ -166,16 +168,21 @@ class TestDetectionTuningLive(unittest.TestCase):
         if report.is_curated and report.proposed_refinement_query and report.dry_run_impact is not None:
             self.assertGreaterEqual(report.dry_run_impact.total_detections, 0)
 
+
+
+class TestDetectionTuningLiveOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestDetectionTuningLive so they run in CI."""
+
     def test_07_no_mock_data_audit(self):
         """CI Invariant: Ensure zero banned mock/synthetic terms in production files."""
         repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
 
         prod_files = [
-            os.path.join(repo_root, "engine", "workflows", "detection_tuning.py"),
-            os.path.join(repo_root, "engine", "domain.py"),
-            os.path.join(repo_root, "adapters", "google_secops.py"),
-            os.path.join(repo_root, "engine", "facade.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "detection_tuning.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "domain.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "adapters", "google_secops.py"),
+            os.path.join(repo_root, "secops_engine_sdk", "engine", "facade.py"),
         ]
 
         for path in prod_files:

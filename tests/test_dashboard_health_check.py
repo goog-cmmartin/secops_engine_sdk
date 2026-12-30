@@ -1,12 +1,14 @@
 """Tests for dashboard health check workflow (Milestone 5.9)."""
+import pytest
 
 import os
 import unittest
 
 from tests.test_helpers import get_live_engine
-from engine import SecOpsEngine
+from secops_engine_sdk.engine import SecOpsEngine
 
 
+@pytest.mark.live
 class TestDashboardHealthCheckLive(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

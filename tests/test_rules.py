@@ -1,8 +1,9 @@
 """Tests for Chronicle SIEM Custom YARA-L Detection Rules workflows and capabilities."""
+import pytest
 
 import unittest
-from engine.facade import SecOpsEngine
-from engine.domain import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import (
     RuleDetail,
     RuleDeployment,
     RuleExecutionErrorListResult,
@@ -14,6 +15,7 @@ from engine.domain import (
 from tests.test_helpers import get_live_engine
 
 
+@pytest.mark.live
 class TestDetectionRulesWorkflows(unittest.TestCase):
     """Test suite for Chronicle SIEM Custom Detection Rules workflows."""
 

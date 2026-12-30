@@ -7,7 +7,7 @@ This document outlines the mandatory operational invariants, architectural bound
 ## 1. Non-Negotiable Invariants
 
 1. **Strict Origin of Production Data:**
-   - Production data must originate exclusively from `GoogleSecOpsAdapter` (`adapters/google_secops.py`) communicating with live Google SecOps endpoints.
+   - Production data must originate exclusively from `GoogleSecOpsAdapter` (`secops_engine_sdk/adapters/google_secops.py`) communicating with live Google SecOps endpoints.
    - Zero mock, fixture, synthetic, fake, dummy, sample, or fabricated SecOps data is permitted anywhere in production code.
 
 2. **Error Visibility & Integrity:**
@@ -54,7 +54,7 @@ This document outlines the mandatory operational invariants, architectural bound
    - Issue records (`.issues/`) and change proposals (`.proposals/`) are tenant
      operational data. They are written to and committed in a separate ledger
      git repository at `$SECOPS_LEDGER_ROOT` (default `~/.secops/ledger`),
-     resolved by `agents/core/ledger.py`.
+     resolved by `secops_engine_sdk/agents/core/ledger.py`.
    - A ledger path inside the SDK checkout is rejected with `LedgerLocationError`.
      Agents never commit to the SDK repository.
    - Tests run with commits disabled and a throwaway temp ledger (`tests/conftest.py`).
@@ -76,7 +76,7 @@ When analyzing, specifying, or implementing SecOps behaviors, every interaction 
 ### Capability Classification Axes
 
 Beyond status, every registered capability is auto-classified on three axes
-(explicit values always win over derivation; see `engine/taxonomy.py`):
+(explicit values always win over derivation; see `secops_engine_sdk/engine/taxonomy.py`):
 
 | Axis | Values | Meaning |
 | :--- | :--- | :--- |
@@ -106,7 +106,7 @@ To maintain separation of concerns and avoid contamination, agents must operate 
 * **Authoritative Inputs (in priority order):**
   1. Approved workflow specifications (`specs/**/*.yaml`)
   2. Engine acceptance and unit tests (`tests/test_*.py`)
-  3. Domain types & SecOps adapter (`engine/domain.py`, `adapters/google_secops.py`)
+  3. Domain types & SecOps adapter (`secops_engine_sdk/engine/domain.py`, `secops_engine_sdk/adapters/google_secops.py`)
   4. Architecture invariants in `AGENTS.md`
 * **Rules:**
   - Strict compliance with no-mock invariant.
@@ -171,29 +171,29 @@ contract. Treat this as the merge gate.
 - [ ] API/UDM mapping documented (endpoint, params, payload shape).
 
 ### 6.2 Engine core
-- [ ] Handler implemented in the appropriate `engine/workflows/` module
+- [ ] Handler implemented in the appropriate `secops_engine_sdk/engine/workflows/` module
       (no synthetic data — see §4 banned terms).
-- [ ] Registered as a `WorkflowCapability` in `engine/registry.py` with:
+- [ ] Registered as a `WorkflowCapability` in `secops_engine_sdk/engine/registry.py` with:
       `capability_id`, `name`, `description`, `category`, `handler`,
       `mcp_tool_name`, `evidence_path`.
 - [ ] Taxonomy correct (§2 axes): `kind`, `domain`, `cardinality`. Rely on
-      `engine/taxonomy.py` derivation; set explicit values only to override,
+      `secops_engine_sdk/engine/taxonomy.py` derivation; set explicit values only to override,
       and add a comment explaining why.
 - [ ] `composed` workflows declare their `uses` edges (composition DAG stays
       acyclic and non-dangling — enforced by the capability contract suite).
 - [ ] `unbounded` queries carry the require-filter policy (Invariant #9).
-- [ ] Exposed on the SDK facade (`engine/facade.py`) via lazy loading.
+- [ ] Exposed on the SDK facade (`secops_engine_sdk/engine/facade.py`) via lazy loading.
 
 ### 6.3 Schema
-- [ ] Canonical UDM fields / mappings added or updated in `engine/schema.py`
+- [ ] Canonical UDM fields / mappings added or updated in `secops_engine_sdk/engine/schema.py`
       where the capability introduces new fields.
 - [ ] `input_schema` / `output_schema` populated if the capability defines a
       structured contract.
 
 ### 6.4 Frontends
-- [ ] CLI (`clients/cli/secops.py`) wiring + `--help` text.
+- [ ] CLI (`secops_engine_sdk/clients/cli/secops.py`) wiring + `--help` text.
 - [ ] MCP tool name is unique and stable (matches `mcp_tool_name`).
-- [ ] Web console (`clients/web/`) surface updated **if** the capability is
+- [ ] Web console (`secops_engine_sdk/clients/web/`) surface updated **if** the capability is
       user-facing there.
 
 ### 6.5 Tests (anti-mock; live-decoupled)

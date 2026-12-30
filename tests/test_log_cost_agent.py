@@ -1,20 +1,21 @@
 """Unit and behavioral tests for LogCostAgent (@log-cost-agent) and log cost workflows."""
+import pytest
 
 import os
 import tempfile
 import unittest
 from pathlib import Path
 
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.generated.log_cost_agent import LogCostAgentAgent
-from engine.facade import SecOpsEngine
-from engine.domain import (
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.generated.log_cost_agent import LogCostAgentAgent
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import (
     FinOpsRecommendation,
     LogCostAnalysisReport,
     LogPricingTier,
     LogTypeCostMetric,
 )
-from engine.workflows.log_cost import (
+from secops_engine_sdk.engine.workflows.log_cost import (
     AnalyzeLogCostWorkflow,
     GetLatestLogCostWorkflow,
     DEFAULT_BLOAT_THRESHOLD_BYTES,
@@ -189,6 +190,7 @@ class TestLogCostAgent(unittest.TestCase):
         total_savings = sum(r.potential_monthly_savings_usd for r in recs)
         self.assertGreater(total_savings, 900.0)
 
+    @pytest.mark.live
     def test_live_analysis_workflow_if_configured(self):
         """Executes log cost analysis against engine if configured, or tests workflow fallback."""
         engine = get_live_engine()
@@ -206,8 +208,8 @@ class TestLogCostAgent(unittest.TestCase):
     def test_anti_mock_compliance(self):
         """CI invariant audit: ensures log_cost production files have zero banned terms."""
         files = [
-            "engine/workflows/log_cost.py",
-            "agents/generated/log_cost_agent.py",
+            "secops_engine_sdk/engine/workflows/log_cost.py",
+            "secops_engine_sdk/agents/generated/log_cost_agent.py",
         ]
         banned = [
             "mock", "Mock", "MOCK",

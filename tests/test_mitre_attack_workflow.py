@@ -1,4 +1,5 @@
 """Comprehensive Unit & Behavioral Test Suite for MITRE ATT&CK Strategic Mapping Agent."""
+import pytest
 
 import json
 from pathlib import Path
@@ -6,10 +7,10 @@ import shutil
 import tempfile
 import unittest
 
-from engine.domain import MitreCoverageAssessment, Provenance
-from engine.mitre_catalog import MitreCatalog
-from agents.core.evidence_store import LocalFileEvidenceStore
-from engine.workflows.mitre_attack import (
+from secops_engine_sdk.engine.domain import MitreCoverageAssessment, Provenance
+from secops_engine_sdk.engine.mitre_catalog import MitreCatalog
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.engine.workflows.mitre_attack import (
     SyncMitreRulesWorkflow,
     AnalyzeMitreCoverageWorkflow,
     GenerateMitreReportWorkflow,
@@ -188,6 +189,7 @@ class LocalEvidenceStoreMitreTest(unittest.TestCase):
         self.assertEqual(len(assessments), 1)
 
 
+@pytest.mark.live
 class LiveMitreWorkflowTest(unittest.TestCase):
     """End-to-end behavioral test running against live Google SecOps tenant."""
 

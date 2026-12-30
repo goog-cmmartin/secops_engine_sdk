@@ -45,7 +45,7 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
     * `@timestamp-integrity-agent`: Ingestion latency hygiene and NTP clock skew / timestamp drift specialist.
     * `@rule-conflict-agent`: Semantic rule overlap, contradiction, and redundancy (COS) auditor.
     * `@sql-analyst`: Natural language to GoogleSQL / Pipe Syntax security analytics specialist.
-  * **Web console (`clients/web/`, `secops-web`)**: FastAPI console that hosts the agent fleet runtime (scheduled patrols, chat dispatch, issue lifecycle) and the human approval flow for agent proposals.
+  * **Web console (`secops_engine_sdk/clients/web/`, `secops-web`)**: FastAPI console that hosts the agent fleet runtime (scheduled patrols, chat dispatch, issue lifecycle) and the human approval flow for agent proposals.
   * **Universal Capability Registry (`engine.facade`)**: Modular registered capabilities for direct Python SDK and AI agent integration.
   * **Agent-Safe Metadata**: each capability is classified by `kind`, `domain`, and result-set `cardinality`; collection-returning (`unbounded`) queries carry a `require_filter_for_unbounded_query` policy so MCP tools and autonomous agents cannot enumerate an entire tenant unfiltered.
 
@@ -57,40 +57,25 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
 .
 ├── AGENTS.md                 # Mandatory operational & architectural invariants
 ├── README.md                 # Project overview and quickstart guide
-├── requirements.txt          # Python dependencies
+├── pyproject.toml            # Packaging, extras, ruff/mypy/bandit config
+├── ruff-baseline.toml        # Shrink-only baseline for the newer lint rules
 ├── .env.example              # Environment variables template
-├── .gitignore                # Git exclusion rules
-├── adapters/                 # Google SecOps REST API transport layer
-│   └── google_secops.py      # Authenticated HTTP adapter & endpoint definitions
-├── agents/                   # Autonomous ADK 2 AI Agent Fleet & Gas Town HITL governance
-│   ├── manifests/            # Declarative agent YAML manifests (@feed-agent, @parser-doctor, ...)
-│   ├── generated/            # Typed ADK 2 agent classes with tool bindings and chat dispatch
-│   └── core/                 # Gas Town proposal manager, evidence fabric store, and base agent
-├── engine/                   # Workflow runtime, domain models, config, and facade
-│   ├── config.py             # Centralized tenant configuration loader
-│   ├── domain.py             # Strongly-typed domain models & universal batch protocol
-│   ├── facade.py             # SecOpsEngine unified entrypoint & lazy workflow loader
-│   ├── parsing.py            # Centralized timestamp, status, and priority parsers
-│   ├── registry.py           # Capability registry, taxonomy & agent-safety metadata
-│   ├── taxonomy.py           # kind/domain/cardinality derivation & safety policy
-│   ├── schema.py             # Canonical UDM schemas & field mappings
-│   └── workflows/            # Modular workflow implementations
-├── clients/                  # Multi-tier frontends
-│   ├── cli/                  # Terminal CLI executable (secops.py)
-│   └── web/                  # Web console: agent fleet runtime, chat, and proposal approvals (SSE)
-├── runbooks/                 # Autonomous incident response, threat hunting & operational runbooks
-│   ├── README.md             # Runbook catalog & execution guide
-│   ├── incident_response/    # Automated triage and indicator scoping
-│   └── operations/           # Tenant settings and data table inventory audits
-├── docs/                     # Documentation & specifications
-│   ├── CAPABILITIES.md       # Full registered SDK capability reference
-│   ├── CLI_REFERENCE.md      # Exhaustive SecOps CLI commands and argument manual
-│   ├── WORKFLOW_EXECUTION_GUIDE.md # Live execution guide & real outputs (Case 104982)
-│   └── archive/              # Point-in-time review and planning docs (not maintained)
+├── secops_engine_sdk/        # The installable package (everything ships from here)
+│   ├── __init__.py           # Lazy exports: SecOpsEngine, GoogleSecOpsAdapter, load_config, ...
+│   ├── state.py              # Local runtime state root (SECOPS_STATE_ROOT, default ~/.secops/state)
+│   ├── _resources.py         # importlib.resources helper for packaged data
+│   ├── adapters/             # Google SecOps REST API transport layer (google_secops.py)
+│   ├── engine/               # Facade, registry, taxonomy, domain models, config, workflows/
+│   ├── agents/               # ADK agent fleet: core/ (proposals, queue, ledger), manifests/, generated/
+│   ├── clients/              # cli/ (secops) and web/ (console: fleet runtime, chat, approvals)
+│   ├── runbooks/             # Incident response and operations runbooks
+│   ├── knowledge/            # OKF knowledge base used by agents and the knowledge graph
+│   └── schemas/              # SecOps proto schemas used for query validation
+├── docs/                     # Documentation (CAPABILITIES.md is generated); archive/ is not maintained
 ├── specs/                    # Declarative YAML workflow contracts
-├── schemas/                  # API & domain JSON schemas
 ├── discovery/                # Observed network traces & live API notes
-└── tests/                    # Automated live acceptance & unit test suites
+├── scripts/                  # CI gates, generators, knowledge tooling
+└── tests/                    # Offline suite (CI) and live tests (marked `live`)
 ```
 
 ---
@@ -110,8 +95,8 @@ A high-performance, verifiable Python SDK and Workflow Engine for **Google Secur
 python3 -m venv .venv
 source .venv/bin/activate
 
-# Install dependencies
-pip install -r requirements.txt
+# Install the SDK (provides the `secops` and `secops-web` commands)
+pip install -e .
 
 # (Optional) Web console and agent fleet
 pip install -e ".[web,agents]"
@@ -131,12 +116,23 @@ cp .env.example .env
 > ```
 > To run a one-off command against an alternate tenant without modifying `.env` (`os.environ` takes precedence over `.env`):
 > ```bash
-> env $(grep -v '^#' thatsiemguy-europe.conf | xargs) python3 -m clients.cli.secops siem tenant
+> env $(grep -v '^#' thatsiemguy-europe.conf | xargs) secops siem tenant
 > ```
+
+### Local state
+
+Runtime state (local work queue, evidence store, knowledge store, web chat history) lives under
+one directory outside the checkout: `SECOPS_STATE_ROOT`, default `~/.secops/state`. The SOC
+ledger (issues and proposals) stays at `SECOPS_LEDGER_ROOT`, default `~/.secops/ledger`. Both
+must be set in the process environment, not in `.env`.
+
+> Upgrading from 0.2.x: state used to be written to `.state/` and `.chat/` in the working
+> directory. To keep it, move `.state/work_queue`, `.state/evidence_fabric` and
+> `.state/knowledge` to `~/.secops/state/`, and `.chat` to `~/.secops/state/chat`.
 
 ### Authentication
 
-Token acquisition is centralized in `engine/auth.py` (`CredentialProvider`) and
+Token acquisition is centralized in `secops_engine_sdk/engine/auth.py` (`CredentialProvider`) and
 resolves credentials via a prioritized chain, controllable with `SECOPS_AUTH_MODE`:
 
 1. **Static override** — `SECOPS_AUTH_TOKEN` (or an injected token). No I/O or
@@ -155,8 +151,7 @@ specific strategy.
 
 ### 3. Python SDK Usage
 ```python
-from engine import SecOpsEngine
-from adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk import SecOpsEngine
 
 # Automatically resolves configuration from .env or environment variables
 engine = SecOpsEngine()
@@ -178,20 +173,20 @@ for case in cases:
 ### 4. Running the CLI
 ```bash
 # Check active tenant instance metadata
-python3 -m clients.cli.secops siem tenant
+secops siem tenant
 
 # Search UDM Events
-python3 -m clients.cli.secops search -q "metadata.event_type = 'PROCESS_UNCATEGORIZED'" --limit 20
+secops search -q "metadata.event_type = 'PROCESS_UNCATEGORIZED'" --limit 20
 
 # List or Search SOAR Cases
-python3 -m clients.cli.secops case list --limit 10
+secops case list --limit 10
 
 # List or Search Playbooks
-python3 -m clients.cli.secops playbook list
+secops playbook list
 
 # Search Ingestion Connectors & Webhooks
-python3 -m clients.cli.secops soar-ingestion-connectors
-python3 -m clients.cli.secops soar-webhooks
+secops soar-ingestion-connectors
+secops soar-webhooks
 ```
 
 ### 5. Running the web console
@@ -207,30 +202,26 @@ secops-web
 
 ## 🧪 Testing & Verification
 
-Run the full automated test suite:
+Run the offline suite (what CI runs; live tests are deselected):
 ```bash
-python3 -m unittest discover tests -v
+pytest -m "not live"
 ```
 
-Run the anti-mock static audit:
+Run the live tests against a tenant (read-only unless `SECOPS_ALLOW_LIVE_WRITES=1`):
 ```bash
-python3 -c "
-import os, sys
-BANNED = ['mock', 'Mock', 'MOCK', 'fixture', 'Fixture', 'dummy', 'Dummy', 'fake', 'Fake', 'sampleData', 'sample_data', 'placeholderData', 'placeholder_data', 'testData', 'test_data']
-DIRS = ['engine', 'adapters', 'clients']
-for d in DIRS:
-    for root, _, files in os.walk(d):
-        for f in files:
-            if f.endswith('.py'):
-                p = os.path.join(root, f)
-                with open(p, 'r', encoding='utf-8') as fh:
-                    for idx, line in enumerate(fh, 1):
-                        for b in BANNED:
-                            if b in line:
-                                print(f'VIOLATION: {p}:{idx}: {line.strip()}')
-                                sys.exit(1)
-print('PASS: Zero mock violations found.')
-"
+SECOPS_LIVE_TESTS=1 pytest -m live
+```
+
+Lint, type and security checks (also in CI):
+```bash
+ruff check . && python scripts/ruff_baseline.py --check
+mypy
+bandit -q -c pyproject.toml -r secops_engine_sdk -ll
+```
+
+Run the repository invariant gates (anti-mock, tenant-ID scrub, layer boundaries, generated-file freshness):
+```bash
+python scripts/ci_checks.py
 ```
 
 ---

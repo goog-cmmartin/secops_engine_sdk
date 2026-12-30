@@ -1,14 +1,15 @@
 """Acceptance and unit tests for Case Evidence Attachment and Silent Detection Correlation (`case.evidence.attach`, `case.evidence.detach`, `case.detection.correlate`)."""
+import pytest
 
 import unittest
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CaseEvidenceBatchResult,
     CaseEvidenceItem,
     CaseDetectionCorrelationResult,
 )
-from engine.facade import SecOpsEngine
-from engine.taxonomy import derive_cardinality, derive_domain, derive_kind
-from engine.workflows.case_evidence import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.taxonomy import derive_cardinality, derive_domain, derive_kind
+from secops_engine_sdk.engine.workflows.case_evidence import (
     AttachCaseEvidenceWorkflow,
     DetachCaseEvidenceWorkflow,
     _normalize_evidence_type,
@@ -55,6 +56,7 @@ class TestCaseEvidenceUnit(unittest.TestCase):
             wf_detach.execute(case_id="108339", evidence_items=[])
 
 
+@pytest.mark.live
 class TestCaseEvidenceLive(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

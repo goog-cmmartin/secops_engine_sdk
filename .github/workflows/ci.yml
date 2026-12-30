@@ -36,8 +36,17 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
 
-      - name: Run Ruff syntax and undefined-name checks
+      - name: Run Ruff (baselined ratchet rules apply to new code)
         run: ruff check .
+
+      - name: Check the Ruff baseline only shrinks
+        run: python scripts/ruff_baseline.py --check
+
+      - name: Type-check core modules (mypy)
+        run: mypy
+
+      - name: Security lint (bandit, medium severity and above)
+        run: bandit -q -c pyproject.toml -r secops_engine_sdk -ll
 
       - name: Run repository invariant gates (symtable, anti-mock, tenant scrub, doc & agent freshness)
         run: python scripts/ci_checks.py
@@ -54,14 +63,34 @@ jobs:
                   names = set(zf.namelist())
                   for req in (
                       'secops_engine_sdk/__init__.py',
-                      'clients/web/static/index.html',
-                      'clients/web/static/app.js',
-                      'agents/manifests/parser_health_agent.yaml',
-                      'knowledge/index.md',
-                      'schemas/protos/udm.proto',
+                      'secops_engine_sdk/clients/web/static/index.html',
+                      'secops_engine_sdk/clients/web/static/app.js',
+                      'secops_engine_sdk/agents/manifests/parser_health_agent.yaml',
+                      'secops_engine_sdk/knowledge/index.md',
+                      'secops_engine_sdk/schemas/protos/udm.proto',
+                      'secops_engine_sdk/engine/data/mitre/enterprise_matrix.json',
                   ):
                       assert req in names, f'Missing wheel asset: {req}'
+                  stray = sorted({n.split('/')[0] for n in names} - {'secops_engine_sdk'} - {n.split('/')[0] for n in names if '.dist-info/' in n})
+                  assert not stray, f'Unexpected top-level entries in wheel: {stray}'
           "
 
-      - name: Run hermetic offline test suite
-        run: pytest
+      - name: Install the built wheel in a clean venv and smoke-test it
+        run: |
+          python -m pip wheel --no-deps -w dist .
+          python -m venv /tmp/wheel-venv
+          /tmp/wheel-venv/bin/pip install dist/secops_engine_sdk-*.whl
+          cd /tmp
+          SECOPS_IGNORE_DOTENV=1 /tmp/wheel-venv/bin/python -c "
+          import secops_engine_sdk as s
+          from secops_engine_sdk._resources import package_path
+          from secops_engine_sdk.engine.registry import registry
+          assert package_path('knowledge', 'index.md').is_file()
+          assert package_path('clients', 'web', 'static', 'index.html').is_file()
+          assert len(registry.list_capabilities()) > 200
+          print('wheel OK', s.__version__)
+          "
+          SECOPS_IGNORE_DOTENV=1 /tmp/wheel-venv/bin/secops --help > /dev/null
+
+      - name: Run hermetic offline test suite (live tests deselected)
+        run: pytest -m "not live"

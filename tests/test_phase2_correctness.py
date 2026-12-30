@@ -13,22 +13,22 @@ import unittest
 from unittest import mock
 import urllib.error
 
-from adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError
-from agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
-from engine.domain import LifecycleState, SearchRequest, StatsSearchResult, ValidationResult
-from engine.facade import SecOpsEngine
-from engine.registry import registry as global_catalog_registry
-from engine.workflows.case_actions import AssignCaseWorkflow
-from engine.workflows.dashboards import run_dashboard_health_check
-from engine.workflows.job import UpdateJobInstanceWorkflow, UpdateJobWorkflow
-from engine.workflows.playbook import UpdatePlaybookWidgetWorkflow
-from engine.workflows.rule_conflict import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter, SecOpsApiError
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
+from secops_engine_sdk.engine.domain import LifecycleState, SearchRequest, StatsSearchResult, ValidationResult
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import registry as global_catalog_registry
+from secops_engine_sdk.engine.workflows.case_actions import AssignCaseWorkflow
+from secops_engine_sdk.engine.workflows.dashboards import run_dashboard_health_check
+from secops_engine_sdk.engine.workflows.job import UpdateJobInstanceWorkflow, UpdateJobWorkflow
+from secops_engine_sdk.engine.workflows.playbook import UpdatePlaybookWidgetWorkflow
+from secops_engine_sdk.engine.workflows.rule_conflict import (
     AuditRuleConflictWorkflow,
     BatchAuditRuleConflictsWorkflow,
     FindSimilarRulesWorkflow,
     SyncRuleEmbeddingsWorkflow,
 )
-from engine.workflows.search_udm import SearchUDMWorkflow
+from secops_engine_sdk.engine.workflows.search_udm import SearchUDMWorkflow
 
 
 # Local virtualenvs and build output are not repository source.
@@ -122,7 +122,7 @@ class Phase2CorrectnessTests(unittest.TestCase):
 
         self.assertEqual(missing, [], f"Undefined symbols detected: {missing}")
 
-        import clients.cli.secops as cli_mod
+        import secops_engine_sdk.clients.cli.secops as cli_mod
 
         self.assertIs(cli_mod.json, json)
 
@@ -189,8 +189,8 @@ class Phase2CorrectnessTests(unittest.TestCase):
             end_time="2026-10-02T00:00:00Z",
         )
         fake_clock = iter([100.0, 100.2, 101.5, 102.0])
-        with mock.patch("engine.workflows.search_udm.time.monotonic", side_effect=lambda: next(fake_clock)), \
-                mock.patch("engine.workflows.search_udm.time.sleep"):
+        with mock.patch("secops_engine_sdk.engine.workflows.search_udm.time.monotonic", side_effect=lambda: next(fake_clock)), \
+                mock.patch("secops_engine_sdk.engine.workflows.search_udm.time.sleep"):
             session = wf.execute(req, poll_interval=0.1, max_poll_seconds=1.0)
 
         self.assertEqual(session.lifecycle, LifecycleState.FAILED)
@@ -343,7 +343,7 @@ class Phase2CorrectnessTests(unittest.TestCase):
             raise urllib.error.HTTPError(req.full_url, 503, "Unavailable", {}, io.BytesIO(b"{}"))
 
         with mock.patch("urllib.request.urlopen", side_effect=fail_503), \
-                mock.patch("adapters.google_secops.time.sleep") as sleep_mock:
+                mock.patch("secops_engine_sdk.adapters.google_secops.time.sleep") as sleep_mock:
             with self.assertRaises(SecOpsApiError):
                 ad.create_case_comment("101", "hello")
         self.assertEqual(calls, 1)
@@ -355,8 +355,8 @@ class Phase2CorrectnessTests(unittest.TestCase):
         clock = iter([0.0, 0.2, 2.8])  # 1st sleep 2.5s fits (0.2+2.5<=3.0); 2nd sleep 5.0s exceeds (2.8+5.0>3.0)
 
         with mock.patch("urllib.request.urlopen", side_effect=fail_503), \
-                mock.patch("adapters.google_secops.time.monotonic", side_effect=lambda: next(clock)), \
-                mock.patch("adapters.google_secops.time.sleep") as sleep_mock:
+                mock.patch("secops_engine_sdk.adapters.google_secops.time.monotonic", side_effect=lambda: next(clock)), \
+                mock.patch("secops_engine_sdk.adapters.google_secops.time.sleep") as sleep_mock:
             with self.assertRaises(SecOpsApiError):
                 ad._request("POST", "/v1alpha/projects/p/locations/us/instances/c:validateQuery", body={"query": "x"})
         self.assertEqual(calls, 2)

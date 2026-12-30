@@ -12,14 +12,14 @@ import unittest
 from pathlib import Path
 import yaml
 
-from agents.core.base_adk_agent import SkillCatalog
+from secops_engine_sdk.agents.core.base_adk_agent import SkillCatalog
 from scripts.eval_adk_prompts import run_evaluations
 
 
 class TestAdkPromptAndSkillEvals(unittest.TestCase):
     def setUp(self):
         self.workspace_root = Path(__file__).resolve().parent.parent
-        self.manifest_dir = self.workspace_root / "agents" / "manifests"
+        self.manifest_dir = self.workspace_root / "secops_engine_sdk" / "agents" / "manifests"
         self.eval_file = self.workspace_root / "tests" / "evals" / "test_adk_prompts.json"
 
     def test_all_manifests_contain_adk_guardrails(self):

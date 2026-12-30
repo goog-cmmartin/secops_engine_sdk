@@ -8,17 +8,18 @@ Verifies:
 4. Gas Town change proposal preflight proof stamping (PreflightProof.replay_verified).
 5. Live autonomous reasoning and verification loop powered by Gemini 3.8 Flash.
 """
+import pytest
 
 import asyncio
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from agents.generated.logjammer_agent import LogjammerAgentAgent
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.core.proposal_manager import ProposalManager, ChangeProposal, PreflightProof
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.agents.generated.logjammer_agent import LogjammerAgentAgent
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager, ChangeProposal, PreflightProof
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 from tests.test_helpers import get_live_engine
 from tests.live_guard import require_gemini, require_live_writes
 
@@ -30,6 +31,7 @@ def _require_logjammer(test_case: unittest.TestCase) -> None:
         test_case.skipTest("logjammer SDK not installed in active environment")
 
 
+@pytest.mark.live
 class LogjammerAgentLiveTest(unittest.TestCase):
     """Test suite for @logjammer-agent empirical replay and preflight verification."""
 

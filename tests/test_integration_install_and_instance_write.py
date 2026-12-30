@@ -9,24 +9,25 @@ Verifies:
 The live class performs reads only. Installing integrations, creating instances and attaching
 playbooks change shared tenant state, so they are not exercised live by this suite.
 """
+import pytest
 
 import unittest
 from typing import Any, Dict, List, Optional
 from unittest import SkipTest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     IntegrationInstanceWriteResult,
     MarketplaceIntegrationInstallResult,
     PlaybookAttachResult,
 )
-from engine.facade import SecOpsEngine
-from engine.taxonomy import is_tenant_read_only_capability
-from engine.workflows.integration import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.taxonomy import is_tenant_read_only_capability
+from secops_engine_sdk.engine.workflows.integration import (
     CreateIntegrationInstanceWorkflow,
     UpdateIntegrationInstanceParametersWorkflow,
 )
-from engine.workflows.marketplace_integrations import InstallMarketplaceIntegrationWorkflow
-from engine.workflows.playbook import AttachPlaybookToAlertWorkflow
+from secops_engine_sdk.engine.workflows.marketplace_integrations import InstallMarketplaceIntegrationWorkflow
+from secops_engine_sdk.engine.workflows.playbook import AttachPlaybookToAlertWorkflow
 from tests.test_helpers import get_live_adapter
 
 SECRET = "s3cr3t-value-that-must-not-leak"
@@ -238,6 +239,7 @@ class TestWriteCapabilitiesRegistered(unittest.TestCase):
         self.assertEqual(len(self.adapter.attach_calls), 1)
 
 
+@pytest.mark.live
 class TestIntegrationInstanceParameterShapeLive(unittest.TestCase):
     """Live, read-only: the instance parameter shape the update workflow merges against."""
 

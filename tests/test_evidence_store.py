@@ -7,6 +7,7 @@ Tests:
 - Live FirestoreEvidenceStore integration
 - BaseSecOpsAdkAgent evidence recording
 """
+import pytest
 
 import os
 import shutil
@@ -14,7 +15,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 
-from agents.core.evidence_store import (
+from secops_engine_sdk.agents.core.evidence_store import (
     EvidenceFabricStore,
     FirestoreEvidenceStore,
     LocalFileEvidenceStore,
@@ -254,6 +255,7 @@ class TestLocalFileEvidenceStore(unittest.TestCase):
         self.assertEqual(all_playbooks[0]["workflow_identifier"], "pb-test-123")
 
 
+@pytest.mark.live
 class TestLiveFirestoreEvidenceStore(unittest.TestCase):
     """Tests live Firestore connectivity against the configured GCP project."""
 
@@ -263,7 +265,7 @@ class TestLiveFirestoreEvidenceStore(unittest.TestCase):
         if not live_tests_enabled():
             raise unittest.SkipTest("Live Firestore test disabled; set SECOPS_LIVE_TESTS=1 to run.")
         try:
-            from engine.config import _load_env_file
+            from secops_engine_sdk.engine.config import _load_env_file
             _load_env_file()
         except Exception:
             pass

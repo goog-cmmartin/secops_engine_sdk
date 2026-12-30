@@ -1,7 +1,7 @@
 """Test dashboard query parsing."""
 import unittest
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine.domain import DashboardQueryResult
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine.domain import DashboardQueryResult
 
 
 class TestDashboardParsing(unittest.TestCase):
@@ -92,8 +92,8 @@ class TestDashboardParsing(unittest.TestCase):
 
     def test_dashboard_result_protobuf_string_coercion(self):
         """Test that string-serialized int64Val, doubleValue, boolVal, and timestampVal are coerced."""
-        from engine.config import SecOpsConfig
-        from engine.auth import CredentialProvider
+        from secops_engine_sdk.engine.config import SecOpsConfig
+        from secops_engine_sdk.engine.auth import CredentialProvider
 
         cfg = SecOpsConfig(project_id="p", customer_id="c", project_number="123")
         adapter = GoogleSecOpsAdapter(config=cfg, credential_provider=CredentialProvider(static_token="t"))

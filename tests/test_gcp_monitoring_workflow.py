@@ -1,15 +1,16 @@
 """Unit and contract tests for GCP Cloud Monitoring time series workflow."""
+import pytest
 
 import unittest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     GcpMonitoringQueryResult,
     MetricPoint,
     TimeSeriesData,
 )
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.workflows.gcp_monitoring_query import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.workflows.gcp_monitoring_query import (
     GcpMonitoringQueryWorkflow,
     _extract_point_value,
     _normalize_time_series,
@@ -188,6 +189,7 @@ class GcpMonitoringWorkflowUnitTest(unittest.TestCase):
 
 
 class GcpMonitoringLiveDecoupledIntegrationTest(unittest.TestCase):
+    @pytest.mark.live
     def test_live_cloud_monitoring_if_configured(self):
         engine = get_live_engine()
         try:

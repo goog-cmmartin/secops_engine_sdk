@@ -3,11 +3,12 @@
 Verifies live Google SecOps API interactions, engine workflows, domain models,
 and capability registrations against live tenant endpoints.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
-from engine.facade import SecOpsEngine
-from engine.domain import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import (
     SoarIngestionConnectorSummary,
     SoarIngestionConnectorDetail,
     SoarIngestionConnectorBatch,
@@ -17,6 +18,7 @@ from engine.domain import (
 )
 
 
+@pytest.mark.live
 class TestMilestone66IngestionConnectorsAndWebhooks(unittest.TestCase):
     """Live acceptance tests for Milestone 6.6 SOAR Ingestion Connectors and Webhooks."""
 

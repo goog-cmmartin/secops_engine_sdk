@@ -1,18 +1,19 @@
 """Acceptance and unit tests for Case Comments and Case Activity Wall (`case.list_comments` and `case.get_wall`)."""
+import pytest
 
 import ast
 import os
 import unittest
 from datetime import datetime, timezone
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     CaseCommentRecord,
     CaseWallRecord,
     CaseWallResult,
 )
-from engine.facade import SecOpsEngine
-from engine.taxonomy import derive_cardinality, derive_domain, derive_kind
-from engine.workflows.case_wall import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.taxonomy import derive_cardinality, derive_domain, derive_kind
+from secops_engine_sdk.engine.workflows.case_wall import (
     GetCaseWallWorkflow,
     ListCaseCommentsWorkflow,
     _parse_wall_description,
@@ -20,6 +21,7 @@ from engine.workflows.case_wall import (
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 
+@pytest.mark.live
 class TestCaseWallWorkflow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -56,6 +58,11 @@ class TestCaseWallWorkflow(unittest.TestCase):
             if first.create_time:
                 self.assertIsInstance(first.create_time, datetime)
 
+
+
+class TestCaseWallWorkflowOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestCaseWallWorkflow so they run in CI."""
+
     def test_case_wall_002_parsing_heuristics(self):
         """Validates human-readable description parsing across various wall activity types."""
         # 1. CASE_ACTION execution
@@ -83,7 +90,7 @@ class TestCaseWallWorkflow(unittest.TestCase):
     def test_case_wall_003_anti_mock_compliance(self):
         """Scans case_wall.py for banned mock/dummy/fake identifiers."""
         target_path = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "..", "engine", "workflows", "case_wall.py")
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "case_wall.py")
         )
         self.assertTrue(os.path.exists(target_path), f"File {target_path} missing")
 
@@ -108,14 +115,16 @@ class TestCaseWallWorkflow(unittest.TestCase):
 
     def test_case_wall_004_capability_contract(self):
         """Verifies capability registration and taxonomy for case.list_comments and case.get_wall."""
-        engine = SecOpsEngine()
-        cap_comments = engine.registry.get("case.list_comments")
+        # Metadata-only catalog: no tenant configuration needed.
+        from secops_engine_sdk.engine.registry import registry
+
+        cap_comments = registry.get("case.list_comments")
         self.assertIsNotNone(cap_comments)
         self.assertEqual(cap_comments.category, "case")
         self.assertEqual(cap_comments.mcp_tool_name, "list_case_comments")
         self.assertFalse(cap_comments.composed)
 
-        cap_wall = engine.registry.get("case.get_wall")
+        cap_wall = registry.get("case.get_wall")
         self.assertIsNotNone(cap_wall)
         self.assertEqual(cap_wall.category, "case")
         self.assertEqual(cap_wall.mcp_tool_name, "get_case_wall")

@@ -25,8 +25,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from engine.facade import SecOpsEngine  # noqa: E402
-from engine.registry import WorkflowRegistry  # noqa: E402
+from secops_engine_sdk.engine.facade import SecOpsEngine  # noqa: E402
+from secops_engine_sdk.engine.registry import WorkflowRegistry  # noqa: E402
 
 OUTPUT_PATH = REPO_ROOT / "docs" / "CAPABILITIES.md"
 

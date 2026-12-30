@@ -1,31 +1,33 @@
+import pytest
 import unittest
-from engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.facade import SecOpsEngine
 from tests.live_guard import require_live_writes
 from tests.test_helpers import get_live_engine
-from runbooks.incident_response.autonomous_case_ai_triage import (
+from secops_engine_sdk.runbooks.incident_response.autonomous_case_ai_triage import (
     run_autonomous_case_ai_triage,
     AutonomousTriageResult,
 )
-from runbooks.operations.tenant_settings_audit import (
+from secops_engine_sdk.runbooks.operations.tenant_settings_audit import (
     generate_tenant_settings_report,
 )
-from runbooks.operations.data_table_inventory import (
+from secops_engine_sdk.runbooks.operations.data_table_inventory import (
     generate_data_table_inventory_report,
 )
-from runbooks.operations.yara_l_rules_audit import (
+from secops_engine_sdk.runbooks.operations.yara_l_rules_audit import (
     generate_yara_l_rules_audit_report,
 )
-from runbooks.operations.soar_playbook_inventory import (
+from secops_engine_sdk.runbooks.operations.soar_playbook_inventory import (
     generate_playbook_inventory_report,
 )
-from runbooks.operations.curated_detections_health import (
+from secops_engine_sdk.runbooks.operations.curated_detections_health import (
     generate_curated_detections_health_report,
 )
-from runbooks.operations.soar_playbook_health import (
+from secops_engine_sdk.runbooks.operations.soar_playbook_health import (
     generate_soar_playbook_health_report,
 )
 
 
+@pytest.mark.live
 class TestAutonomousRunbooks(unittest.TestCase):
     """Test suite for autonomous incident response, threat hunting, and operations runbooks."""
 

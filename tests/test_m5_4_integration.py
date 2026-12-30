@@ -6,11 +6,12 @@ Invariants:
 - Verifies integration search, filtering, instance binding per environment, remote agent mapping,
   and deep inspection with marketplace documentation.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import (
     IntegrationBatch,
     IntegrationDetail,
     IntegrationInstance,
@@ -20,9 +21,10 @@ from engine import (
     RemoteAgent,
     SecOpsEngine,
 )
-from engine.registry import registry
+from secops_engine_sdk.engine.registry import registry
 
 
+@pytest.mark.live
 class TestM54IntegrationLiveAcceptance(unittest.TestCase):
     """Authoritative behavioral test suite for Milestone 5.4 against live Google SecOps."""
 
@@ -139,6 +141,11 @@ class TestM54IntegrationLiveAcceptance(unittest.TestCase):
         self.assertTrue(bool(first_agent.display_name))
         self.assertIsInstance(first_agent.environments, list)
 
+
+
+class TestM54IntegrationLiveAcceptanceOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestM54IntegrationLiveAcceptance so they run in CI."""
+
     def test_integration_facade_capability_registration(self):
         """9. Verify integration capabilities are registered in WorkflowRegistry."""
         cap_search = registry.get("integration.search")
@@ -163,7 +170,7 @@ class TestM54IntegrationLiveAcceptance(unittest.TestCase):
         import os
         banned_terms = ["mock", "fixture", "dummy", "fake", "sample_data", "test_data"]
         target_files = [
-            "engine/workflows/integration.py",
+            "secops_engine_sdk/engine/workflows/integration.py",
             "specs/integration/integration-search-001.yaml",
             "specs/integration/integration-get-001.yaml",
         ]

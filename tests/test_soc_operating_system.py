@@ -20,7 +20,7 @@ import unittest
 from unittest.mock import patch
 import yaml
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     AgentCapabilityProfile,
     AuthorityTier,
     ChangeRecord,
@@ -36,11 +36,11 @@ from engine.domain import (
     SOCIssue,
     VerificationProof,
 )
-from agents.core.materializer import IssueMaterializer
-from agents.core.work_queue import LocalWorkQueue
-from agents.core.lifecycle import SOCLifecycleManager
-from agents.core.proposal_manager import ProposalManager
-from agents.generated.parser_health_agent import ParserHealthAgentAgent
+from secops_engine_sdk.agents.core.materializer import IssueMaterializer
+from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
+from secops_engine_sdk.agents.core.lifecycle import SOCLifecycleManager
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.generated.parser_health_agent import ParserHealthAgentAgent
 
 
 class TestSOCOperatingSystem(unittest.TestCase):

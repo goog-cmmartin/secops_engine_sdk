@@ -4,11 +4,12 @@ Email Templates, Entities Blocklist, SLA Definitions, and Request Templates.
 Verifies live Google SecOps API interactions, engine workflows, domain models,
 and capability registrations against live tenant endpoints.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
-from engine.facade import SecOpsEngine
-from engine.domain import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import (
     SoarNetworkSummary,
     SoarNetworkDetail,
     SoarNetworkBatch,
@@ -34,6 +35,7 @@ from engine.domain import (
 )
 
 
+@pytest.mark.live
 class TestMilestone65NetworksDomainsTemplatesAndSLAs(unittest.TestCase):
     """Live acceptance tests for Milestone 6.5 SOAR resource families."""
 

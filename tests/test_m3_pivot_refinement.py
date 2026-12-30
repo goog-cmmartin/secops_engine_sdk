@@ -3,6 +3,7 @@
 Validates UDM Search Refinement and Canonical Entity Pivot Workflows against live Google SecOps endpoints.
 Zero mocks. Complete error visibility. Provenance tracking.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import os
@@ -10,7 +11,7 @@ import re
 import unittest
 from datetime import datetime, timezone
 
-from engine import (
+from secops_engine_sdk.engine import (
     EntityType,
     FieldFilter,
     FilterOperator,
@@ -20,6 +21,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestSearchPivotRefinementLive(unittest.TestCase):
     """Behavioral tests for Milestone 3: Search Refinement & Entity Pivoting."""
 
@@ -172,6 +174,11 @@ class TestSearchPivotRefinementLive(unittest.TestCase):
         """[PIVOT-REF-007] Key error raised when pivoting on non-existent field."""
         with self.assertRaises(KeyError):
             self.investigation.build_pivot_filter("non.existent.path.value")
+
+
+
+class TestSearchPivotRefinementLiveOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestSearchPivotRefinementLive so they run in CI."""
 
     def test_pivot_ref_008_static_anti_mock_audit(self):
         """[PIVOT-REF-008] Anti-mock static audit across production source directories."""

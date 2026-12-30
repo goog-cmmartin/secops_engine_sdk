@@ -1,14 +1,15 @@
 """Unit and behavioral tests for MitreAttackAgent (@mitre-attack-agent) and standalone mitre_agent module."""
+import pytest
 
 import json
 import tempfile
 import unittest
 from unittest import mock
 
-from agents.core.evidence_store import LocalFileEvidenceStore
-from engine.facade import SecOpsEngine
-from agents.generated.mitre_attack_agent import MitreAttackAgentAgent as MitreAttackAgent
-from agents.mitre_agent import (
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.agents.generated.mitre_attack_agent import MitreAttackAgentAgent as MitreAttackAgent
+from secops_engine_sdk.agents.mitre_agent import (
     list_mitre_threat_profiles,
     get_technique_rules,
     audit_mitre_coverage,
@@ -74,6 +75,7 @@ class TestMitreAttackAgentManifest(unittest.TestCase):
 class TestMitreAttackAgentLive(unittest.TestCase):
     """Live-tenant checks; skipped when SecOps credentials are not configured."""
 
+    @pytest.mark.live
     def test_mitre_coverage_card_widget_generation(self):
         """Verifies that invoking audit_mitre_coverage generates a mitre_coverage_card widget."""
         engine = get_live_engine()
@@ -96,7 +98,7 @@ class TestStandaloneMitreAgentTools(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         patcher = mock.patch(
-            "agents.mitre_agent._ENGINE", _offline_engine(self._tmp.name)
+            "secops_engine_sdk.agents.mitre_agent._ENGINE", _offline_engine(self._tmp.name)
         )
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -135,10 +137,11 @@ class TestStandaloneMitreAgentToolsLive(unittest.TestCase):
 
     def setUp(self):
         # Reset the module singleton so it binds to the live engine.
-        patcher = mock.patch("agents.mitre_agent._ENGINE", None)
+        patcher = mock.patch("secops_engine_sdk.agents.mitre_agent._ENGINE", None)
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    @pytest.mark.live
     def test_live_audit_mitre_coverage(self):
         """Verifies live MITRE coverage analysis using get_live_engine."""
         _ = get_live_engine()  # Skips test if credentials not available
@@ -150,6 +153,7 @@ class TestStandaloneMitreAgentToolsLive(unittest.TestCase):
         self.assertIn("fragile_techniques_count", assessment)
         self.assertGreater(assessment["total_rules_evaluated"], 0)
 
+    @pytest.mark.live
     def test_live_generate_mitre_report(self):
         """Verifies live Markdown executive report generation."""
         _ = get_live_engine()  # Skips test if credentials not available

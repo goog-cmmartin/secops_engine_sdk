@@ -6,18 +6,19 @@ Verifies:
 3. Pre-flight dependency guard refusing to delete instances with active playbooks unless force=True.
 4. Live environment execution against GoogleChronicle instance if live credentials present.
 """
+import pytest
 
 import unittest
 from typing import Any, Dict, List, Optional
 from unittest import SkipTest
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     IntegrationInstanceAffectedItems,
     IntegrationInstanceDeleteResult,
 )
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.workflows.integration import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.workflows.integration import (
     DeleteIntegrationInstanceWorkflow,
     FetchIntegrationInstanceAffectedItemsWorkflow,
 )
@@ -130,6 +131,7 @@ class TestIntegrationInstanceLifecycleOffline(unittest.TestCase):
         self.assertEqual(delete_cap.uses, ("integration.instance.affected_items",))
 
 
+@pytest.mark.live
 class TestIntegrationInstanceLifecycleLive(unittest.TestCase):
     """Live verification against real Google SecOps endpoints if environment is configured."""
 

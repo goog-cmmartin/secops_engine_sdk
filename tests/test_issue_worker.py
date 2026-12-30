@@ -7,9 +7,9 @@ from unittest.mock import patch
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from agents.core.base_adk_agent import AgentMessage, BaseSecOpsAdkAgent
-from agents.core.fleet_scheduler import FleetScheduler
-from agents.core.issue_worker import (
+from secops_engine_sdk.agents.core.base_adk_agent import AgentMessage, BaseSecOpsAdkAgent
+from secops_engine_sdk.agents.core.fleet_scheduler import FleetScheduler
+from secops_engine_sdk.agents.core.issue_worker import (
     AUTONOMOUS_WORKERS_ENV_VAR,
     OUTCOME_ESCALATED,
     OUTCOME_NO_PROPOSAL,
@@ -19,11 +19,11 @@ from agents.core.issue_worker import (
     bound_issue,
     current_issue_id,
 )
-from agents.core.lifecycle import SOCLifecycleManager
-from agents.core.materializer import IssueMaterializer
-from agents.core.proposal_manager import PreflightProof, ProposalManager
-from agents.core.work_queue import LocalWorkQueue
-from engine.domain import (
+from secops_engine_sdk.agents.core.lifecycle import SOCLifecycleManager
+from secops_engine_sdk.agents.core.materializer import IssueMaterializer
+from secops_engine_sdk.agents.core.proposal_manager import PreflightProof, ProposalManager
+from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
+from secops_engine_sdk.engine.domain import (
     IssueLifecycleStatus,
     IssueProblem,
     IssueRouting,
@@ -260,7 +260,7 @@ class TestParserPatrolOpensClaimableIssue(unittest.TestCase):
     never managed to open an issue (UnboundLocalError, logged and swallowed)."""
 
     def test_parser_patrol_opens_issue_parser_doctor_can_claim(self) -> None:
-        from agents.core.evidence_store import LocalFileEvidenceStore
+        from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
         from tests.test_fleet_scheduler import PatrolAgentFixture, _isolated_router
 
         with tempfile.TemporaryDirectory() as tmp:

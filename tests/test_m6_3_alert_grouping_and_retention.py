@@ -7,11 +7,12 @@ Validates end-to-end live API execution for:
 - SOAR Data Retention Settings (retention period in months, environment policy)
 - Engine Facade Capability Registrations
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import (
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import (
     AlertGroupingRuleBatch,
     AlertGroupingRuleDetail,
     AlertGroupingSettingsBatch,
@@ -20,6 +21,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestMilestone63AlertGroupingAndRetention(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

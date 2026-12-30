@@ -3,11 +3,12 @@
 Tests live integration against Google SecOps Marketplace catalog, deep inspection,
 commercial diff, and downstream affected dependency resolution.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
-from engine.facade import SecOpsEngine
-from engine.domain import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import (
     MarketplaceIntegrationBatch,
     MarketplaceIntegrationDetail,
     MarketplaceCommercialDiff,
@@ -15,6 +16,7 @@ from engine.domain import (
 )
 
 
+@pytest.mark.live
 class TestMarketplaceIntegrations(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

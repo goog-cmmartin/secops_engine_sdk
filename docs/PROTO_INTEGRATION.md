@@ -38,7 +38,7 @@ secops_engine_sdk/
 
 | Module | Purpose |
 |--------|---------|
-| `engine/query_capabilities.py` | Programmatic query capability validation |
+| `secops_engine_sdk/engine/query_capabilities.py` | Programmatic query capability validation |
 | `scripts/verify_proto_schemas.py` | Automated proto file verification |
 | `docs/proto-schemas.md` | Reference table of proto capabilities |
 | `docs/viewing-proto-schemas.md` | Practical browsing and IDE integration guide |
@@ -179,7 +179,7 @@ $ python3 examples/dashboard_query_proto_demo.py rules
 ### 3. Programmatic Validation
 
 ```python
-from engine.query_capabilities import (
+from secops_engine_sdk.engine.query_capabilities import (
     is_valid_udm_search_table,
     is_valid_dashboard_proto,
     get_proto_file,
@@ -297,7 +297,7 @@ Ensure CI pipelines initialize submodules:
 | [`docs/proto-schemas.md`](proto-schemas.md) | Complete proto reference table with query capabilities |
 | [`docs/viewing-proto-schemas.md`](viewing-proto-schemas.md) | Practical guide for browsing and field discovery |
 | [`examples/dashboard_query_proto_demo.py`](../examples/dashboard_query_proto_demo.py) | Validated query examples for each proto |
-| [`engine/query_capabilities.py`](../engine/query_capabilities.py) | Programmatic validation API |
+| [`secops_engine_sdk/engine/query_capabilities.py`](../engine/query_capabilities.py) | Programmatic validation API |
 
 ## Implementation Timeline
 

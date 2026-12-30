@@ -4,9 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agents.generated.detection_decay_agent import DetectionDecayAgentAgent
-from agents.core.evidence_store import LocalFileEvidenceStore
-from agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.agents.generated.detection_decay_agent import DetectionDecayAgentAgent
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
 
 
 class TestDetectionDecayAgent(unittest.TestCase):

@@ -16,7 +16,7 @@
 
 import unittest
 
-from knowledge.attesters.yaral_equality import attest_yaral, canonicalize_yaral
+from secops_engine_sdk.knowledge.attesters.yaral_equality import attest_yaral, canonicalize_yaral
 
 
 class TestYaraLEqualityAttester(unittest.TestCase):

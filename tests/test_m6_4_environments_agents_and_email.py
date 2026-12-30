@@ -11,12 +11,13 @@ Validates that:
 7. Google Support access workflow returns delegation properties.
 8. Capability registry includes all 7 Milestone 6.4 capabilities.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 
 import unittest
-from engine.facade import SecOpsEngine
-from engine.domain import (
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.domain import (
     EnvironmentBatch,
     EnvironmentDetail,
     EnvironmentGroupBatch,
@@ -27,6 +28,7 @@ from engine.domain import (
 )
 
 
+@pytest.mark.live
 class TestMilestone64EnvironmentsAgentsAndEmail(unittest.TestCase):
     """End-to-end acceptance tests against live Google SecOps endpoints."""
 

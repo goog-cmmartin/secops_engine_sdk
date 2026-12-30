@@ -1,9 +1,10 @@
 """Unit and behavioral tests for Ingestion Labels, UDM Namespaces, and Data RBAC hygiene workflows."""
+import pytest
 
 import unittest
 from datetime import datetime, timezone
 
-from engine.domain import (
+from secops_engine_sdk.engine.domain import (
     DataRbacLabelReference,
     IngestionLabelMetric,
     NamespaceLabelAnalysisReport,
@@ -12,7 +13,7 @@ from engine.domain import (
     Provenance,
     UntaggedTelemetrySummary,
 )
-from engine.workflows.namespace_labels import (
+from secops_engine_sdk.engine.workflows.namespace_labels import (
     AnalyzeIngestionLabelsWorkflow,
     AnalyzeNamespaceLabelsCompositeWorkflow,
     AnalyzeNamespacesWorkflow,
@@ -145,6 +146,7 @@ class TestNamespaceLabelQueries(unittest.TestCase):
         self.assertIn("events", UNLABELLED_INGESTION_QUERY)
 
 
+@pytest.mark.live
 class TestNamespaceLabelsLiveBehavioral(unittest.TestCase):
     """Behavioral live tests run against live Google SecOps tenant when configured."""
 

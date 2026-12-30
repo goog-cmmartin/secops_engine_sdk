@@ -8,6 +8,7 @@ Verifies:
 5. Validation Rules (empty comments rejected before transmission).
 6. Anti-Mock Compliance.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 from tests.live_guard import require_live_writes
@@ -16,10 +17,11 @@ import os
 import unittest
 from datetime import datetime, timezone
 
-from adapters.google_secops import GoogleSecOpsAdapter
-from engine import CasePriority, CaseStatus, SecOpsEngine
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.engine import CasePriority, CaseStatus, SecOpsEngine
 
 
+@pytest.mark.live
 class TestMilestone5CaseInvestigation(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -108,13 +110,18 @@ class TestMilestone5CaseInvestigation(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.engine.add_case_comment(self.known_case_id, "   \n\t  ")
 
+
+
+class TestMilestone5CaseInvestigationOffline(unittest.TestCase):
+    """Hermetic tests moved out of the live-gated TestMilestone5CaseInvestigation so they run in CI."""
+
     def test_case_inv_006_anti_mock_audit(self):
         """Scans Milestone 5 implementation files to ensure zero mock identifiers."""
         m5_files = [
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../engine/workflows/case_investigation.py")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../engine/workflows/alert_investigation.py")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../adapters/google_secops.py")),
-            os.path.abspath(os.path.join(os.path.dirname(__file__), "../engine/facade.py")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/workflows/case_investigation.py")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/workflows/alert_investigation.py")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/adapters/google_secops.py")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../secops_engine_sdk/engine/facade.py")),
         ]
         banned_terms = ["mock", "fixture", "dummy", "fake", "placeholderdata", "sampledata"]
 

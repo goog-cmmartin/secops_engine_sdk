@@ -6,17 +6,18 @@ Verifies:
 2. Inter-agent task delegation into Evidence Fabric (secops_todos).
 3. Live autonomous multi-agent triage and delegation powered by Gemini 3.8 Flash.
 """
+import pytest
 
 import asyncio
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from agents.generated.secops_dispatcher import SecopsDispatcherAgent
-from agents.core.evidence_store import get_evidence_store, LocalFileEvidenceStore
-from agents.core.proposal_manager import ProposalManager
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
+from secops_engine_sdk.agents.generated.secops_dispatcher import SecopsDispatcherAgent
+from secops_engine_sdk.agents.core.evidence_store import get_evidence_store, LocalFileEvidenceStore
+from secops_engine_sdk.agents.core.proposal_manager import ProposalManager
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
 from tests.test_helpers import get_live_engine
 
 
@@ -97,6 +98,7 @@ class SecopsDispatcherLiveTest(unittest.TestCase):
         self.assertEqual(len(tool_calls), 1)
         self.assertEqual(tool_calls[0]["arguments"]["todo_id"], todo_id)
 
+    @pytest.mark.live
     def test_live_autonomous_triage_and_delegation(self):
         """Verifies live Gemini 3.8 Flash autonomous reasoning loop and task delegation."""
         from tests.live_guard import require_gemini, require_live

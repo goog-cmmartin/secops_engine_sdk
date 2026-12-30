@@ -7,13 +7,15 @@ all allowed by tests/live_guard.py without SECOPS_ALLOW_LIVE_WRITES.
 """
 
 from __future__ import annotations
+import pytest
 
 import unittest
 
-from engine.domain import RuleHealthStatus
+from secops_engine_sdk.engine.domain import RuleHealthStatus
 from tests.test_helpers import get_live_engine
 
 
+@pytest.mark.live
 class TestDetectionReadLive(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

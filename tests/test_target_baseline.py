@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
-from agents.core.target_baseline import (
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
+from secops_engine_sdk.agents.core.target_baseline import (
     StaleTargetError,
     capture_baseline,
     verify_unchanged,
@@ -184,7 +184,7 @@ class ProposalManagerBaselineTest(unittest.TestCase):
         self.assertFalse(self.manager.get_proposal("p-legacy").base_verified_at_merge)
 
     def test_policy_checked_before_baseline(self):
-        from agents.core.approval_policy import ApprovalPolicyError
+        from secops_engine_sdk.agents.core.approval_policy import ApprovalPolicyError
         self._create("p-order")
         self.engine.fail_reads = True
         with self.assertRaises(ApprovalPolicyError):

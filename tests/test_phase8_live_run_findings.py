@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
-from adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
 import scripts.ci_checks as ci_checks
 
 
@@ -36,17 +36,17 @@ class ProductionDoesNotImportTestsTest(unittest.TestCase):
     def test_layer_gate_rejects_tests_import_in_production(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            bad = root / "adapters" / "bad.py"
-            bad.parent.mkdir()
+            bad = root / "secops_engine_sdk" / "adapters" / "bad.py"
+            bad.parent.mkdir(parents=True)
             bad.write_text("from tests import live_guard\n", encoding="utf-8")
-            ok = root / "agents" / "fine.py"
-            ok.parent.mkdir()
+            ok = root / "secops_engine_sdk" / "agents" / "fine.py"
+            ok.parent.mkdir(parents=True)
             ok.write_text("import json\n", encoding="utf-8")
             with patch.object(ci_checks, "REPO_ROOT", root), \
                     patch.object(ci_checks, "_iter_repo_files", return_value=[bad, ok]):
                 errors = ci_checks.check_layer_boundaries()
         self.assertEqual(len(errors), 1)
-        self.assertIn("adapters/bad.py", errors[0])
+        self.assertIn("secops_engine_sdk/adapters/bad.py", errors[0])
 
     def test_repo_production_code_has_no_tests_imports(self):
         self.assertEqual(ci_checks.check_layer_boundaries(), [])
@@ -73,8 +73,8 @@ class EnrichedEventIdTest(unittest.TestCase):
 
 class MissingGenaiMessageTest(unittest.TestCase):
     def test_missing_google_genai_is_reported_explicitly(self):
-        import agents.core.base_adk_agent as base
-        from agents.generated.rule_troubleshooter import RuleTroubleshooterAgent
+        import secops_engine_sdk.agents.core.base_adk_agent as base
+        from secops_engine_sdk.agents.generated.rule_troubleshooter import RuleTroubleshooterAgent
 
         agent = RuleTroubleshooterAgent(engine=None)
         with patch.object(base, "genai", None):
@@ -86,7 +86,7 @@ class MissingGenaiMessageTest(unittest.TestCase):
 
 class CaseStageValidationTest(unittest.TestCase):
     def _wf(self):
-        from engine.workflows.case_actions import SetCaseStageWorkflow
+        from secops_engine_sdk.engine.workflows.case_actions import SetCaseStageWorkflow
 
         adapter = MagicMock()
         adapter.list_case_stage_definitions.return_value = {

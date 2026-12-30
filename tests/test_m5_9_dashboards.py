@@ -8,12 +8,13 @@ Verifies:
 5. Statistical query syntax validation with compiler dialect DIALECT_STATS.
 6. Engine capability registration and strict anti-mock compliance.
 """
+import pytest
 
 from tests.test_helpers import get_live_adapter, get_live_engine
 import unittest
 from datetime import datetime
 
-from engine import (
+from secops_engine_sdk.engine import (
     DashboardBatch,
     DashboardChart,
     DashboardDetail,
@@ -26,6 +27,7 @@ from engine import (
 )
 
 
+@pytest.mark.live
 class TestM59DashboardsLive(unittest.TestCase):
     """Live acceptance tests for Milestone 5.9 Google SecOps Dashboards."""
 

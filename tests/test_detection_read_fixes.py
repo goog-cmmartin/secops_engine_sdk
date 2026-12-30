@@ -19,13 +19,13 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 from unittest import mock
 
-from engine.domain import DashboardQueryResult, RuleHealthStatus
-from engine.pagination import PaginationError, collect_pages
-from engine.workflows import curated_detections as cd
-from engine.workflows import detection_rules as dr
-from engine.workflows import detection_tuning as dt
-from engine.workflows import rule_decay as rd
-from engine.workflows.rule_health import AuditRuleHealthWorkflow
+from secops_engine_sdk.engine.domain import DashboardQueryResult, RuleHealthStatus
+from secops_engine_sdk.engine.pagination import PaginationError, collect_pages
+from secops_engine_sdk.engine.workflows import curated_detections as cd
+from secops_engine_sdk.engine.workflows import detection_rules as dr
+from secops_engine_sdk.engine.workflows import detection_tuning as dt
+from secops_engine_sdk.engine.workflows import rule_decay as rd
+from secops_engine_sdk.engine.workflows.rule_health import AuditRuleHealthWorkflow
 
 BASE = "projects/1/locations/us/instances/abc"
 
@@ -821,7 +821,7 @@ class TestTuningVisibility(unittest.TestCase):
 
 class TestReadOnlyModes(unittest.TestCase):
     def test_find_similar_rules_no_persist(self):
-        from engine.workflows.rule_conflict import FindSimilarRulesWorkflow
+        from secops_engine_sdk.engine.workflows.rule_conflict import FindSimilarRulesWorkflow
 
         store = mock.MagicMock()
         store.find_similar_rules.side_effect = [[], [{"rule_id": "ru_b", "score": 0.9}]]
@@ -833,7 +833,7 @@ class TestReadOnlyModes(unittest.TestCase):
         store.save_rule_embeddings.assert_not_called()
 
     def test_find_similar_rules_no_auto_embed(self):
-        from engine.workflows.rule_conflict import FindSimilarRulesWorkflow
+        from secops_engine_sdk.engine.workflows.rule_conflict import FindSimilarRulesWorkflow
 
         store = mock.MagicMock()
         store.find_similar_rules.return_value = []
@@ -843,20 +843,20 @@ class TestReadOnlyModes(unittest.TestCase):
         store.save_rule_embeddings.assert_not_called()
 
     def test_mitre_coverage_persist_false_writes_nothing(self):
-        from engine.workflows.mitre_attack import AnalyzeMitreCoverageWorkflow
+        from secops_engine_sdk.engine.workflows.mitre_attack import AnalyzeMitreCoverageWorkflow
 
         store = mock.MagicMock()
         store.list_rule_states.return_value = []
         adapter = mock.MagicMock()
         adapter.execute_dashboard_query.return_value = _dq([])
-        with mock.patch("engine.workflows.mitre_attack.SyncMitreRulesWorkflow") as sync_cls:
+        with mock.patch("secops_engine_sdk.engine.workflows.mitre_attack.SyncMitreRulesWorkflow") as sync_cls:
             AnalyzeMitreCoverageWorkflow(adapter, store=store).execute(persist=False)
             sync_cls.assert_not_called()
         store.save_mitre_assessment.assert_not_called()
         store.batch_save_rule_states.assert_not_called()
 
     def test_mitre_coverage_default_still_persists(self):
-        from engine.workflows.mitre_attack import AnalyzeMitreCoverageWorkflow
+        from secops_engine_sdk.engine.workflows.mitre_attack import AnalyzeMitreCoverageWorkflow
 
         store = mock.MagicMock()
         store.list_rule_states.return_value = [{"rule_id": "ru_a", "mitre_techniques": ["T1059"]}]
@@ -866,7 +866,7 @@ class TestReadOnlyModes(unittest.TestCase):
         store.save_mitre_assessment.assert_called_once()
 
     def test_evidence_store_fallback_is_flagged_and_logged_once(self):
-        from agents.core import evidence_store as es
+        from secops_engine_sdk.agents.core import evidence_store as es
 
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"SECOPS_DISABLE_FIRESTORE": "1"}):
             es._FALLBACK_WARNED.discard("SECOPS_DISABLE_FIRESTORE=1")
@@ -881,7 +881,7 @@ class TestReadOnlyModes(unittest.TestCase):
 
 class TestFacadeAndRegistry(unittest.TestCase):
     def setUp(self):
-        from engine.facade import SecOpsEngine
+        from secops_engine_sdk.engine.facade import SecOpsEngine
 
         self.engine = SecOpsEngine(adapter=mock.MagicMock())
 

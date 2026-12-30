@@ -10,10 +10,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from agents.core.approval_policy import ApprovalPolicyError
-from agents.core.lifecycle import SOCLifecycleManager
-from agents.core.materializer import IssueMaterializer
-from agents.core.proposal_manager import (
+from secops_engine_sdk.agents.core.approval_policy import ApprovalPolicyError
+from secops_engine_sdk.agents.core.lifecycle import SOCLifecycleManager
+from secops_engine_sdk.agents.core.materializer import IssueMaterializer
+from secops_engine_sdk.agents.core.proposal_manager import (
     APPLY_STATUS_ABANDONED,
     APPLY_STATUS_APPLIED,
     APPLY_STATUS_MANUAL_REQUIRED,
@@ -24,9 +24,9 @@ from agents.core.proposal_manager import (
     ProposalManager,
     has_executor,
 )
-from agents.core.work_queue import LocalWorkQueue
-from engine.domain import IssueLifecycleStatus, SOCIssue
-from engine.domain import FindingsRefinementSummary
+from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus, SOCIssue
+from secops_engine_sdk.engine.domain import FindingsRefinementSummary
 
 
 class _Engine:

@@ -7,9 +7,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from agents.core.git_guard import DISABLE_ENV_VAR, git_commits_enabled
-from agents.core.materializer import IssueMaterializer
-from agents.core.proposal_manager import ChangeProposal, ProposalManager
+from secops_engine_sdk.agents.core.git_guard import DISABLE_ENV_VAR, git_commits_enabled
+from secops_engine_sdk.agents.core.materializer import IssueMaterializer
+from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, ProposalManager
 
 _GIT_ENV = {
     "GIT_AUTHOR_NAME": "t",

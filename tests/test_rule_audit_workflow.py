@@ -4,17 +4,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agents.core.evidence_store import LocalFileEvidenceStore
-from engine.domain import (
+from secops_engine_sdk.agents.core.evidence_store import LocalFileEvidenceStore
+from secops_engine_sdk.engine.domain import (
     RuleAuditFinding,
     RuleAuditReport,
     RuleHealthStatus,
     RuleSourceType,
 )
-from engine.facade import SecOpsEngine
-from engine.registry import WorkflowRegistry
-from engine.workflows.rule_audit import AuditRulesWorkflow
-from engine.workflows.rule_conflict import synthesize_rule_summary
+from secops_engine_sdk.engine.facade import SecOpsEngine
+from secops_engine_sdk.engine.registry import WorkflowRegistry
+from secops_engine_sdk.engine.workflows.rule_audit import AuditRulesWorkflow
+from secops_engine_sdk.engine.workflows.rule_conflict import synthesize_rule_summary
 
 
 class TestRuleAuditModels(unittest.TestCase):

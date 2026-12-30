@@ -25,5 +25,5 @@ outputs:
 
 steps:
   - id: "fetch_affected_items"
-    action: "adapters.google_secops.get_integration_affected_items"
+    action: "secops_engine_sdk.adapters.google_secops.get_integration_affected_items"
     description: "Calls :fetchAffectedItems on the integrations resource."

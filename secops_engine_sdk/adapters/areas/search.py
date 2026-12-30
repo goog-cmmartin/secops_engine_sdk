@@ -30,6 +30,27 @@ from secops_engine_sdk.adapters._transport import (
 )
 
 
+
+_LOG_TYPE_ID_RE = re.compile(r"^[A-Z0-9_]+$")
+
+
+def raw_log_type_snapshot_query(log_types: Optional[List[str]]) -> str:
+    """Builds the ``snapshotQuery`` log-type filter for ``:searchRawLogs`` ("" for none)."""
+    names: List[str] = []
+    for raw in log_types or []:
+        name = str(raw).strip()
+        if not name:
+            continue
+        if "/logTypes/" in name:
+            name = name.split("/logTypes/", 1)[1].split("/", 1)[0]
+        name = name.upper()
+        if not _LOG_TYPE_ID_RE.match(name):
+            raise ValueError(f"Invalid log type {raw!r}: expected a log type ID such as WORKSPACE_ACTIVITY.")
+        if name not in names:
+            names.append(name)
+    return " OR ".join(f'log_type = "{n}"' for n in names)
+
+
 class SearchApi(AdapterTransport):
     """UDM search, stats, raw logs, events, entities, IOCs, UDM query assist."""
 
@@ -562,14 +583,21 @@ class SearchApi(AdapterTransport):
         max_aggregations: int = 60,
         page_size: int = 1000,
     ) -> List[Dict[str, Any]]:
-        """Executes raw log search across ingested unparsed or unnormalized logs."""
+        """Executes raw log search across ingested unparsed or unnormalized logs.
+
+        Log-type filtering goes in ``snapshotQuery`` as ``log_type = "NAME"`` (OR-joined).
+        Verified live 2026-12-30: the ``logTypes`` request field is accepted as LogType
+        objects but does not filter (and plain strings return 400), while the snapshot
+        filter returns only the requested types. Names must be uppercase log type IDs
+        (lowercase returns 400); ``.../logTypes/<NAME>`` resource names are reduced to NAME.
+        """
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}:searchRawLogs"
         body = {
             "baselineQuery": query,
             "baselineTimeRange": {"startTime": start_time, "endTime": end_time},
-            "snapshotQuery": "",
+            "snapshotQuery": raw_log_type_snapshot_query(log_types),
             "caseSensitive": case_sensitive,
-            "logTypes": log_types or [],
+            "logTypes": [],
             "maxAggregationsPerField": max_aggregations,
             "pageSize": page_size,
         }

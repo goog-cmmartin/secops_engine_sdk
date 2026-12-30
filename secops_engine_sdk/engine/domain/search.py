@@ -741,6 +741,10 @@ class RawLogSnippet:
     snippet: str = ""
     log_type: str = ""
     ingestion_time: Optional[str] = None
+    # From the match's parsed ``event`` when the server returns one (verified live 2026-12-30:
+    # matches are {id, logType, event: {name, udm}} without snippet/summary).
+    event_name: Optional[str] = None
+    log_type_id: Optional[str] = None
 
 
 @dataclass
@@ -754,6 +758,9 @@ class RawLogSearchResult(UniversalBatchMixin):
     aggregations: Dict[str, Any] = field(default_factory=dict)
     timeline: Dict[str, Any] = field(default_factory=dict)
     retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    # Query actually sent; ``query_rewritten`` is True when a bare term was wrapped as raw = "...".
+    query: str = ""
+    query_rewritten: bool = False
 
     @property
     def items(self) -> List[RawLogSnippet]:

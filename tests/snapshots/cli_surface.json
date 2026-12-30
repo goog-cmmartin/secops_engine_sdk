@@ -8383,6 +8383,11 @@
        "name": "instances"
       },
       {
+       "help": "List actions of installed integrations, with configured-instance (runnable) status",
+       "metavar": "actions",
+       "name": "actions"
+      },
+      {
        "help": "List remote execution proxy agents",
        "metavar": "agents",
        "name": "agents"
@@ -8408,6 +8413,170 @@
        "name": "update-instance"
       }
      ],
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops integration actions": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "'-'",
+     "dest": "integration",
+     "help": "Integration identifier (default: '-' for all installed integrations)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--integration",
+      "-i"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "name",
+     "help": "Exact action display name",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--name"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "None",
+     "dest": "custom",
+     "help": "Only custom actions",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--custom"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "enabled_only",
+     "help": "Only enabled actions",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--enabled-only"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "runnable_only",
+     "help": "Only actions that are enabled and have a configured integration instance",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--runnable-only"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "env",
+     "help": "Evaluate runnable for this environment ('*' instances always count)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--env",
+      "-e"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "filter",
+     "help": "Raw server filter, Field=value form (e.g. 'Author=\"Admin\"')",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--filter"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "order_by",
+     "help": "e.g. 'DisplayName asc'",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--order-by"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "1000",
+     "dest": "limit",
+     "help": "Maximum actions returned (default: 1000)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--limit"
+     ],
+     "required": false,
+     "type": "int"
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output raw JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
      "type": null
     }
    ],

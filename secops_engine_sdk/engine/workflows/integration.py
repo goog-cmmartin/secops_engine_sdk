@@ -2,6 +2,8 @@ import json
 from typing import Any, Dict, List, Optional
 
 from secops_engine_sdk.engine.domain import (
+    IntegrationAction,
+    IntegrationActionBatch,
     IntegrationBatch,
     IntegrationDetail,
     IntegrationInstance,
@@ -313,6 +315,170 @@ class ListIntegrationInstancesWorkflow:
                 )
             )
         return instances
+
+
+def _to_opt_int(value: Any) -> Optional[int]:
+    try:
+        return int(value) if value is not None and str(value).strip() != "" else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_integration_action(raw: Dict[str, Any]) -> IntegrationAction:
+    name = raw.get("name", "")
+    integration = raw.get("integration") or (name.split("/integrations/")[1].split("/")[0] if "/integrations/" in name else "")
+    return IntegrationAction(
+        name=name,
+        action_id=str(raw.get("id") or name.split("/")[-1]),
+        integration=integration,
+        display_name=raw.get("displayName") or "",
+        description=raw.get("description") or "",
+        enabled=bool(raw.get("enabled", True)),
+        custom=bool(raw.get("custom", False)),
+        action_type=raw.get("actionType") or "",
+        is_async=bool(raw.get("async", False)),
+        timeout_seconds=_to_opt_int(raw.get("timeoutSeconds")),
+        async_polling_interval_seconds=_to_opt_int(raw.get("asyncPollingIntervalSeconds")),
+        async_total_timeout_seconds=_to_opt_int(raw.get("asyncTotalTimeoutSeconds")),
+        entity_types=list(raw.get("entityTypes") or []),
+        ai_categories=list(raw.get("aiCategories") or []),
+        author=raw.get("author") or "",
+        ai_generated=bool(raw.get("aiGenerated", False)),
+        script_result_name=raw.get("scriptResultName") or "",
+        script=raw.get("script"),
+        ai_description=raw.get("aiDescription"),
+        raw=raw,
+    )
+
+
+def build_integration_action_filter(
+    custom: Optional[bool] = None,
+    enabled: Optional[bool] = None,
+    display_name: Optional[str] = None,
+    raw_filter: Optional[str] = None,
+) -> Optional[str]:
+    """AIP-style filter for ListIntegrationActions using the ``Field=value`` form the
+    server accepts (``Field:value`` fails server-side)."""
+    clauses: List[str] = []
+    if custom is not None:
+        clauses.append(f"Custom={'true' if custom else 'false'}")
+    if enabled is not None:
+        clauses.append(f"Enabled={'true' if enabled else 'false'}")
+    if display_name:
+        if any(ord(c) < 0x20 or ord(c) == 0x7F for c in display_name):
+            raise ValueError("Invalid control character in display_name.")
+        esc = display_name.replace("\\", "\\\\").replace('"', '\\"')
+        clauses.append(f'DisplayName="{esc}"')
+    if raw_filter and raw_filter.strip():
+        clauses.append(f"({raw_filter.strip()})" if clauses else raw_filter.strip())
+    return " AND ".join(clauses) if clauses else None
+
+
+class ListIntegrationActionsWorkflow:
+    """Lists integration actions, annotated by default with configured-instance status."""
+
+    MAX_PAGES = 50
+
+    def __init__(self, adapter: Any, instances_workflow: Optional["ListIntegrationInstancesWorkflow"] = None):
+        self.adapter = adapter
+        self.instances_workflow = instances_workflow or ListIntegrationInstancesWorkflow(adapter)
+
+    def execute(
+        self,
+        integration_id: str = "-",
+        custom: Optional[bool] = None,
+        enabled: Optional[bool] = None,
+        display_name: Optional[str] = None,
+        filter: Optional[str] = None,
+        order_by: Optional[str] = None,
+        include_instance_status: bool = True,
+        runnable_only: bool = False,
+        environment: Optional[str] = None,
+        include_script: bool = False,
+        include_ai_description: bool = False,
+        max_results: int = 1000,
+        page_size: int = 1000,
+    ) -> IntegrationActionBatch:
+        if not isinstance(max_results, int) or isinstance(max_results, bool) or max_results < 1:
+            raise ValueError(f"max_results must be a positive integer, got {max_results!r}")
+        if not isinstance(page_size, int) or isinstance(page_size, bool) or not 1 <= page_size <= 1000:
+            raise ValueError(f"page_size must be an integer in [1, 1000], got {page_size!r}")
+        if (runnable_only or environment) and not include_instance_status:
+            raise ValueError("runnable_only and environment need include_instance_status=True.")
+
+        filter_str = build_integration_action_filter(custom, enabled, display_name, filter)
+
+        configured: Optional[Dict[str, List[str]]] = None
+        if include_instance_status:
+            # One call for every instance; errors propagate (no silent "unknown" status).
+            configured = {}
+            target = None if integration_id in (None, "", "-") else integration_id
+            for inst in self.instances_workflow.execute(integration_id=target):
+                if inst.is_configured:
+                    envs = configured.setdefault(inst.integration_identifier, [])
+                    if inst.environment not in envs:
+                        envs.append(inst.environment)
+
+        actions: List[IntegrationAction] = []
+        token: Optional[str] = None
+        pages = 0
+        fetched = 0
+        truncated = False
+        while len(actions) < max_results and pages < self.MAX_PAGES:
+            res = self.adapter.list_integration_actions(
+                integration_id=integration_id or "-",
+                filter=filter_str,
+                order_by=order_by,
+                page_size=page_size,
+                page_token=token,
+                include_script=include_script,
+                include_ai_description=include_ai_description,
+            )
+            pages += 1
+            raw_items = res.get("actions", [])
+            if not isinstance(raw_items, list):
+                raise ValueError(f"Unexpected 'actions' type in response: {type(raw_items).__name__}")
+            for raw in raw_items:
+                if len(actions) >= max_results:
+                    truncated = True
+                    break
+                fetched += 1
+                action = _parse_integration_action(raw)
+                if configured is not None:
+                    envs = sorted(configured.get(action.integration, []))
+                    action.configured_environments = envs
+                    action.has_configured_instance = bool(envs)
+                    action.runnable = (
+                        action.runnable_in(environment) if environment else bool(action.enabled and envs)
+                    )
+                if runnable_only and not action.runnable:
+                    continue
+                actions.append(action)
+            token = res.get("nextPageToken") or None
+            if truncated or not token:
+                break
+        if token and not truncated:
+            # Stopped on max_results or MAX_PAGES with pages still unread.
+            truncated = True
+
+        return IntegrationActionBatch(
+            actions=actions,
+            integration_id=integration_id or "-",
+            instance_status_included=include_instance_status,
+            environment=environment,
+            truncated=truncated,
+            provenance={
+                "endpoint": "integrations/{integration_id}/actions",
+                "filter": filter_str,
+                "order_by": order_by,
+                "pages": pages,
+                "actions_fetched": fetched,
+                "runnable_only": runnable_only,
+                "integrations_with_configured_instances": (
+                    len(configured) if configured is not None else None
+                ),
+            },
+        )
 
 
 class ListRemoteAgentsWorkflow:

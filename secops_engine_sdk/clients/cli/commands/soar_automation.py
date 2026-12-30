@@ -83,6 +83,23 @@ def add_integration_parser(subparsers):
     int_inst.add_argument("--integration", "-i", help="Filter by integration identifier")
     int_inst.add_argument("--env", "-e", help="Filter by environment (e.g. 'Default Environment', 'Cymbal', '*')")
 
+    int_actions = int_sub.add_parser(
+        "actions",
+        help="List actions of installed integrations, with configured-instance (runnable) status",
+    )
+    int_actions.add_argument("--integration", "-i", default="-",
+                             help="Integration identifier (default: '-' for all installed integrations)")
+    int_actions.add_argument("--name", help="Exact action display name")
+    int_actions.add_argument("--custom", action="store_true", default=None, help="Only custom actions")
+    int_actions.add_argument("--enabled-only", action="store_true", default=False, help="Only enabled actions")
+    int_actions.add_argument("--runnable-only", action="store_true", default=False,
+                             help="Only actions that are enabled and have a configured integration instance")
+    int_actions.add_argument("--env", "-e", help="Evaluate runnable for this environment ('*' instances always count)")
+    int_actions.add_argument("--filter", help="Raw server filter, Field=value form (e.g. 'Author=\"Admin\"')")
+    int_actions.add_argument("--order-by", help="e.g. 'DisplayName asc'")
+    int_actions.add_argument("--limit", type=int, default=1000, help="Maximum actions returned (default: 1000)")
+    int_actions.add_argument("--json", action="store_true", help="Output raw JSON")
+
     int_agents = int_sub.add_parser("agents", help="List remote execution proxy agents")
     int_agents.add_argument("--active-only", action="store_true", default=False, help="Filter only active agents")
 
@@ -431,6 +448,45 @@ def run_integration_cli(args):
             rem_badge = " [REMOTE]" if inst.is_remote else ""
             print(f" {idx:3d}. {conf_badge:14s} {inst.integration_identifier:<25s} | Env: {inst.environment:<20s} | {inst.display_name}{rem_badge}")
             print(f"      ID: {inst.identifier}")
+        print()
+
+    elif args.integration_action == "actions":
+        batch = engine.list_integration_actions(
+            integration_id=args.integration,
+            custom=args.custom,
+            enabled=True if args.enabled_only else None,
+            display_name=args.name,
+            filter=args.filter,
+            order_by=args.order_by,
+            runnable_only=args.runnable_only,
+            environment=args.env,
+            max_results=args.limit,
+        )
+        if args.json:
+            import json
+            from dataclasses import asdict
+
+            rows = []
+            for a in batch.actions:
+                row = asdict(a)
+                row.pop("raw", None)
+                rows.append(row)
+            print(json.dumps(rows, indent=2, default=str))
+            return
+        runnable = sum(1 for a in batch.actions if a.runnable)
+        print(f"\n=== INTEGRATION ACTIONS ({len(batch.actions)}; runnable {runnable}"
+              f"{' in ' + repr(args.env) if args.env else ''}) ===")
+        for a in batch.actions:
+            if a.runnable:
+                badge = "[RUNNABLE]"
+            elif not a.enabled:
+                badge = "[DISABLED]"
+            else:
+                badge = "[NO INSTANCE]"
+            envs = ", ".join(a.configured_environments or []) or "-"
+            print(f" {badge:13s} {a.integration:<28s} | {a.display_name:<40s} | envs: {envs}")
+        if batch.truncated:
+            print(f"\n(More actions available; raise --limit above {args.limit}.)")
         print()
 
     elif args.integration_action == "agents":

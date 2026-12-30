@@ -3,9 +3,9 @@
 
 # Capability Reference
 
-_Generated 2026-12-29 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
+_Generated 2026-12-30 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**244 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**245 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -18,13 +18,13 @@ _Generated 2026-12-29 from `engine/registry.py` via `scripts/generate_capabiliti
 | :--- | ----: |
 | workflow | 47 |
 | primitive | 40 |
-| query | 157 |
-| **total** | **244** |
+| query | 158 |
+| **total** | **245** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 63 |
-| bounded | 37 |
+| bounded | 38 |
 | unbounded | 57 |
 | (n/a — workflows/primitive) | 87 |
 
@@ -292,13 +292,14 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `ingestion.namespaces.analyze` | query | `single` | `analyze_namespaces` | Analyzes active UDM namespaces and flags potential RFC 1918 overlapping IP collisions across network telemetry. |
 | `ingestion.rbac_alignment.audit` | query | `single` | `audit_data_rbac_alignment` | Audits Data Access Labels against active telemetry tags and namespaces, detecting unreferenced or broken scoping rules. |
 
-### integration  (8: workflow=2, primitive=1, query=5)
+### integration  (9: workflow=2, primitive=1, query=6)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `integration.instance.delete` | workflow | — | `delete_integration_instance` | Deletes a configured integration instance with pre-flight dependency guard. |
 | `integration.instance.update` | workflow | — | `update_integration_instance` | Sets parameter values on an integration instance by reading its parameter list, merging the requested values, and writing it back. |
 | `integration.instance.create` | primitive | — | `create_integration_instance` | Creates an integration instance scoped to one SOAR environment with the integration's default parameter values. |
+| `integration.actions.list` | query | `bounded` | `list_integration_actions` | Lists the actions defined by installed SOAR integrations (one integration or all with '-'), with typed filters (custom, enabled, display name) and, by default, whether each action's integration has a configured instance and in which environments, so only runnable actions are chosen. Action scripts are excluded unless requested. |
 | `integration.get` | query | `single` | `get_integration` | Retrieves complete integration details, instances, remote agents, and documentation. |
 | `integration.instance.affected_items` | query | `unbounded` | `get_integration_instance_affected_items` | Resolves affected playbooks and downstream items before instance deletion. |
 | `integration.instances` | query | `unbounded` | `list_integration_instances` | Lists configured integration instances across environments or specific integrations. |

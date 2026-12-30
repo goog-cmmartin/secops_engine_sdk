@@ -8,6 +8,7 @@ from secops_engine_sdk.engine.domain import (
     PlaybookInstanceCard,
     PlaybookInstanceRun,
     PlaybookInstanceStep,
+    IntegrationActionBatch,
     IntegrationBatch,
     IntegrationDetail,
     IntegrationInstance,
@@ -40,6 +41,7 @@ from secops_engine_sdk.engine.workflows.integration import (
     DeleteIntegrationInstanceWorkflow,
     FetchIntegrationInstanceAffectedItemsWorkflow,
     GetIntegrationDetailWorkflow,
+    ListIntegrationActionsWorkflow,
     ListIntegrationInstancesWorkflow,
     ListRemoteAgentsWorkflow,
     SearchIntegrationsWorkflow,
@@ -94,6 +96,7 @@ class SoarAutomationMixin:
         "_search_integrations_wf": lambda e: SearchIntegrationsWorkflow(e.adapter),
         "_get_integration_wf": lambda e: GetIntegrationDetailWorkflow(e.adapter),
         "_list_integration_instances_wf": lambda e: ListIntegrationInstancesWorkflow(e.adapter),
+        "_list_integration_actions_wf": lambda e: ListIntegrationActionsWorkflow(e.adapter),
         "_get_integration_instance_affected_items_wf": lambda e: FetchIntegrationInstanceAffectedItemsWorkflow(e.adapter),
         "_delete_integration_instance_wf": lambda e: DeleteIntegrationInstanceWorkflow(
             e.adapter,
@@ -558,6 +561,75 @@ class SoarAutomationMixin:
         return self._list_integration_instances_wf.execute(
             integration_id=integration_id,
             environment=environment,
+        )
+
+    @capability(
+        capability_id="integration.actions.list",
+        name="List Integration Actions (with configured-instance status)",
+        description=(
+            "Lists the actions defined by installed SOAR integrations (one integration or all with '-'), "
+            "with typed filters (custom, enabled, display name) and, by default, whether each action's "
+            "integration has a configured instance and in which environments, so only runnable actions "
+            "are chosen. Action scripts are excluded unless requested."
+        ),
+        category="integration",
+        mcp_tool_name="list_integration_actions",
+        composed=False,
+        # Explicit: tenant configuration catalog (sized by installed integrations, not event
+        # volume); agents need the full list, so it is bounded rather than filter-gated.
+        cardinality="bounded",
+        evidence_path="evidence/integration/actions",
+    )
+    def list_integration_actions(
+        self,
+        integration_id: str = "-",
+        custom: Optional[bool] = None,
+        enabled: Optional[bool] = None,
+        display_name: Optional[str] = None,
+        filter: Optional[str] = None,
+        order_by: Optional[str] = None,
+        include_instance_status: bool = True,
+        runnable_only: bool = False,
+        environment: Optional[str] = None,
+        include_script: bool = False,
+        include_ai_description: bool = False,
+        max_results: int = 1000,
+        page_size: int = 1000,
+    ) -> IntegrationActionBatch:
+        """Lists the actions defined by installed SOAR integrations.
+
+        Listing shows what an integration *can* do, not whether it can run here. With
+        ``include_instance_status`` (default True) each action gets
+        ``configured_environments``, ``has_configured_instance`` and ``runnable``
+        (enabled and a configured instance exists; with ``environment``, one that
+        covers that environment or is global). ``runnable_only=True`` drops the rest.
+
+        Args:
+            integration_id: integration identifier (e.g. ``"GoogleThreatIntelligence"``),
+                or ``"-"`` for all installed integrations.
+            custom / enabled / display_name: typed filters (exact match).
+            filter: raw server filter AND-ed with the typed ones, ``Field=value`` form
+                (fields: Id, Author, DisplayName, Custom, HasJsonResult, Integration,
+                Enabled); ``Field:value`` is rejected by the server.
+            order_by: e.g. ``"DisplayName asc"`` (DisplayName, Author, Custom).
+            include_script / include_ai_description: add the action's Python source /
+                long markdown AI description (large; off by default).
+            max_results / page_size: bounds on actions returned / per request.
+        """
+        return self._list_integration_actions_wf.execute(
+            integration_id=integration_id,
+            custom=custom,
+            enabled=enabled,
+            display_name=display_name,
+            filter=filter,
+            order_by=order_by,
+            include_instance_status=include_instance_status,
+            runnable_only=runnable_only,
+            environment=environment,
+            include_script=include_script,
+            include_ai_description=include_ai_description,
+            max_results=max_results,
+            page_size=page_size,
         )
 
     @capability(

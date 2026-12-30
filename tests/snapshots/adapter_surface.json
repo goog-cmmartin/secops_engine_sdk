@@ -2,6 +2,7 @@
  "class_constants": {
   "DEFAULT_MAX_CONCURRENT_REQUESTS": "24",
   "_IDEMPOTENT_POST_SUFFIXES": "(':cancel', ':searchRawLogs', ':getOrCreateCaseSummary', ':legacyCaseSearchEverything', ':legacyGetCasesFilterValues', ':legacyGetWorkflowMenuCardsWithEnvFilter', ':legacyGetPlaybookStatsMap', ':legacyGetWorkflowInstancesCards', ':legacyGetWorkflowInstance', ':legacyExportWorkflows', ':countAllCuratedRuleSetDetections', ':testFindingsRefinement', ':execute', ':executeQuery', ':runParser', ':translateUdmQuery', ':verifyRuleText', ':verifyRule', ':validateQuery', ':streamSearch', 'entries:list')",
+  "_INTEGRATION_ACTION_FIELDS": "('actions.name', 'actions.id', 'actions.displayName', 'actions.description', 'actions.integration', 'actions.enabled', 'actions.custom', 'actions.actionType', 'actions.async', 'actions.timeoutSeconds', 'actions.asyncPollingIntervalSeconds', 'actions.asyncTotalTimeoutSeconds', 'actions.entityTypes', 'actions.aiCategories', 'actions.author', 'actions.aiGenerated', 'actions.scriptResultName', 'nextPageToken')",
   "_RETRYABLE_STATUS_CODES": "frozenset([429, 500, 502, 503, 504])"
  },
  "methods": {
@@ -163,6 +164,7 @@
   "list_feed_source_type_schemas": "(self, page_size: builtins.int = 1000) -> Dict[builtins.str, typing.Any]",
   "list_feeds": "(self, page_size: builtins.int = 1000, page_token: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "list_findings_refinements": "(self, page_size: builtins.int = 100, page_token: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
+  "list_integration_actions": "(self, integration_id: builtins.str = '-', filter: Union[None, builtins.str] = None, order_by: Union[None, builtins.str] = None, page_size: builtins.int = 1000, page_token: Union[None, builtins.str] = None, include_script: builtins.bool = False, include_ai_description: builtins.bool = False) -> Dict[builtins.str, typing.Any]",
   "list_integration_instances": "(self, integration_id: Union[None, builtins.str] = None, environment: Union[None, builtins.str] = None, page_size: builtins.int = 1000, page_token: Union[None, builtins.str] = None) -> List[Dict[builtins.str, typing.Any]]",
   "list_integrations": "(self, filter_expr: Union[None, builtins.str] = None, page_size: builtins.int = 1000, page_token: Union[None, builtins.str] = None) -> List[Dict[builtins.str, typing.Any]]",
   "list_investigations": "(self, page_size: builtins.int = 100, page_token: Union[None, builtins.str] = None, filter: Union[None, builtins.str] = None, order_by: Union[None, builtins.str] = 'start_time desc') -> Dict[builtins.str, typing.Any]",

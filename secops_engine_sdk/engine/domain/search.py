@@ -958,6 +958,13 @@ class EntitySummaryResult:
     entities: List[Dict[str, Any]] = field(default_factory=list)
     raw: Dict[str, Any] = field(default_factory=dict)
     retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    # ``prevalenceResult``: [{"prevalenceTime", "count"}] (domains and file hashes only).
+    prevalence_timeline: List[Dict[str, Any]] = field(default_factory=list)
+    prevalence_requested: bool = False
+    value_type: Optional[str] = None
+    # Earliest start / latest end of the returned entities' ``metadata.interval``.
+    first_seen: Optional[str] = None
+    last_seen: Optional[str] = None
 
 
 @dataclass

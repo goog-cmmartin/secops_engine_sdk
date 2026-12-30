@@ -9348,11 +9348,46 @@
     "name": "retrieved_at",
     "repr": true,
     "type": "datetime"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "prevalence_timeline",
+    "repr": true,
+    "type": "List[Dict[str, Any]]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "prevalence_requested",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "value_type",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "first_seen",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "last_seen",
+    "repr": true,
+    "type": "Optional[str]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, entity_id: str, entity_type: str = '', timeline: List[Dict[str, Any]] = <factory>, prevalence: Dict[str, Any] = <factory>, file_metadata: Dict[str, Any] = <factory>, entities: List[Dict[str, Any]] = <factory>, raw: Dict[str, Any] = <factory>, retrieved_at: datetime = <factory>) -> None",
+   "__init__": "(self, entity_id: str, entity_type: str = '', timeline: List[Dict[str, Any]] = <factory>, prevalence: Dict[str, Any] = <factory>, file_metadata: Dict[str, Any] = <factory>, entities: List[Dict[str, Any]] = <factory>, raw: Dict[str, Any] = <factory>, retrieved_at: datetime = <factory>, prevalence_timeline: List[Dict[str, Any]] = <factory>, prevalence_requested: bool = False, value_type: Optional[str] = None, first_seen: Optional[str] = None, last_seen: Optional[str] = None) -> None",
    "__repr__": "(self)"
   }
  },

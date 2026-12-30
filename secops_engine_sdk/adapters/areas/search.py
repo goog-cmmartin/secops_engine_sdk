@@ -618,7 +618,9 @@ class SearchApi(AdapterTransport):
 
         Look up by ``entity_id`` or by ``field_value`` + ``value_type`` (a
         FieldAndValue.ValueType such as ``HOSTNAME`` or ``ASSET_IP_ADDRESS``;
-        both verified live 2026-10-10. ``IP``/``IP_ADDRESS`` are rejected).
+        ``IP``/``IP_ADDRESS`` are rejected). Verified live 2026-12-30:
+        ``returnPrevalence=true`` is rejected (400) for IP, hostname, username and
+        email values and for ASSET/USER entity IDs; the workflow picks it per type.
         """
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}:summarizeEntity"
         params: Dict[str, Any] = {

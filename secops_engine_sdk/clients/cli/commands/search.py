@@ -259,8 +259,13 @@ def run_entity_cli(args):
         print(f"Entity ID     : {summary.entity_id}")
         print(f"Entity Type   : {summary.entity_type}")
         print(f"Timeline Span : {len(summary.timeline)} intervals")
+        print(f"First Seen    : {summary.first_seen or '-'}")
+        print(f"Last Seen     : {summary.last_seen or '-'}")
         if summary.prevalence:
             print(f"Prevalence    : {summary.prevalence}")
+        if summary.prevalence_timeline:
+            points = ", ".join(f"{p.get('prevalenceTime', '?')[:10]}={p.get('count')}" for p in summary.prevalence_timeline)
+            print(f"Prevalence    : {points}")
         if summary.file_metadata:
             print(f"File Metadata : {summary.file_metadata}")
 

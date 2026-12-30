@@ -743,15 +743,23 @@ class SearchMixin:
         start_time: Optional[str] = None,
         end_time: Optional[str] = None,
         return_alerts: bool = False,
-        return_prevalence: bool = True,
+        return_prevalence: Optional[bool] = None,
         include_all_udm_event_types: bool = True,
         field_value: Optional[str] = None,
         value_type: Optional[str] = None,
     ) -> EntitySummaryResult:
-        """Retrieves entity summary profile, timeline intervals, and prevalence.
+        """Retrieves an entity summary: entities, first/last seen, prevalence, file metadata.
 
-        Look up by ``entity_id`` or by ``field_value`` (+ ``value_type``, e.g.
-        HOSTNAME / ASSET_IP_ADDRESS; auto-detected when omitted).
+        Look up by ``entity_id`` or by ``field_value`` (+ ``value_type``, a
+        FieldAndValue.ValueType: ASSET_IP_ADDRESS, HOSTNAME, DOMAIN_NAME, HASH_MD5,
+        HASH_SHA1, HASH_SHA256, EMAIL, USERNAME, MAC; aliases such as IP, USER_ID or
+        EMAIL_ADDRESS are mapped; detected when omitted). URLs and file paths have no
+        value type: use ``search_entity_graph``.
+
+        ``return_prevalence=None`` (default) requests prevalence only for domains and
+        hashes (the API rejects it for IPs, hostnames, users and emails); by
+        ``entity_id`` it is off unless set. Prevalence comes back in
+        ``prevalence_timeline``.
         """
         return self._summarize_entity_wf.execute(
             entity_id=entity_id,

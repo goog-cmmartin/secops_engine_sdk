@@ -160,8 +160,47 @@ class SearchEnterpriseIocsWorkflow:
         )
 
 
+# :summarizeEntity ``FieldAndValue.ValueType`` per detected type (verified live 2026-12-30).
+# This enum differs from the IoC valueType in ``DetectedEntity.ioc_value_type``
+# (EMAIL_ADDRESS, USER_ID, MAC_ADDRESS, URL are rejected here). URL and file paths
+# have no value type; use entity.search_udm for those.
+SUMMARIZE_VALUE_TYPES: Dict[EntityType, str] = {
+    EntityType.IP: "ASSET_IP_ADDRESS",
+    EntityType.HOSTNAME: "HOSTNAME",
+    EntityType.DOMAIN: "DOMAIN_NAME",
+    EntityType.MD5: "HASH_MD5",
+    EntityType.SHA1: "HASH_SHA1",
+    EntityType.SHA256: "HASH_SHA256",
+    EntityType.EMAIL: "EMAIL",
+    EntityType.USER: "USERNAME",
+    EntityType.MAC: "MAC",
+}
+_SUMMARIZE_VALUE_TYPE_ALIASES: Dict[str, str] = {
+    "IP": "ASSET_IP_ADDRESS",
+    "IP_ADDRESS": "ASSET_IP_ADDRESS",
+    "DOMAIN": "DOMAIN_NAME",
+    "MD5": "HASH_MD5",
+    "SHA1": "HASH_SHA1",
+    "SHA256": "HASH_SHA256",
+    "EMAIL_ADDRESS": "EMAIL",
+    "USER": "USERNAME",
+    "USER_ID": "USERNAME",
+    "MAC_ADDRESS": "MAC",
+}
+# returnPrevalence=true returns HTTP 400 for these value types and for ASSET/USER
+# entity IDs (verified live 2026-12-30); domains and SHA256 return prevalenceResult.
+PREVALENCE_UNSUPPORTED_VALUE_TYPES = frozenset({"ASSET_IP_ADDRESS", "HOSTNAME", "USERNAME", "EMAIL"})
+PREVALENCE_VALUE_TYPES = frozenset({"DOMAIN_NAME", "HASH_MD5", "HASH_SHA1", "HASH_SHA256"})
+
+
+def normalize_summarize_value_type(value_type: str) -> str:
+    """Maps common aliases (IoC enum names, our EntityType names) to FieldAndValue.ValueType."""
+    vt = str(value_type).strip().upper()
+    return _SUMMARIZE_VALUE_TYPE_ALIASES.get(vt, vt)
+
+
 class SummarizeEntityWorkflow:
-    """Retrieves entity summary profiles, timeline intervals, and prevalence scores."""
+    """Retrieves entity summary profiles, first/last seen, prevalence and file metadata."""
 
     def __init__(self, adapter: Any):
         self.adapter = adapter
@@ -172,51 +211,82 @@ class SummarizeEntityWorkflow:
         start_time: Optional[str] = None,
         end_time: Optional[str] = None,
         return_alerts: bool = False,
-        return_prevalence: bool = True,
+        return_prevalence: Optional[bool] = None,
         include_all_udm_event_types: bool = True,
         field_value: Optional[str] = None,
         value_type: Optional[str] = None,
     ) -> EntitySummaryResult:
         """Executes :summarizeEntity and returns structured EntitySummaryResult.
 
-        Look up by ``entity_id``, or by ``field_value`` (+ optional
-        ``value_type``; auto-detected when omitted, e.g. an IP maps to
-        ASSET_IP_ADDRESS).
+        Look up by ``entity_id``, or by ``field_value`` (+ optional ``value_type``;
+        detected when omitted, e.g. an IP maps to ASSET_IP_ADDRESS).
+
+        ``return_prevalence=None`` (default) requests prevalence only where the API
+        supports it: domain and hash values. By ``entity_id`` the type is unknown
+        up front, so prevalence is off unless requested explicitly.
         """
         if not entity_id and not field_value:
             raise ValueError("summarize_entity needs entity_id or field_value.")
-        if field_value and not entity_id and not value_type:
-            detected = detect_entity(field_value.strip())
-            value_type = detected.ioc_value_type
-            if not value_type:
-                raise ValueError(f"Cannot infer a FieldAndValue valueType for '{field_value}'; pass value_type.")
         kwargs: Dict[str, Any] = {}
+        vt: Optional[str] = None
         if field_value and not entity_id:
-            kwargs = {"field_value": field_value.strip(), "value_type": value_type}
+            if value_type:
+                vt = normalize_summarize_value_type(value_type)
+            else:
+                detected = detect_entity(field_value.strip())
+                vt = SUMMARIZE_VALUE_TYPES.get(detected.entity_type)
+                if not vt:
+                    raise ValueError(
+                        f"summarizeEntity has no value type for {detected.entity_type.value} "
+                        f"'{field_value}'; pass value_type or use entity.search_udm."
+                    )
+            if return_prevalence is None:
+                return_prevalence = vt in PREVALENCE_VALUE_TYPES
+            elif return_prevalence and vt in PREVALENCE_UNSUPPORTED_VALUE_TYPES:
+                raise ValueError(
+                    f"summarizeEntity rejects return_prevalence=True for {vt}; prevalence is "
+                    "available for domains and file hashes."
+                )
+            kwargs = {"field_value": field_value.strip(), "value_type": vt}
+        elif return_prevalence is None:
+            return_prevalence = False
         raw_res = self.adapter.summarize_entity(
             entity_id=entity_id,
             start_time=start_time,
             end_time=end_time,
             return_alerts=return_alerts,
-            return_prevalence=return_prevalence,
+            return_prevalence=bool(return_prevalence),
             include_all_udm_event_types=include_all_udm_event_types,
             **kwargs,
         )
+        res = raw_res if isinstance(raw_res, dict) else {}
 
-        timeline = raw_res.get("timeline", []) if isinstance(raw_res, dict) else []
-        prevalence = raw_res.get("prevalence", {}) if isinstance(raw_res, dict) else {}
-        file_meta = raw_res.get("fileMetadata", {}) if isinstance(raw_res, dict) else {}
-        entities = raw_res.get("entities", []) if isinstance(raw_res, dict) else []
-        entity_type = raw_res.get("entityType", "") if isinstance(raw_res, dict) else ""
+        timeline = res.get("timeline", [])
+        prevalence = res.get("prevalence")
+        prevalence_timeline = res.get("prevalenceResult")
+        file_meta = res.get("fileMetadataAndProperties") or res.get("fileMetadata") or {}
+        entities = res.get("entities") or []
+        entities = [ent for ent in entities if isinstance(ent, dict)] if isinstance(entities, list) else []
+        metas = [ent.get("metadata") for ent in entities if isinstance(ent.get("metadata"), dict)]
+        entity_type = res.get("entityType") or next((m.get("entityType") for m in metas if m.get("entityType")), "")
+        intervals = [m.get("interval") for m in metas if isinstance(m.get("interval"), dict)]
+        starts = sorted(str(i["startTime"]) for i in intervals if i.get("startTime"))
+        ends = sorted(str(i["endTime"]) for i in intervals if i.get("endTime"))
 
         return EntitySummaryResult(
             entity_id=entity_id or (field_value or ""),
             entity_type=entity_type,
             timeline=timeline,
-            prevalence=prevalence,
-            file_metadata=file_meta,
+            prevalence=prevalence if isinstance(prevalence, dict) else {},
+            file_metadata=file_meta if isinstance(file_meta, dict) else {},
             entities=entities,
-            raw=raw_res if isinstance(raw_res, dict) else {},
+            raw=res,
+            prevalence_timeline=[p for p in prevalence_timeline if isinstance(p, dict)]
+            if isinstance(prevalence_timeline, list) else [],
+            prevalence_requested=bool(return_prevalence),
+            value_type=vt,
+            first_seen=starts[0] if starts else None,
+            last_seen=ends[-1] if ends else None,
         )
 
 
@@ -320,37 +390,22 @@ class InvestigateEntityWorkflow:
             except Exception as exc:
                 stage_errors["related_cases"] = f"{type(exc).__name__}: {exc}"
 
-        # 5. Summarize Entity if a graph entity identifier was discovered
+        # 5. Summarize the entity when the graph search found it. Graph events carry no
+        # summarize entity ID (verified live 2026-12-30), so look up by value +
+        # FieldAndValue type; types without one (URL, file path, ...) skip this stage.
         entity_summary: Optional[EntitySummaryResult] = None
-        if self.summarize_entity_wf and graph_events:
-            entity_id = None
-            for ev in graph_events:
-                if not isinstance(ev, dict):
-                    continue
-                meta = ev.get("metadata") if isinstance(ev.get("metadata"), dict) else {}
-                graph_obj = ev.get("graph") if isinstance(ev.get("graph"), dict) else {}
-                graph_meta = graph_obj.get("metadata") if isinstance(graph_obj.get("metadata"), dict) else {}
-                candidate = (
-                    ev.get("entityId")
-                    or meta.get("entityId")
-                    or graph_meta.get("entityId")
-                    or graph_meta.get("id")
-                    or meta.get("id")
-                    or ev.get("id")
+        summarize_value_type = SUMMARIZE_VALUE_TYPES.get(detected.entity_type)
+        if self.summarize_entity_wf and graph_events and summarize_value_type:
+            attempted_stages += 1
+            try:
+                entity_summary = self.summarize_entity_wf.execute(
+                    field_value=detected.raw_value,
+                    value_type=summarize_value_type,
+                    start_time=resolved_start,
+                    end_time=resolved_end,
                 )
-                if candidate:
-                    entity_id = str(candidate)
-                    break
-            if entity_id:
-                attempted_stages += 1
-                try:
-                    entity_summary = self.summarize_entity_wf.execute(
-                        entity_id=entity_id,
-                        start_time=resolved_start,
-                        end_time=resolved_end,
-                    )
-                except Exception as exc:
-                    stage_errors["entity_summary"] = f"{type(exc).__name__}: {exc}"
+            except Exception as exc:
+                stage_errors["entity_summary"] = f"{type(exc).__name__}: {exc}"
 
         if attempted_stages > 0 and len(stage_errors) >= attempted_stages:
             raise RuntimeError(

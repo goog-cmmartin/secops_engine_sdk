@@ -761,7 +761,7 @@ class ProposalManager:
         commit_hash: Optional[str],
         api_response: Dict[str, Any],
     ) -> None:
-        from secops_engine_sdk.engine.domain import ChangeRecord
+        from secops_engine_sdk.agents.core.governance import ChangeRecord
         if not proposal.issue_id:
             raise ValueError(f"Proposal {proposal.id} has no linked issue to record the change against.")
         change_record = ChangeRecord(

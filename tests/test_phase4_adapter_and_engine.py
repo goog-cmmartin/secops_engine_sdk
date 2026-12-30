@@ -43,9 +43,9 @@ from secops_engine_sdk.engine.domain import (
     ChronicleIngestionMetricsResult,
     CuratedDetectionHealthReport,
     CuratedDetectionMetrics,
-    SOCIssue,
     coerce_filter_operator,
 )
+from secops_engine_sdk.agents.core.governance import SOCIssue
 from secops_engine_sdk.engine.workflows.homepage_dashboard import fetch_security_products
 
 

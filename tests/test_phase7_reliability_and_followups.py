@@ -39,7 +39,7 @@ from secops_engine_sdk.agents.core.proposal_manager import (
     ProposalManager,
 )
 from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
-from secops_engine_sdk.engine.domain import SOCIssue
+from secops_engine_sdk.agents.core.governance import SOCIssue
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

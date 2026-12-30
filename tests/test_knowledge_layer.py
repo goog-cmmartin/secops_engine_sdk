@@ -17,21 +17,23 @@ from secops_engine_sdk.agents.core.knowledge_store import (
 from secops_engine_sdk.agents.core.materializer import IssueMaterializer
 from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue, get_work_queue
 from secops_engine_sdk.engine.domain import (
-    ChangeRecord,
     CommunicationClass,
     CommunicationPolicy,
     IssueLifecycleStatus,
-    IssueProblem,
     IssueSeverity,
-    IssueSource,
     KnowledgeGap,
     KnowledgeSnapshot,
-    Lease,
     Observation,
     ObserverRef,
-    SOCIssue,
     ShiftBriefing,
     SubjectRef,
+)
+from secops_engine_sdk.agents.core.governance import (
+    ChangeRecord,
+    IssueProblem,
+    IssueSource,
+    Lease,
+    SOCIssue,
 )
 from secops_engine_sdk.engine.facade import SecOpsEngine
 from secops_engine_sdk.engine.workflows.briefing_aggregation import (

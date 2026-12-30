@@ -10,7 +10,8 @@ from secops_engine_sdk.agents.core.lifecycle import SOCLifecycleManager
 from secops_engine_sdk.agents.core.materializer import IssueMaterializer
 from secops_engine_sdk.agents.core.proposal_manager import ChangeProposal, PreflightProof, ProposalManager
 from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
-from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueProblem, SOCIssue
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus
+from secops_engine_sdk.agents.core.governance import IssueProblem, SOCIssue
 
 try:
     from fastapi.testclient import TestClient

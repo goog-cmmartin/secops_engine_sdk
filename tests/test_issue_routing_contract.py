@@ -14,7 +14,7 @@ from secops_engine_sdk.agents.core import fleet_scheduler
 from secops_engine_sdk.agents.core.fleet_scheduler import ISSUE_ROUTING, unroutable_issue_types
 from secops_engine_sdk.agents.core.issue_worker import ISSUE_PLAYBOOKS
 from secops_engine_sdk.agents.generated import create_agent_fleet
-from secops_engine_sdk.engine.domain import OperationalPlane
+from secops_engine_sdk.agents.core.governance import OperationalPlane
 
 SCHEDULER_SOURCE = Path(fleet_scheduler.__file__)
 

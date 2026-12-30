@@ -29,12 +29,11 @@ import subprocess
 from typing import Any, Dict, List, Optional, Tuple
 import yaml
 
-from secops_engine_sdk.engine.domain import (
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueSeverity
+from secops_engine_sdk.agents.core.governance import (
     AuthorityTier,
     ChangeRecord,
     IssueEvent,
-    IssueLifecycleStatus,
-    IssueSeverity,
     Lease,
     OperationalPlane,
     SOCIssue,

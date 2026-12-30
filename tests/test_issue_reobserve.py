@@ -7,7 +7,8 @@ import unittest
 from secops_engine_sdk.agents.core.base_adk_agent import SUBSYSTEM_PLANES
 from secops_engine_sdk.agents.core.issue_worker import OUTCOME_ESCALATED, failed_attempt_count
 from secops_engine_sdk.agents.core.work_queue import REOPENED_OUTCOME
-from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueSeverity, OperationalPlane, VerificationProof
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueSeverity
+from secops_engine_sdk.agents.core.governance import OperationalPlane, VerificationProof
 from tests.test_issue_worker import IssueWorkerTestBase, _parser_issue
 
 ISSUE_ID = "SOC-DATA-PARSER-WINEVTLOG"

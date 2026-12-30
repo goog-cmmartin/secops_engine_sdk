@@ -33,6 +33,8 @@ def _annotation(tp: Any) -> str:
         return ""
     if isinstance(tp, str):
         return tp
+    if isinstance(tp, (list, tuple)):  # Callable[[args], ret] argument list
+        return "[" + ", ".join(_annotation(a) for a in tp) + "]"
     origin = typing.get_origin(tp)
     args = typing.get_args(tp)
     if origin is typing.Union:
@@ -43,7 +45,12 @@ def _annotation(tp: Any) -> str:
     if tp is type(None):
         return "None"
     if isinstance(tp, type):
-        return f"{tp.__module__}.{tp.__qualname__}"
+        module = tp.__module__
+        # Domain classes are re-exported from the package; render the public path
+        # so moving a class between domain submodules is not a surface change.
+        if module.startswith("secops_engine_sdk.engine.domain."):
+            module = "secops_engine_sdk.engine.domain"
+        return f"{module}.{tp.__qualname__}"
     return repr(tp)
 
 
@@ -76,6 +83,94 @@ def _capability_entry(cap: Any) -> Dict[str, Any]:
     return entry
 
 
+def _value(value: Any) -> Any:
+    """Stable repr for constants and defaults (sets sorted; hash order varies per process)."""
+    if isinstance(value, (set, frozenset)):
+        return f"{type(value).__name__}(" + repr(sorted(value, key=repr)) + ")"
+    if isinstance(value, dict):
+        return {str(k): _value(v) for k, v in value.items()}
+    if isinstance(value, type):
+        return _annotation(value)
+    return repr(value)
+
+
+_DOMAIN_HOMES = ("secops_engine_sdk.engine.domain", "secops_engine_sdk.agents.core.governance")
+
+
+def _describe_class(cls: type) -> Dict[str, Any]:
+    import enum
+
+    desc: Dict[str, Any] = {"bases": [b.__qualname__ for b in cls.__bases__]}
+    if issubclass(cls, enum.Enum):
+        desc["enum"] = {m.name: repr(m.value) for m in cls}
+    if dataclasses.is_dataclass(cls):
+        params = cls.__dataclass_params__  # type: ignore[attr-defined]
+        desc["dataclass"] = {"frozen": params.frozen, "eq": params.eq, "order": params.order}
+        fields = []
+        for f in dataclasses.fields(cls):
+            entry = {"name": f.name, "type": f.type if isinstance(f.type, str) else _annotation(f.type)}
+            if f.default is not dataclasses.MISSING:
+                entry["default"] = _value(f.default)
+            if f.default_factory is not dataclasses.MISSING:  # type: ignore[misc]
+                factory = f.default_factory  # type: ignore[misc]
+                entry["default_factory"] = getattr(factory, "__qualname__", repr(factory))
+            entry["init"] = f.init
+            entry["repr"] = f.repr
+            fields.append(entry)
+        desc["fields"] = fields
+    members: Dict[str, Any] = {}
+    field_names = {f.name for f in dataclasses.fields(cls)} if dataclasses.is_dataclass(cls) else set()
+    for name, member in vars(cls).items():
+        if name in ("__dict__", "__weakref__", "__doc__", "__module__", "__dataclass_fields__",
+                    "__dataclass_params__", "__match_args__", "__annotations__", "__hash__",
+                    "_member_map_", "_member_names_", "_value2member_map_", "_member_type_",
+                    "_new_member_", "_use_args_", "_value_repr_", "_unhashable_values_",
+                    "_hashable_values_", "__static_attributes__", "__firstlineno__", "__orig_bases__",
+                    "__parameters__", "__abstractmethods__", "_abc_impl", "__qualname__"):
+            continue
+        if name in field_names:
+            continue
+        if isinstance(member, enum.Enum):
+            continue
+        if isinstance(member, (staticmethod, classmethod)):
+            members[name] = type(member).__name__ + _signature(member.__func__)
+        elif isinstance(member, property):
+            members[name] = "property"
+        elif inspect.isfunction(member):
+            members[name] = _signature(member)
+        else:
+            members[name] = "attr " + str(_value(member))
+    desc["members"] = dict(sorted(members.items()))
+    return desc
+
+
+def domain_surface() -> Dict[str, Any]:
+    """Public domain names: classes, functions, constants, aliases (keyed by name, not module)."""
+    import importlib
+
+    out: Dict[str, Any] = {}
+    for home in _DOMAIN_HOMES:
+        try:
+            module = importlib.import_module(home)
+        except ModuleNotFoundError:
+            continue
+        for name, obj in vars(module).items():
+            if name.startswith("_") or inspect.ismodule(obj):
+                continue
+            if inspect.isclass(obj) or inspect.isfunction(obj):
+                if not obj.__module__.startswith(_DOMAIN_HOMES):
+                    continue
+                if obj.__name__ != name:
+                    out[name] = {"alias_of": obj.__name__}
+                elif inspect.isclass(obj):
+                    out[name] = _describe_class(obj)
+                else:
+                    out[name] = {"function": _signature(obj)}
+            elif name.isupper():
+                out[name] = {"constant": _value(obj)}
+    return dict(sorted(out.items()))
+
+
 def facade_surface() -> Dict[str, Any]:
     """Capabilities (instance and catalog), public engine methods, workflow keys."""
     from secops_engine_sdk.engine.facade import SecOpsEngine
@@ -103,6 +198,7 @@ def facade_surface() -> Dict[str, Any]:
 
 SNAPSHOTS: Dict[str, Callable[[], Dict[str, Any]]] = {
     "facade_surface": facade_surface,
+    "domain_surface": domain_surface,
 }
 
 

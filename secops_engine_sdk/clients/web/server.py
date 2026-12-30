@@ -46,9 +46,8 @@ from secops_engine_sdk.agents.core.communication_router import get_communication
 from secops_engine_sdk.agents.generated import create_agent_fleet
 from secops_engine_sdk.clients.web.chat_engine import ChatMessage, ChatStore, AgentDispatcher
 
-from secops_engine_sdk.engine.domain import (
-    IssueLifecycleStatus,
-    IssueSeverity,
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueSeverity
+from secops_engine_sdk.agents.core.governance import (
     OperationalPlane,
     AuthorityTier,
     SOCIssue,

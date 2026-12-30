@@ -89,7 +89,8 @@ class TestRunParserLiveOffline(unittest.TestCase):
 
         prod_files = [
             os.path.join(repo_root, "secops_engine_sdk", "engine", "workflows", "parser.py"),
-            os.path.join(repo_root, "secops_engine_sdk", "engine", "domain.py"),
+            *sorted(glob.glob(os.path.join(repo_root, "secops_engine_sdk", "engine", "domain", "*.py"))),
+            os.path.join(repo_root, "secops_engine_sdk", "agents", "core", "governance.py"),
             os.path.join(repo_root, "secops_engine_sdk", "adapters", "google_secops.py"),
             *sorted(glob.glob(os.path.join(repo_root, "secops_engine_sdk", "engine", "facade", "*.py"))),
         ]

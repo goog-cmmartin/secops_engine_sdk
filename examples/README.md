@@ -368,7 +368,7 @@ When adding new examples:
 For issues or questions:
 - Check the main SDK documentation in the repository root
 - Review the API adapter code in `adapters/google_secops.py`
-- Examine domain models in `engine/domain.py`
+- Examine domain models in `secops_engine_sdk/engine/domain/`
 - Consult the Google SecOps API documentation
 - Review Chronicle UDM reference documentation
 

@@ -22,11 +22,10 @@ import tempfile
 import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from secops_engine_sdk.engine.domain import (
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueSeverity
+from secops_engine_sdk.agents.core.governance import (
     AgentCapabilityProfile,
     AuthorityTier,
-    IssueLifecycleStatus,
-    IssueSeverity,
     Lease,
     OperationalPlane,
     SOCIssue,

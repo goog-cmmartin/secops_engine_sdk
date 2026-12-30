@@ -14,7 +14,7 @@ from secops_engine_sdk.agents.generated.identity_governor import IdentityGoverno
 from secops_engine_sdk.agents.generated.logjammer_agent import LogjammerAgentAgent
 from secops_engine_sdk.agents.generated.yaral_optimizer import YaralOptimizerAgent
 from secops_engine_sdk.engine.config import SecOpsConfigurationError, resolve_inventory_base_url
-from secops_engine_sdk.engine.domain import AuthorityTier
+from secops_engine_sdk.agents.core.governance import AuthorityTier
 from secops_engine_sdk.engine.facade import SecOpsEngine
 from secops_engine_sdk.engine.registry import WorkflowCapability, WorkflowRegistry
 from secops_engine_sdk.engine.taxonomy import has_tenant_side_effects

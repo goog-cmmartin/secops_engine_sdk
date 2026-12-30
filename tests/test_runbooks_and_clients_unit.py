@@ -7,7 +7,8 @@ import sys
 import types
 import unittest
 
-from secops_engine_sdk.clients.cli.secops import run_data_table_cli, run_rule_cli
+from secops_engine_sdk.clients.cli.commands.data_tables import run_data_table_cli
+from secops_engine_sdk.clients.cli.commands.detections import run_rule_cli
 from secops_engine_sdk.engine.domain import (
     CasePriority,
     CaseSearchBatch,
@@ -260,7 +261,7 @@ class TestClientsUnit(unittest.TestCase):
     """Tests for Layer 6 CLI None-safe formatting."""
 
     def test_cli_data_table_and_rule_formatting_handles_none_fields(self):
-        import secops_engine_sdk.clients.cli.secops as cli_mod
+        import secops_engine_sdk.clients.cli._common as cli_mod
 
         class _StubCliEngine:
             def get_data_table(self, table_name):

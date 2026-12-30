@@ -17,7 +17,7 @@ import json
 import sys
 import typing
 from pathlib import Path
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, List
 
 SNAPSHOT_DIR = Path(__file__).resolve().parent / "snapshots"
 
@@ -213,6 +213,79 @@ def adapter_surface() -> Dict[str, Any]:
     }
 
 
+class _CliCaptured(Exception):
+    pass
+
+
+def _capture_cli_parser() -> Any:
+    """Runs the CLI ``main()`` up to ``parse_args`` and returns the built parser."""
+    import argparse
+    from unittest import mock
+
+    from secops_engine_sdk.clients.cli import secops as cli
+
+    def capture(self: Any, *args: Any, **kwargs: Any) -> Any:
+        raise _CliCaptured(self)
+
+    with mock.patch.object(argparse.ArgumentParser, "parse_args", capture), \
+            mock.patch.object(sys, "argv", ["secops"]):
+        try:
+            cli.main()
+        except _CliCaptured as captured:
+            return captured.args[0]
+    raise AssertionError("CLI main() did not call parse_args")
+
+
+def cli_surface() -> Dict[str, Any]:
+    """Help text of every CLI command and subcommand, and each command's handler."""
+    import argparse
+    import os
+    from unittest import mock
+
+    from secops_engine_sdk.clients.cli import secops as cli
+
+    with mock.patch.dict(os.environ, {"COLUMNS": "120"}):
+        parser = _capture_cli_parser()
+        helps: Dict[str, str] = {}
+
+        def walk(p: Any, path: str) -> None:
+            helps[path] = p.format_help()
+            for action in p._actions:
+                if isinstance(action, argparse._SubParsersAction):
+                    for name, sub in action.choices.items():
+                        walk(sub, f"{path} {name}")
+
+        walk(parser, "secops")
+
+    top = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    cli_dir = str(Path(cli.__file__).resolve().parent)
+    dispatch: Dict[str, str] = {}
+    for command in top.choices:
+        seen: List[str] = []
+
+        def tracer(frame: Any, event: str, arg: Any, seen: List[str] = seen) -> Any:
+            code = frame.f_code
+            if event == "call" and code.co_name.startswith("run_") and code.co_name.endswith("_cli") \
+                    and str(Path(code.co_filename).resolve()).startswith(cli_dir):
+                seen.append(code.co_name)
+                raise _CliCaptured(code.co_name)
+            return None
+
+        def fake_parse(self: Any, *args: Any, _command: str = command, **kwargs: Any) -> Any:
+            return argparse.Namespace(command=_command)
+
+        with mock.patch.object(argparse.ArgumentParser, "parse_args", fake_parse):
+            sys.settrace(tracer)
+            try:
+                cli.main()
+            except _CliCaptured:
+                pass
+            finally:
+                sys.settrace(None)
+        dispatch[command] = seen[0] if seen else "<none>"
+    return {"help": helps, "dispatch": dict(sorted(dispatch.items()))}
+
+
 def facade_surface() -> Dict[str, Any]:
     """Capabilities (instance and catalog), public engine methods, workflow keys."""
     from secops_engine_sdk.engine.facade import SecOpsEngine
@@ -242,6 +315,7 @@ SNAPSHOTS: Dict[str, Callable[[], Dict[str, Any]]] = {
     "facade_surface": facade_surface,
     "domain_surface": domain_surface,
     "adapter_surface": adapter_surface,
+    "cli_surface": cli_surface,
 }
 
 

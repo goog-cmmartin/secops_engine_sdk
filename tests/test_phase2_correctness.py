@@ -122,9 +122,10 @@ class Phase2CorrectnessTests(unittest.TestCase):
 
         self.assertEqual(missing, [], f"Undefined symbols detected: {missing}")
 
-        import secops_engine_sdk.clients.cli.secops as cli_mod
-
-        self.assertIs(cli_mod.json, json)
+        # The CLI json regression (handler using json without importing it) is caught
+        # by the symtable scan above, which covers every clients/cli/commands module.
+        scanned = {p.name for p in (repo_root / "secops_engine_sdk" / "clients" / "cli" / "commands").glob("*.py")}
+        self.assertIn("search.py", scanned)
 
     def test_dashboard_health_check_uses_and_restores_adapter_location(self) -> None:
         ad = _bare_adapter()

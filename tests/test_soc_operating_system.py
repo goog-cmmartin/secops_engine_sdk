@@ -20,16 +20,15 @@ import unittest
 from unittest.mock import patch
 import yaml
 
-from secops_engine_sdk.engine.domain import (
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueSeverity
+from secops_engine_sdk.agents.core.governance import (
     AgentCapabilityProfile,
     AuthorityTier,
     ChangeRecord,
     IssueEvent,
     IssueGovernance,
-    IssueLifecycleStatus,
     IssueProblem,
     IssueRouting,
-    IssueSeverity,
     IssueSource,
     Lease,
     OperationalPlane,

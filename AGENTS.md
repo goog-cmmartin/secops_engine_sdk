@@ -106,7 +106,7 @@ To maintain separation of concerns and avoid contamination, agents must operate 
 * **Authoritative Inputs (in priority order):**
   1. Approved workflow specifications (`specs/**/*.yaml`)
   2. Engine acceptance and unit tests (`tests/test_*.py`)
-  3. Domain types & SecOps adapter (`secops_engine_sdk/engine/domain.py`, `secops_engine_sdk/adapters/google_secops.py`)
+  3. Domain types & SecOps adapter (`secops_engine_sdk/engine/domain/`, `secops_engine_sdk/adapters/google_secops.py`)
   4. Architecture invariants in `AGENTS.md`
 * **Rules:**
   - Strict compliance with no-mock invariant.

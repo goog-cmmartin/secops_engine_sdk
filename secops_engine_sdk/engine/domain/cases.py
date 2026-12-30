@@ -1,0 +1,852 @@
+"""Cases, alerts, triage, remediation plans, and Triage agent investigations."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from enum import Enum
+
+from typing import Any, Dict, List, Optional, Union
+from secops_engine_sdk.engine.domain.common import (
+    UniversalBatchMixin,
+)
+
+
+class CaseSearchPrefix(str, Enum):
+    """Typed query prefixes accepted by the SOAR case-search `title`/`query` field.
+
+    IMPORTANT SecOps nuance: the `legacyCaseSearchEverything` `title` field is NOT a
+    plain title-substring filter -- it is a prefixed query DSL. A bare, unprefixed
+    term (e.g. a raw file hash) matches nothing. To search by entity/case/etc., the
+    term MUST be prefixed, e.g. `Entity:<sha256>` or `AlertName:<name>`.
+
+    This prefix set is the complete, closed vocabulary as exposed by the SecOps UX;
+    the official API documentation does not enumerate additional prefixes.
+    """
+    CASE_IDS = "CaseIds"
+    TICKET_IDS = "TicketIds"
+    PORT = "Port"
+    ALERT_NAME = "AlertName"
+    ENTITY = "Entity"
+
+    def apply(self, value: str) -> str:
+        """Renders a prefixed query term, e.g. CaseSearchPrefix.ENTITY.apply(sha) -> 'Entity:<sha>'."""
+        return f"{self.value}:{value}"
+
+
+class CaseStatus(str, Enum):
+    OPEN = "OPEN"
+    CLOSED = "CLOSED"
+    UNKNOWN = "UNKNOWN"
+
+
+class CasePriority(str, Enum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
+    UNKNOWN = "UNKNOWN"
+
+
+def coerce_case_status(val: Union[CaseStatus, str, None]) -> Optional[CaseStatus]:
+    """Coerces a string or CaseStatus into a canonical CaseStatus enum member."""
+    if val is None or isinstance(val, CaseStatus):
+        return val
+    upper = str(val).strip().upper()
+    try:
+        return CaseStatus[upper]
+    except KeyError:
+        try:
+            return CaseStatus(upper)
+        except ValueError:
+            return CaseStatus.UNKNOWN
+
+
+def coerce_case_priority(val: Union[CasePriority, str, None]) -> Optional[CasePriority]:
+    """Coerces a string or CasePriority into a canonical CasePriority enum member."""
+    if val is None or isinstance(val, CasePriority):
+        return val
+    upper = str(val).strip().upper()
+    try:
+        return CasePriority[upper]
+    except KeyError:
+        try:
+            return CasePriority(upper)
+        except ValueError:
+            return CasePriority.UNKNOWN
+
+
+@dataclass
+class CaseAlertSummary:
+    name: str
+    identifier: str
+    display_name: str
+    priority: str
+    status: str
+    product: Optional[str] = None
+    vendor: Optional[str] = None
+    event_count: int = 0
+    start_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    rule_name: Optional[str] = None
+    # SOAR playbook association + runtime status snapshot (surfaced from the
+    # case-alert payload; the authoritative per-run instance record is a Tier-2
+    # concern -- see get_alert_playbook_status / playbook-instances endpoint).
+    attached_playbook_name: Optional[str] = None
+    playbook_status: Optional[str] = None
+    playbook_run_count: int = 0
+    alert_group_identifier: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def alert_id(self) -> str:
+        return self.identifier or self.name
+
+    @property
+    def has_playbook(self) -> bool:
+        """True if a playbook is attached to this alert."""
+        return bool(self.attached_playbook_name)
+
+    @property
+    def severity(self) -> str:
+        return self.priority
+
+    @property
+    def alert_type(self) -> str:
+        return self.product or self.vendor or "ALERT"
+
+    @property
+    def created_time(self) -> Optional[datetime]:
+        return self.start_time
+
+
+@dataclass
+class AlertPlaybookStatus:
+    """Playbook association + status snapshot for a single alert within a case.
+
+    Tier-1 model: values are surfaced directly from the case-alert payload. The
+    ``status`` here is the alert-level snapshot (``playbookStatus``); it is not the
+    authoritative per-run instance record (that is a Tier-2 concern keyed by
+    ``alert_group_identifier``).
+    """
+    case_id: str
+    alert_id: str
+    alert_display_name: str
+    attached_playbook_name: Optional[str] = None
+    status: Optional[str] = None
+    run_count: int = 0
+    alert_group_identifier: Optional[str] = None
+
+    @property
+    def has_playbook(self) -> bool:
+        return bool(self.attached_playbook_name)
+
+
+@dataclass
+class InvolvedEntitySummary:
+    identifier: str
+    display_name: str
+    entity_type: Optional[str] = None
+    role: Optional[str] = None
+    is_suspicious: bool = False
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CaseCommentRecord:
+    name: str
+    comment: str
+    author: Optional[str] = None
+    author_name: Optional[str] = None
+    create_time: Optional[datetime] = None
+    is_deleted: bool = False
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def created_time(self) -> Optional[datetime]:
+        return self.create_time
+
+
+@dataclass
+class CaseWallRecord:
+    case_id: str
+    activity_id: str
+    activity_type: str
+    activity_kind: str
+    creator_user_id: Optional[str] = None
+    create_time: Optional[datetime] = None
+    update_time: Optional[datetime] = None
+    alert_identifier: Optional[str] = None
+    description: str = ""
+    details: Dict[str, Any] = field(default_factory=dict)
+    favorite: bool = False
+    name: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def created_time(self) -> Optional[datetime]:
+        return self.create_time
+
+
+@dataclass
+class CaseWallResult:
+    case_id: str
+    records: List[CaseWallRecord] = field(default_factory=list)
+    total_size: int = 0
+    next_page_token: Optional[str] = None
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def count(self) -> int:
+        return len(self.records)
+
+
+@dataclass
+class CaseEvidenceItem:
+    evidence_type: str
+    evidence_id: str
+    attach_time: Optional[datetime] = None
+    attacher: Optional[str] = None
+    source_evidence_id: Optional[str] = None
+    source_evidence_type: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CaseEvidenceBatchResult:
+    case_id: str
+    action: str
+    evidence_items: List[CaseEvidenceItem] = field(default_factory=list)
+    total_count: int = 0
+    provenance: Dict[str, Any] = field(default_factory=dict)
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CaseDetectionCorrelationResult:
+    case_id: str
+    lookback_hours: int
+    entities_searched: List[Dict[str, Any]] = field(default_factory=list)
+    query_used: str = ""
+    detections_found: List[Dict[str, Any]] = field(default_factory=list)
+    events_found: List[Dict[str, Any]] = field(default_factory=list)
+    attached_evidences: List[CaseEvidenceItem] = field(default_factory=list)
+    attached_entities: List[Dict[str, Any]] = field(default_factory=list)
+    comment_id: Optional[str] = None
+    provenance: Dict[str, Any] = field(default_factory=dict)
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CaseInvestigation:
+    case_id: str
+    name: str
+    display_name: str
+    status: CaseStatus
+    priority: CasePriority
+    stage: str
+    create_time: Optional[datetime]
+    update_time: Optional[datetime]
+    assignee: Optional[str]
+    alert_count: int
+    alerts: List[CaseAlertSummary] = field(default_factory=list)
+    entities: List[InvolvedEntitySummary] = field(default_factory=list)
+    comments: List[CaseCommentRecord] = field(default_factory=list)
+    provenance: Dict[str, Any] = field(default_factory=dict)
+    raw_case: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def id(self) -> str:
+        return self.case_id
+
+    @property
+    def title(self) -> str:
+        return self.display_name or self.name
+
+    @property
+    def created_time(self) -> Optional[datetime]:
+        return self.create_time
+
+    @property
+    def updated_time(self) -> Optional[datetime]:
+        return self.update_time
+
+    @property
+    def involved_entities(self) -> List[InvolvedEntitySummary]:
+        return self.entities
+
+    @property
+    def environment(self) -> str:
+        return str(self.raw_case.get("environment", ""))
+
+    @property
+    def description(self) -> str:
+        return str(self.raw_case.get("description", ""))
+
+    @property
+    def is_incident(self) -> bool:
+        return bool(
+            self.raw_case.get("isIncident", False)
+            or self.raw_case.get("is_incident", False)
+            or str(self.stage).lower() == "incident"
+        )
+
+
+@dataclass
+class AlertInvestigation:
+    alert_name: str
+    case_id: str
+    display_name: str
+    priority: str
+    status: str
+    rule_name: Optional[str]
+    rule_id: Optional[str]
+    risk_score: Optional[int]
+    detection_time: Optional[datetime]
+    product: Optional[str]
+    vendor: Optional[str]
+    event_count: int
+    entities: List[InvolvedEntitySummary] = field(default_factory=list)
+    associated_events: List[Dict[str, Any]] = field(default_factory=list)
+    provenance: Dict[str, Any] = field(default_factory=dict)
+    raw_alert: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def alert_id(self) -> str:
+        """Alias for alert_name / resource identifier."""
+        return self.alert_name
+
+    @property
+    def id(self) -> str:
+        """Alias for alert_name / resource identifier."""
+        return self.alert_name
+
+
+@dataclass
+class CaseSearchQuery:
+    query_text: str = ""
+    start_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    tags: List[str] = field(default_factory=list)
+    priorities: List[str] = field(default_factory=list)
+    stages: List[str] = field(default_factory=list)
+    environments: List[str] = field(default_factory=list)
+    assigned_users: List[str] = field(default_factory=list)
+    is_important: Optional[bool] = None
+    page_size: int = 50
+    page_number: int = 0
+
+
+@dataclass
+class CaseSearchResultItem:
+    case_id: str
+    title: str
+    create_time: Optional[datetime]
+    priority: CasePriority
+    stage: str
+    tags: List[str] = field(default_factory=list)
+    products: List[str] = field(default_factory=list)
+    user_assigned: Optional[str] = None
+    is_important: bool = False
+    is_incident: bool = False
+    is_closed: bool = False
+    alerts_count: int = 0
+    environment: str = ""
+    ticket_ids: List[str] = field(default_factory=list)
+    ports: List[str] = field(default_factory=list)
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CaseSearchBatch(UniversalBatchMixin):
+    results: List[CaseSearchResultItem]
+    total_count: int
+    page_size: int
+    page_number: int
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def items(self) -> List[CaseSearchResultItem]:
+        """Uniform alias for batch results across all engine domains."""
+        return self.results
+
+
+@dataclass
+class CaseListItem:
+    """One case from the native ``.../instances/{id}/cases`` collection (``case.list``).
+
+    Field mapping (verified live, see
+    ``discovery/observations/04_case_list_native_collection.md``):
+    ``name`` -> ``case_id`` (last path segment), ``displayName`` -> ``display_name``,
+    ``createTime``/``updateTime`` (epoch-millis strings) -> UTC datetimes,
+    ``priority`` (``PRIORITY_*``) -> :class:`CasePriority`, ``status``
+    (``OPENED``/``CLOSED``) -> :class:`CaseStatus` plus the raw string in
+    ``raw_status``, ``important``/``incident`` -> ``is_important``/``is_incident``.
+    """
+    case_id: str
+    name: str
+    display_name: str
+    create_time: Optional[datetime]
+    update_time: Optional[datetime]
+    priority: CasePriority
+    status: CaseStatus
+    raw_priority: str = ""
+    raw_status: str = ""
+    stage: str = ""
+    environment: str = ""
+    assignee: Optional[str] = None
+    alert_count: int = 0
+    is_important: bool = False
+    is_incident: bool = False
+    description: str = ""
+    case_type: str = ""
+    workflow_status: str = ""
+    source: str = ""
+    last_modifying_user_id: Optional[str] = None
+    involved_suspicious_entity: bool = False
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def id(self) -> str:
+        return self.case_id
+
+    @property
+    def title(self) -> str:
+        return self.display_name
+
+    @property
+    def is_closed(self) -> bool:
+        return self.status == CaseStatus.CLOSED
+
+
+@dataclass
+class CaseListBatch(UniversalBatchMixin):
+    """Result of ``case.list``: cases plus server ``totalSize`` and paging cursor.
+
+    ``total_count`` is the server-reported ``totalSize`` for the filter (all
+    matching cases), which can exceed ``len(cases)`` when ``max_results`` capped
+    the fetch. ``next_page_token`` is non-empty when more pages remain.
+    """
+    cases: List[CaseListItem]
+    total_count: int
+    next_page_token: Optional[str] = None
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def items(self) -> List[CaseListItem]:
+        """Uniform alias for batch results across all engine domains."""
+        return self.cases
+
+    @property
+    def truncated(self) -> bool:
+        """True when more matching cases exist than were fetched."""
+        return bool(self.next_page_token)
+
+
+class TriageVerdict(str, Enum):
+    CRITICAL_ESCALATION = "CRITICAL_ESCALATION"
+    HIGH_PRIORITY_INVESTIGATION = "HIGH_PRIORITY_INVESTIGATION"
+    CONTAINMENT_REQUIRED = "CONTAINMENT_REQUIRED"
+    NOVEL_DETECTION = "NOVEL_DETECTION"
+    REPEAT_RESOLVED_DUPLICATE = "REPEAT_RESOLVED_DUPLICATE"
+    REPEAT_ACTIVE_CAMPAIGN = "REPEAT_ACTIVE_CAMPAIGN"
+    STANDARD_TRIAGE = "STANDARD_TRIAGE"
+    CLOSED_NO_ACTION = "CLOSED_NO_ACTION"
+    INFORMATIONAL = "INFORMATIONAL"
+
+
+@dataclass
+class EntityPrecedentItem:
+    """Historical case correlation for a single entity indicator."""
+    entity_identifier: str
+    entity_type: Optional[str] = None
+    prior_case_count: int = 0
+    recent_case_ids: List[str] = field(default_factory=list)
+    active_incident_count: int = 0
+    is_frequent: bool = False
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CasePrecedentSummary:
+    """Historical case precedent correlation across title and involved entities."""
+    target_case_id: str
+    title_query: str = ""
+    title_prior_case_count: int = 0
+    title_prior_case_ids: List[str] = field(default_factory=list)
+    title_closed_count: int = 0
+    title_incident_count: int = 0
+    entity_precedents: List[EntityPrecedentItem] = field(default_factory=list)
+    total_entity_matches: int = 0
+    is_novel: bool = False
+    is_repeat: bool = False
+    repeat_case_ids: List[str] = field(default_factory=list)
+    precedent_notes: List[str] = field(default_factory=list)
+    precedents_complete: bool = True
+    precedent_errors: Dict[str, str] = field(default_factory=dict)
+
+
+@dataclass
+class CaseTimelineEvent:
+    """A chronological event or milestone within a case's investigation lifecycle."""
+    timestamp: Optional[datetime]
+    event_type: str  # "CASE_CREATED", "ALERT", "PLAYBOOK", "COMMENT", "CASE_UPDATED"
+    title: str
+    description: str
+    source_id: Optional[str] = None
+    severity: Optional[str] = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CaseTimeline:
+    """A chronologically sorted sequence of events and milestones associated with a case."""
+    case_id: str
+    events: List[CaseTimelineEvent] = field(default_factory=list)
+    earliest_time: Optional[datetime] = None
+    latest_time: Optional[datetime] = None
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def event_count(self) -> int:
+        return len(self.events)
+
+
+@dataclass
+class CaseTriageAssessment:
+    case_id: str
+    title: str
+    priority: CasePriority
+    status: CaseStatus
+    stage: str
+    is_closed: bool = False
+    is_incident: bool = False
+    alert_count: int = 0
+    highest_alert_priority: str = "UNKNOWN"
+    suspicious_entity_count: int = 0
+    suspicious_entities: List[str] = field(default_factory=list)
+    comment_count: int = 0
+    latest_comment: Optional[str] = None
+    triage_verdict: TriageVerdict = TriageVerdict.STANDARD_TRIAGE
+    triage_summary: str = ""
+    recommended_actions: List[str] = field(default_factory=list)
+    suggested_agent_prompt: str = ""
+    assigned_user: Optional[str] = None
+    create_time: Optional[datetime] = None
+    update_time: Optional[datetime] = None
+    environment: str = ""
+    tags: List[str] = field(default_factory=list)
+    raw_case: Dict[str, Any] = field(default_factory=dict)
+    investigation: Optional[CaseInvestigation] = None
+    gemini_summary: Optional[CaseSummary] = None
+    precedent_summary: Optional[CasePrecedentSummary] = None
+    is_novel: bool = False
+    is_repeat: bool = False
+    prior_case_count: int = 0
+    suggested_stage_transition: Optional[str] = None
+    alert_playbook_statuses: List[AlertPlaybookStatus] = field(default_factory=list)
+    timeline: Optional[CaseTimeline] = None
+
+    @property
+    def verdict(self) -> TriageVerdict:
+        """Alias for triage_verdict."""
+        return self.triage_verdict
+
+    @property
+    def summary(self) -> str:
+        """Alias for triage_summary."""
+        return self.triage_summary
+
+    @property
+    def id(self) -> str:
+        """Alias for case_id."""
+        return self.case_id
+
+
+@dataclass
+class CaseTriageBatch(UniversalBatchMixin):
+    results: List[CaseTriageAssessment]
+    total_cases_analyzed: int = 0
+    open_cases_count: int = 0
+    closed_cases_count: int = 0
+    critical_high_count: int = 0
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def items(self) -> List[CaseTriageAssessment]:
+        """Uniform alias for batch results across all engine domains."""
+        return self.results
+
+
+@dataclass
+class CaseAiInvestigationResult:
+    """Represents the findings and escalation state of an autonomous AI case investigation."""
+    case_id: str
+    summary_state: str
+    summary_text: Optional[str] = None
+    extracted_ips: List[str] = field(default_factory=list)
+    extracted_users: List[str] = field(default_factory=list)
+    extracted_hashes: List[str] = field(default_factory=list)
+    hunt_results: Dict[str, int] = field(default_factory=dict)
+    hunt_errors: Dict[str, str] = field(default_factory=dict)
+    primary_alert_id: Optional[str] = None
+    incident_marked: bool = False
+    alert_escalated: bool = False
+    comment_posted: bool = False
+    audit_comment: Optional[str] = None
+    dry_run: bool = False
+    investigation: Optional[CaseInvestigation] = None
+    provenance: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CaseUpdateResult:
+    """Result of updating a Google SecOps case."""
+    case_id: str
+    name: str
+    assignee: Optional[str] = None
+    stage: Optional[str] = None
+    incident: Optional[bool] = None
+    priority: Optional[str] = None
+    status: Optional[str] = None
+    display_name: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+@dataclass
+class CaseAlertUpdateResult:
+    """Result of updating a Google SecOps case alert."""
+    alert_name: str
+    case_id: str
+    alert_id: str
+    priority: Optional[str] = None
+    status: Optional[str] = None
+    display_name: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+@dataclass
+class CaseAlertRecommendationJob:
+    """Async generation job handle for a Gemini AI Case Alert Recommendation."""
+    case_id: str
+    alert_id: str
+    recommendation_id: str
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class CaseAlertRecommendation:
+    """Gemini AI Case Alert Recommendation result and diagnostics."""
+    case_id: str
+    recommendation_id: str
+    state: str = "UNSPECIFIED"
+    recommendation: Optional[str] = None
+    alert_identifier_to_case_id: Dict[str, int] = field(default_factory=dict)
+    marketplace_actions_triggered_manually: List[str] = field(default_factory=list)
+    status_message: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+    fetched_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @property
+    def status(self) -> str:
+        """Alias for state."""
+        return self.state
+
+    @property
+    def id(self) -> str:
+        """Alias for recommendation_id."""
+        return self.recommendation_id
+
+
+@dataclass
+class CaseSummary:
+    """Gemini AI Case Summary containing high-level overview, reasons, and recommended next steps."""
+    case_id: str
+    state: str = "SUMMARY_STATE_UNSPECIFIED"
+    summary: Optional[str] = None
+    reasons: List[str] = field(default_factory=list)
+    next_steps: List[str] = field(default_factory=list)
+    markdown_results: Optional[Dict[str, Any]] = None
+    update_time: Optional[datetime] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+    fetched_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @property
+    def status(self) -> str:
+        """Alias for state."""
+        return self.state
+
+
+@dataclass
+class RemediationAction:
+    """An action within an AI-generated agentic response/remediation plan."""
+    name: str
+    action_id: str
+    integration_id: Optional[str] = None
+    integration_instance: Optional[str] = None
+    display_name: Optional[str] = None
+    type: Optional[str] = None
+    creator: Optional[str] = None
+    action_reasoning: Optional[str] = None
+    parameters: Dict[str, Any] = field(default_factory=dict)
+    target_entities: List[Dict[str, Any]] = field(default_factory=list)
+    additional_data: Dict[str, Any] = field(default_factory=dict)
+    metadata: Dict[str, Any] = field(default_factory=dict)
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class RemediationPlan:
+    """An AI-generated agentic response/remediation plan for a case alert."""
+    name: str
+    plan_id: str
+    alert_name: Optional[str] = None
+    case_id: Optional[int] = None
+    alert_id: Optional[str] = None
+    siem_alert_id: Optional[str] = None
+    agent_session_id: Optional[str] = None
+    state: str = "REMEDIATION_PLAN_STATE_UNSPECIFIED"
+    trigger_type: Optional[str] = None
+    status_details: Optional[str] = None
+    agent_classified_use_case: Optional[str] = None
+    plan_data: Dict[str, Any] = field(default_factory=dict)
+    planning_summary: Optional[str] = None
+    usage_metadata: Dict[str, Any] = field(default_factory=dict)
+    involved_entities: List[Dict[str, Any]] = field(default_factory=list)
+    actions: List[RemediationAction] = field(default_factory=list)
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def id(self) -> str:
+        return self.plan_id
+
+
+@dataclass
+class RemediationPlanBatch:
+    """Batch list of AI-generated remediation plans."""
+    plans: List[RemediationPlan] = field(default_factory=list)
+    total_size: int = 0
+    next_page_token: Optional[str] = None
+    case_id: Optional[int] = None
+    retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def __iter__(self):
+        return iter(self.plans)
+
+    def __len__(self) -> int:
+        return len(self.plans)
+
+    def __getitem__(self, index: int) -> RemediationPlan:
+        return self.plans[index]
+
+
+# Ergonomic Aliases
+AgenticResponseAction = RemediationAction
+
+
+AgenticResponsePlan = RemediationPlan
+
+
+AgenticResponsePlanBatch = RemediationPlanBatch
+
+
+# ==============================================================================
+# Gemini Triage & Investigation Agent (TINA) Domain Models
+# ==============================================================================
+
+class TinaVerdict(str, Enum):
+    """Verdict classification of a Gemini TINA investigation."""
+    TRUE_POSITIVE = "TRUE_POSITIVE"
+    FALSE_POSITIVE = "FALSE_POSITIVE"
+    BENIGN = "BENIGN"
+    INCONCLUSIVE = "INCONCLUSIVE"
+    UNSPECIFIED = "UNSPECIFIED"
+
+
+class TinaConfidence(str, Enum):
+    """Confidence level assigned by the Gemini Triage & Investigation Agent."""
+    HIGH_CONFIDENCE = "HIGH_CONFIDENCE"
+    LOW_CONFIDENCE = "LOW_CONFIDENCE"
+    MEDIUM_CONFIDENCE = "MEDIUM_CONFIDENCE"
+    UNSPECIFIED = "UNSPECIFIED"
+
+
+@dataclass
+class TinaStepSourceMetadata:
+    """Telemetry search and query metadata executed during an investigation step."""
+    source_type: Optional[str] = None
+    query_code: Optional[str] = None
+    time_range_start: Optional[datetime] = None
+    time_range_end: Optional[datetime] = None
+    unique_results_count: Optional[int] = None
+    total_results_count: Optional[int] = None
+    operation: Optional[str] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class TinaInvestigationStep:
+    """An individual autonomous reasoning and search step executed by TINA."""
+    name: str
+    step_id: str
+    analysis_summary: str
+    description: str
+    start_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    source_metadata: Optional[TinaStepSourceMetadata] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class TinaNextStep:
+    """Recommended follow-up analyst or automated action."""
+    title: str
+    step_type: str  # SEARCHABLE or MANUAL
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class TinaInvestigation:
+    """Complete Gemini Triage & Investigation Agent (TINA) investigation report."""
+    name: str
+    id: str
+    display_name: str
+    verdict: Optional[str] = None
+    summary: str = ""
+    status: Optional[str] = None
+    confidence: Optional[str] = None
+    start_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    notebook: Optional[str] = None
+    trigger_type: Optional[str] = None
+    publish_time: Optional[datetime] = None
+    update_time: Optional[datetime] = None
+    next_steps: List[TinaNextStep] = field(default_factory=list)
+    investigation_steps: List[TinaInvestigationStep] = field(default_factory=list)
+    alert_ids: List[str] = field(default_factory=list)
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class TinaInvestigationBatch:
+    """Paginated collection of Gemini TINA investigations."""
+    investigations: List[TinaInvestigation] = field(default_factory=list)
+    total_count: int = 0
+    next_page_token: Optional[str] = None
+    retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    def __iter__(self):
+        return iter(self.investigations)
+
+    def __len__(self) -> int:
+        return len(self.investigations)
+
+    def __getitem__(self, index: int) -> TinaInvestigation:
+        return self.investigations[index]

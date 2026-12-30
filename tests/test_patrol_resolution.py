@@ -5,8 +5,8 @@ import unittest
 
 from secops_engine_sdk.agents.core.fleet_scheduler import LEGACY_CLOUD_STATUS_ISSUE_ID, FleetScheduler
 from secops_engine_sdk.agents.core.issue_worker import OUTCOME_ESCALATED
-from secops_engine_sdk.engine.domain import (
-    IssueLifecycleStatus,
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus
+from secops_engine_sdk.agents.core.governance import (
     IssueProblem,
     IssueRouting,
     OperationalPlane,

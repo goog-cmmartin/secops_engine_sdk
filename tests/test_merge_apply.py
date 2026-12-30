@@ -25,7 +25,8 @@ from secops_engine_sdk.agents.core.proposal_manager import (
     has_executor,
 )
 from secops_engine_sdk.agents.core.work_queue import LocalWorkQueue
-from secops_engine_sdk.engine.domain import IssueLifecycleStatus, SOCIssue
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus
+from secops_engine_sdk.agents.core.governance import SOCIssue
 from secops_engine_sdk.engine.domain import FindingsRefinementSummary
 
 

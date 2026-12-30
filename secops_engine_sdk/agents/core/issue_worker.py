@@ -21,7 +21,8 @@ import os
 from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from secops_engine_sdk.agents.core.work_queue import OPERATOR_REQUEUED_OUTCOME, REOPENED_OUTCOME
-from secops_engine_sdk.engine.domain import IssueLifecycleStatus, SOCIssue
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus
+from secops_engine_sdk.agents.core.governance import SOCIssue
 
 logger = logging.getLogger(__name__)
 

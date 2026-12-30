@@ -19,18 +19,20 @@ from secops_engine_sdk.agents.core.knowledge_store import BaseKnowledgeStore, ge
 from secops_engine_sdk.agents.core.lifecycle import SELF_RESOLVABLE_STATUSES, SOCLifecycleManager
 from secops_engine_sdk.agents.core.work_queue import BaseWorkQueue
 from secops_engine_sdk.engine.domain import (
-    AuthorityTier,
     CommunicationClass,
     CommunicationPolicy,
-    IssueGovernance,
-    IssueProblem,
-    IssueRouting,
     IssueSeverity,
     Observation,
     ObserverRef,
+    SubjectRef,
+)
+from secops_engine_sdk.agents.core.governance import (
+    AuthorityTier,
+    IssueGovernance,
+    IssueProblem,
+    IssueRouting,
     OperationalPlane,
     SOCIssue,
-    SubjectRef,
     VerificationProof,
 )
 

@@ -197,7 +197,8 @@ class TestCuratedDetectionsLiveOffline(unittest.TestCase):
 
         target_files = [
             os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "workflows", "curated_detections.py"),
-            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "domain.py"),
+            *sorted(glob.glob(os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "domain", "*.py"))),
+            os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "agents", "core", "governance.py"),
             *sorted(glob.glob(os.path.join(os.path.dirname(__file__), "..", "secops_engine_sdk", "engine", "facade", "*.py"))),
         ]
 

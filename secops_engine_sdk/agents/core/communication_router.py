@@ -13,12 +13,8 @@ import logging
 import os
 from typing import Any, Callable, Dict, List, Optional
 
-from secops_engine_sdk.engine.domain import (
-    CommunicationClass,
-    CommunicationPolicy,
-    Observation,
-    SOCIssue,
-)
+from secops_engine_sdk.engine.domain import CommunicationClass, CommunicationPolicy, Observation
+from secops_engine_sdk.agents.core.governance import SOCIssue
 from secops_engine_sdk.agents.core.knowledge_store import BaseKnowledgeStore, get_knowledge_store
 from secops_engine_sdk.agents.core.lifecycle import SOCLifecycleManager
 from secops_engine_sdk.agents.core.work_queue import BaseWorkQueue, get_work_queue

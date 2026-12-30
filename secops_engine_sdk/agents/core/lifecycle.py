@@ -10,12 +10,11 @@ import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from secops_engine_sdk.engine.domain import (
+from secops_engine_sdk.engine.domain import IssueLifecycleStatus, IssueSeverity
+from secops_engine_sdk.agents.core.governance import (
     AgentCapabilityProfile,
     AuthorityTier,
     ChangeRecord,
-    IssueLifecycleStatus,
-    IssueSeverity,
     IssueSource,
     Lease,
     OperationalPlane,

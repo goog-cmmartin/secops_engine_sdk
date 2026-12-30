@@ -34,7 +34,12 @@ from secops_engine_sdk.agents.core.proposal_manager import (
     ProposalManager,
 )
 from secops_engine_sdk.agents.core.work_queue import BaseWorkQueue
-from secops_engine_sdk.engine.domain import AgentCapabilityProfile, Lease, OperationalPlane, SOCIssue
+from secops_engine_sdk.agents.core.governance import (
+    AgentCapabilityProfile,
+    Lease,
+    OperationalPlane,
+    SOCIssue,
+)
 from secops_engine_sdk.engine.facade import SecOpsEngine
 from secops_engine_sdk.engine.registry import WorkflowCapability
 from secops_engine_sdk._resources import package_path

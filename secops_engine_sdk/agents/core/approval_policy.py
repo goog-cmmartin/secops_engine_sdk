@@ -13,7 +13,7 @@ Rules:
 
 from typing import Optional
 
-from secops_engine_sdk.engine.domain import AuthorityTier
+from secops_engine_sdk.agents.core.governance import AuthorityTier
 
 # Actions whose payload a preflight can verify (YARA-L/CBN compiler, or
 # :testFindingsRefinement for refinement queries).

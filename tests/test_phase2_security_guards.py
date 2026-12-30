@@ -160,7 +160,7 @@ class Phase2HostAndAdapterGuardsTest(unittest.TestCase):
 
 class Phase2LifecycleAndWebSecurityTest(unittest.TestCase):
     def test_h3_lifecycle_decide_issue_rejects_agent_approver(self):
-        from secops_engine_sdk.engine.domain import SOCIssue
+        from secops_engine_sdk.agents.core.governance import SOCIssue
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

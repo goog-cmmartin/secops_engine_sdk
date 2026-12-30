@@ -39,7 +39,8 @@ from secops_engine_sdk.engine.workflows.parser import (
 )
 from secops_engine_sdk.engine.workflows.parser_health import AuditParserHealthWorkflow
 from secops_engine_sdk.engine.workflows.parser_lifecycle import ParserLifecycleWorkflow
-from secops_engine_sdk.engine.domain import ParserWriteResult
+from secops_engine_sdk.engine.workflows.parser_extension_lifecycle import ParserExtensionLifecycleWorkflow
+from secops_engine_sdk.engine.domain import ParserExtensionWriteResult, ParserWriteResult
 from secops_engine_sdk.engine.workflows.timestamp_integrity import TimestampIntegrityWorkflow
 from secops_engine_sdk.engine.workflows.rule_decay import (
     AuditUdmFieldPopulationWorkflow,
@@ -74,6 +75,7 @@ class IngestionMixin:
         "_get_parser_wf": lambda e: GetParserDetailWorkflow(e.adapter),
         "_run_parser_wf": lambda e: RunParserWorkflow(e.adapter),
         "_parser_lifecycle_wf": lambda e: ParserLifecycleWorkflow(e.adapter, run_parser_workflow=e._run_parser_wf),
+        "_parser_extension_lifecycle_wf": lambda e: ParserExtensionLifecycleWorkflow(e.adapter),
         "_diagnose_unparsed_wf": lambda e: FindUnparsedLogsAndDiagnoseWorkflow(e.adapter),
         "_search_parser_extensions_wf": lambda e: SearchParserExtensionsWorkflow(e.adapter),
         "_get_parser_extension_wf": lambda e: GetParserExtensionDetailWorkflow(e.adapter),
@@ -337,12 +339,15 @@ class IngestionMixin:
         wait_for_validation: bool = True,
         timeout_s: float = 60.0,
         sample_logs: Optional[List[str]] = None,
+        validation_skipped: bool = False,
     ) -> ParserWriteResult:
         """Creates a custom parser (INACTIVE). Activate it separately with ``activate_parser``.
 
         ``sample_logs`` (up to 50) are run through the code first; any failure aborts
-        before anything is created. Keep the returned ``parser_id``: list endpoints can
-        omit parsers of log types without ingestion.
+        before anything is created. ``validation_skipped=True`` skips the 30-day log
+        validation (needed when the log type has no recent logs; syntax is still checked).
+        Keep the returned ``parser_id``: list endpoints can omit parsers of log types
+        without ingestion.
         """
         return self._parser_lifecycle_wf.create(
             log_type=log_type,
@@ -351,6 +356,7 @@ class IngestionMixin:
             wait_for_validation=wait_for_validation,
             timeout_s=timeout_s,
             sample_logs=sample_logs,
+            validation_skipped=validation_skipped,
         )
 
     @capability(
@@ -420,6 +426,87 @@ class IngestionMixin:
     def delete_parser(self, log_type: str, parser_id: str, force: bool = False) -> ParserWriteResult:
         """Deletes a custom parser."""
         return self._parser_lifecycle_wf.delete(log_type=log_type, parser_id=parser_id, force=force)
+
+    @capability(
+        capability_id="parser.extensions.create",
+        name="Create Parser Extension",
+        description=(
+            "Creates a parser extension (CBN snippet + sample log) for a log type after a dry run against the "
+            "active parser, and waits for server validation (VALIDATED / REJECTED, with error messages). "
+            "JavaScript 'code' snippets are refused; validation_skipped for log types without recent logs."
+        ),
+        category="parser",
+        mcp_tool_name="create_parser_extension",
+        composed=False,
+        side_effects=["create_parser_extension"],
+        evidence_path="evidence/parser/extension_create",
+    )
+    def create_parser_extension(
+        self,
+        log_type: str,
+        cbn_snippet: str,
+        sample_log: str,
+        extra_sample_logs: Optional[List[str]] = None,
+        validation_skipped: bool = False,
+        dry_run: bool = True,
+        wait_for_validation: bool = True,
+        timeout_s: float = 180.0,
+        force: bool = False,
+        dry_run_parser_id: Optional[str] = None,
+    ) -> ParserExtensionWriteResult:
+        """Creates a parser extension (not yet LIVE; activate it with ``activate_parser_extension``).
+
+        The snippet and samples are first run through the log type's active parser
+        (``dry_run``); failures abort unless ``force``. Server validation replays up to
+        10,000 logs from the last 30 days; a log type with none is REJECTED unless
+        ``validation_skipped=True``. ``dry_run_parser_id`` picks the parser for the dry
+        run when the active one is not listed.
+        """
+        return self._parser_extension_lifecycle_wf.create(
+            log_type=log_type,
+            cbn_snippet=cbn_snippet,
+            sample_log=sample_log,
+            extra_sample_logs=extra_sample_logs,
+            validation_skipped=validation_skipped,
+            dry_run=dry_run,
+            wait_for_validation=wait_for_validation,
+            timeout_s=timeout_s,
+            force=force,
+            dry_run_parser_id=dry_run_parser_id,
+        )
+
+    @capability(
+        capability_id="parser.extensions.activate",
+        name="Activate Parser Extension",
+        description=(
+            "Makes a validated (or validation-skipped) parser extension LIVE; the previously LIVE extension "
+            "for the log type becomes ARCHIVED. REJECTED extensions are refused unless forced."
+        ),
+        category="parser",
+        mcp_tool_name="activate_parser_extension",
+        composed=False,
+        side_effects=["write_parser_extension_state"],
+        evidence_path="evidence/parser/extension_activate",
+    )
+    def activate_parser_extension(self, log_type: str, extension_id: str, force: bool = False,
+                                  timeout_s: float = 180.0) -> ParserExtensionWriteResult:
+        """Activates an extension; ``archived_extension_ids`` names the one it replaced."""
+        return self._parser_extension_lifecycle_wf.activate(log_type=log_type, extension_id=extension_id,
+                                                            force=force, timeout_s=timeout_s)
+
+    @capability(
+        capability_id="parser.extensions.delete",
+        name="Delete Parser Extension",
+        description="Deletes a parser extension, LIVE included (extensions have no deactivate).",
+        category="parser",
+        mcp_tool_name="delete_parser_extension",
+        composed=False,
+        side_effects=["delete_parser_extension"],
+        evidence_path="evidence/parser/extension_delete",
+    )
+    def delete_parser_extension(self, log_type: str, extension_id: str) -> ParserExtensionWriteResult:
+        """Deletes a parser extension."""
+        return self._parser_extension_lifecycle_wf.delete(log_type=log_type, extension_id=extension_id)
 
     @capability(
         capability_id="parser.diagnose_unparsed",

@@ -15,6 +15,8 @@ Behaviour verified live on gus-sdl (2026-12-30, CUSTOM_CSV_LOG and BRO_JSON):
   deleting an ACTIVE parser needs ``force`` (else an opaque 400).
 - list endpoints can omit parsers of log types without ingestion, so "previously
   active" is best effort; keep the IDs these methods return.
+- ``validation_skipped=True`` gives stage VALIDATION_SKIPPED, which can be activated
+  (needed for log types with no logs in the last 30 days).
 """
 
 import base64
@@ -24,6 +26,10 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from secops_engine_sdk.engine.domain import ParserWriteResult
 
 PENDING_STAGES = ("NEW", "VALIDATING")
+SKIPPED_WARNING = (
+    "Validation against the last 30 days of logs was skipped (syntax is still checked). Google may "
+    "deactivate a problematic parser or extension; test with sample logs first."
+)
 MAX_SAMPLE_LOGS = 50
 
 
@@ -130,6 +136,7 @@ class ParserLifecycleWorkflow:
         wait_for_validation: bool = True,
         timeout_s: float = 60.0,
         sample_logs: Optional[Sequence[str]] = None,
+        validation_skipped: bool = False,
     ) -> ParserWriteResult:
         log_type = _require_log_type(log_type)
         if not isinstance(parser_code, str) or not parser_code.strip():
@@ -153,14 +160,21 @@ class ParserLifecycleWorkflow:
                     f"Parser failed {len(failures)} of {len(logs)} sample log(s); not created. First error: {failures[0]}"
                 )
         cbn_b64 = base64.b64encode(parser_code.encode("utf-8")).decode("ascii")
-        created = self.adapter.create_parser(log_type, cbn_b64, validated_on_empty_logs=validated_on_empty_logs)
+        extra: Dict[str, Any] = {"validation_skipped": True} if validation_skipped else {}
+        created = self.adapter.create_parser(log_type, cbn_b64, validated_on_empty_logs=validated_on_empty_logs, **extra)
         pid = _pid(created)
         if not pid:
             raise RuntimeError(f"create_parser returned no parser name: {created!r}")
         warnings = ["Keep this parser ID: list endpoints can omit parsers of log types without ingestion."]
+        if validation_skipped:
+            warnings.append(SKIPPED_WARNING)
         if not wait_for_validation:
             return self._result("create", log_type, pid, created, warnings=warnings)
-        v = self.wait_for_validation(log_type, pid, timeout_s=timeout_s)
+        try:
+            v = self.wait_for_validation(log_type, pid, timeout_s=timeout_s)
+        except Exception as ex:
+            # Never lose the ID of something that now exists on the tenant.
+            raise RuntimeError(f"Parser {pid} was created for {log_type}, but reading its validation failed: {ex}") from ex
         if v["timed_out"]:
             warnings.append(f"Validation still {v['stage']} after {timeout_s}s.")
         elif v["verdict"] == "FAIL" or v["stage"] == "FAILED":

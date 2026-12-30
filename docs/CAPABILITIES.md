@@ -5,7 +5,7 @@
 
 _Generated 2026-12-30 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**252 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**255 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2026-12-30 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 47 |
-| primitive | 45 |
+| primitive | 48 |
 | query | 160 |
-| **total** | **252** |
+| **total** | **255** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 63 |
 | bounded | 40 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 92 |
+| (n/a — workflows/primitive) | 95 |
 
 ## Workflows
 
@@ -361,7 +361,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `soc.briefing.posture_snapshot` | query | `single` | `generate_posture_snapshot` | Compiles complete tenant operational posture, subsystem health indicators, assertion freshness distributions, and surfaced Knowledge Gaps. |
 | `soc.briefing.shift_handover` | query | `single` | `generate_shift_briefing` | Deterministically aggregates work queue deltas, resolved issues, active agent leases, applied changes, and verified healthy baselines into a shift briefing. |
 
-### parser  (14: workflow=2, primitive=5, query=7)
+### parser  (17: workflow=2, primitive=8, query=7)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -372,6 +372,9 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `parser.create` | primitive | — | `create_parser` | Creates an INACTIVE custom parser for a log type from plain-text parser (CBN) code, optionally testing sample logs first, and waits for server validation (PASS/FAIL). |
 | `parser.deactivate` | primitive | — | `deactivate_parser` | Deactivates an ACTIVE parser. Deactivating a custom parser falls back to the prebuilt parser; with no prebuilt parser (logs would go unparsed) or for a prebuilt parser it needs force. |
 | `parser.delete` | primitive | — | `delete_parser` | Deletes a CUSTOM parser; an ACTIVE parser needs force=True. Prebuilt parsers are refused. |
+| `parser.extensions.activate` | primitive | — | `activate_parser_extension` | Makes a validated (or validation-skipped) parser extension LIVE; the previously LIVE extension for the log type becomes ARCHIVED. REJECTED extensions are refused unless forced. |
+| `parser.extensions.create` | primitive | — | `create_parser_extension` | Creates a parser extension (CBN snippet + sample log) for a log type after a dry run against the active parser, and waits for server validation (VALIDATED / REJECTED, with error messages). JavaScript 'code' snippets are refused; validation_skipped for log types without recent logs. |
+| `parser.extensions.delete` | primitive | — | `delete_parser_extension` | Deletes a parser extension, LIVE included (extensions have no deactivate). |
 | `parser.extensions.get` | query | `single` | `get_parser_extension` | Retrieves full parser extension configuration, decoded snippet, and test log. |
 | `parser.extensions.search` | query | `unbounded` | `search_parser_extensions` | Discovers parser extensions and dynamic parsing configurations across log types. |
 | `parser.get` | query | `single` | `get_parser` | Retrieves complete parser metadata and decoded Logstash CBN filter code. |

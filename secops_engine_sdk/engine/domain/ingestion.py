@@ -350,6 +350,30 @@ class ParserWriteResult:
 
 
 @dataclass
+class ParserExtensionWriteResult:
+    """Outcome of a parser extension write (create, activate, delete).
+
+    ``validation_errors`` holds the server's error messages (fetched from the report
+    error collections). ``archived_extension_ids`` lists extensions that were LIVE and
+    became ARCHIVED when this one was activated (one LIVE extension per log type).
+    """
+    action: str
+    log_type: str
+    extension_id: str
+    extension_name: str = ""
+    state: Optional[str] = None
+    validation_verdict: Optional[str] = None
+    validation_errors: List[str] = field(default_factory=list)
+    validation_skipped: bool = False
+    dry_run_results: List[Dict[str, Any]] = field(default_factory=list)
+    live_extension_ids: List[str] = field(default_factory=list)
+    archived_extension_ids: List[str] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    raw: Dict[str, Any] = field(default_factory=dict)
+    performed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+@dataclass
 class ParserBatch(UniversalBatchMixin):
     """Container for parser discovery results."""
     parsers: List[ParserSummary]

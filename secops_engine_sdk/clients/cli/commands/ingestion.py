@@ -102,6 +102,8 @@ def add_parser_parser(subparsers):
     parser_create.add_argument("--no-validate-empty", action="store_true",
                                help="Send validated_on_empty_logs=false")
     parser_create.add_argument("--no-wait", action="store_true", help="Do not wait for server validation")
+    parser_create.add_argument("--skip-validation", action="store_true",
+                               help="Skip the 30-day log validation (log types without recent logs)")
     parser_create.add_argument("--json", action="store_true", help="Output JSON")
 
     parser_copy = parser_sub.add_parser("copy", help="Copy a prebuilt parser (the copy becomes ACTIVE immediately)")
@@ -119,6 +121,30 @@ def add_parser_parser(subparsers):
         sub.add_argument("log_type")
         sub.add_argument("parser_id")
         sub.add_argument("--force", action="store_true", help="Override the safety check")
+        sub.add_argument("--json", action="store_true", help="Output JSON")
+
+    ext_create = parser_sub.add_parser("extension-create",
+                                       help="Create a parser extension from a CBN snippet (dry run + validation)")
+    ext_create.add_argument("log_type")
+    ext_create.add_argument("--snippet-file", required=True, help="Path to the extension CBN snippet")
+    ext_create.add_argument("--log-file", required=True, help="Path to one raw sample log the snippet applies to")
+    ext_create.add_argument("--sample-file", action="append", default=[],
+                            help="Extra raw sample log file for the dry run (repeatable)")
+    ext_create.add_argument("--skip-validation", action="store_true",
+                            help="Skip the 30-day log validation (log types without recent logs)")
+    ext_create.add_argument("--no-dry-run", action="store_true", help="Skip the dry run against the active parser")
+    ext_create.add_argument("--no-wait", action="store_true", help="Do not wait for server validation")
+    ext_create.add_argument("--force", action="store_true", help="Create even if the dry run fails")
+    ext_create.add_argument("--json", action="store_true", help="Output JSON")
+    for verb, help_text in (
+        ("extension-activate", "Make a parser extension LIVE (archives the current LIVE extension)"),
+        ("extension-delete", "Delete a parser extension (LIVE included)"),
+    ):
+        sub = parser_sub.add_parser(verb, help=help_text)
+        sub.add_argument("log_type")
+        sub.add_argument("extension_id")
+        if verb == "extension-activate":
+            sub.add_argument("--force", action="store_true", help="Activate even if REJECTED")
         sub.add_argument("--json", action="store_true", help="Output JSON")
 
     parser_diag = parser_sub.add_parser("diagnose-unparsed", help="Find unparsed raw logs and test them against active parser to diagnose ingestion errors")
@@ -500,6 +526,50 @@ def run_parser_cli(args):
             print(f"Error retrieving parser setting: {e}", file=sys.stderr)
             sys.exit(1)
 
+    elif args.parser_action in ("extension-create", "extension-activate", "extension-delete"):
+        try:
+            if args.parser_action == "extension-create":
+                with open(args.snippet_file, encoding="utf-8") as fh:
+                    snippet = fh.read()
+                with open(args.log_file, encoding="utf-8") as fh:
+                    sample = fh.read().rstrip("\n")
+                extras = []
+                for path in args.sample_file:
+                    with open(path, encoding="utf-8") as fh:
+                        extras.append(fh.read().rstrip("\n"))
+                xres = engine.create_parser_extension(
+                    args.log_type, snippet, sample, extra_sample_logs=extras or None,
+                    validation_skipped=args.skip_validation, dry_run=not args.no_dry_run,
+                    wait_for_validation=not args.no_wait, force=args.force)
+            elif args.parser_action == "extension-activate":
+                xres = engine.activate_parser_extension(args.log_type, args.extension_id, force=args.force)
+            else:
+                xres = engine.delete_parser_extension(args.log_type, args.extension_id)
+        except (ValueError, OSError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
+        if args.json:
+            import json as json_mod
+            from dataclasses import asdict
+
+            xrow = asdict(xres)
+            xrow.pop("raw", None)
+            print(json_mod.dumps(xrow, indent=2, default=str))
+            return
+        print(f"\n[{xres.action.upper()}] {xres.log_type} extension {xres.extension_id}")
+        print(f"     State      : {xres.state or '-'}" + (" (validation skipped)" if xres.validation_skipped else ""))
+        if xres.validation_verdict:
+            print(f"     Verdict    : {xres.validation_verdict}")
+        for err in xres.validation_errors:
+            print(f"     Error      : {err}")
+        for dr in xres.dry_run_results:
+            print(f"     Dry run    : {'ok' if dr.get('ok') else 'FAILED'} ({dr.get('events')} event(s))")
+        if xres.archived_extension_ids:
+            print(f"     Archived   : {', '.join(xres.archived_extension_ids)}")
+        for warning in xres.warnings:
+            print(f"     Note       : {warning}")
+        print()
+
     elif args.parser_action in ("create", "copy", "activate", "deactivate", "delete"):
         try:
             if args.parser_action == "create":
@@ -510,7 +580,8 @@ def run_parser_cli(args):
                     with open(path, encoding="utf-8") as fh:
                         samples.append(fh.read().rstrip("\n"))
                 res = engine.create_parser(args.log_type, code, validated_on_empty_logs=not args.no_validate_empty,
-                                           wait_for_validation=not args.no_wait, sample_logs=samples or None)
+                                           wait_for_validation=not args.no_wait, sample_logs=samples or None,
+                                           validation_skipped=args.skip_validation)
             elif args.parser_action == "copy":
                 res = engine.copy_parser(args.log_type, args.parser_id, confirm_activation=args.yes)
             elif args.parser_action == "activate":

@@ -15487,6 +15487,118 @@
    "__repr__": "(self)"
   }
  },
+ "ParserExtensionWriteResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "action",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "log_type",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "extension_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "extension_name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "state",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "validation_verdict",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "validation_errors",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "validation_skipped",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "dry_run_results",
+    "repr": true,
+    "type": "List[Dict[str, Any]]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "live_extension_ids",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "archived_extension_ids",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   },
+   {
+    "default_factory": "ParserExtensionWriteResult.<lambda>",
+    "init": true,
+    "name": "performed_at",
+    "repr": true,
+    "type": "datetime"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, action: str, log_type: str, extension_id: str, extension_name: str = '', state: Optional[str] = None, validation_verdict: Optional[str] = None, validation_errors: List[str] = <factory>, validation_skipped: bool = False, dry_run_results: List[Dict[str, Any]] = <factory>, live_extension_ids: List[str] = <factory>, archived_extension_ids: List[str] = <factory>, warnings: List[str] = <factory>, raw: Dict[str, Any] = <factory>, performed_at: datetime = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "ParserHealthFinding": {
   "bases": [
    "object"

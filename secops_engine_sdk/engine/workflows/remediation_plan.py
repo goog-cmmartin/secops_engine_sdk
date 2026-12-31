@@ -265,6 +265,7 @@ class ListRemediationPlanActionsWorkflow:
         self,
         plan_id: Union[str, int],
         include_instance_status: bool = True,
+        include_last_execution: bool = True,
     ) -> RemediationPlanActionBatch:
         pid = normalize_plan_id(plan_id)
         plan = parse_remediation_plan(self.adapter.get_remediation_plan(pid))  # 404 propagates
@@ -291,6 +292,23 @@ class ListRemediationPlanActionsWorkflow:
                 action.instance_display_name = inst.display_name if inst else None
                 action.runnable = bool(inst and inst.is_configured)
 
+        executions_seen: Optional[int] = None
+        if include_last_execution and actions:
+            # Latest execution per action; errors propagate (no silent "never ran").
+            res_ex = self.adapter.list_remediation_action_executions(pid, page_size=1000)
+            records = [parse_action_execution(r) for r in res_ex.get("remediationActionExecutions") or []]
+            executions_seen = len(records)
+            latest: Dict[str, RemediationActionExecution] = {}
+            for rec in records:
+                prev = latest.get(rec.action_id)
+                if prev is None or int(rec.plan_execution_id or 0) >= int(prev.plan_execution_id or 0):
+                    latest[rec.action_id] = rec
+            for action in actions:
+                rec = latest.get(action.action_id)
+                if rec is not None:
+                    action.last_execution_state = rec.state
+                    action.last_execution_message = rec.message
+
         return RemediationPlanActionBatch(
             actions=actions,
             plan_id=pid,
@@ -304,10 +322,13 @@ class ListRemediationPlanActionsWorkflow:
             instance_status_included=include_instance_status,
             provenance={
                 "endpoints": ["remediationPlans/{plan_id}", "remediationPlans/{plan_id}/remediationActions"]
-                + (["integrations/-/integrationInstances"] if include_instance_status else []),
+                + (["integrations/-/integrationInstances"] if include_instance_status else [])
+                + (["remediationPlans/{plan_id}/remediationActions/-/remediationActionExecutions"]
+                   if include_last_execution else []),
                 "actions_listed": len(actions),
                 "plan_embedded_action_count": len(plan.actions),
                 "integration_instances_seen": instances_seen,
+                "executions_seen": executions_seen,
             },
         )
 

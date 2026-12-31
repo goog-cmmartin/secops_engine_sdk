@@ -71,6 +71,10 @@ class _FakeAdapter:
         self.calls.append(("list_actions", plan_id, page_size, page_token))
         return {"remediationActions": self.actions, "totalSize": len(self.actions)} if self.actions else {}
 
+    def list_remediation_action_executions(self, plan_id, action_id=None, include_all_executions=False, page_size=None):
+        # Added with include_last_execution (default on); not recorded so existing call assertions hold.
+        return {}
+
 
 class _FakeInstances:
     def __init__(self, instances: List[IntegrationInstance], error: Optional[Exception] = None):
@@ -220,7 +224,8 @@ class FacadeAndCapability(unittest.TestCase):
         recorder = MagicMock()
         engine._wf_cache["_list_remediation_plan_actions_wf"] = recorder
         engine.list_remediation_plan_actions("1000", include_instance_status=False)
-        self.assertEqual(recorder.execute.call_args.kwargs, {"plan_id": "1000", "include_instance_status": False})
+        self.assertEqual(recorder.execute.call_args.kwargs, {"plan_id": "1000", "include_instance_status": False,
+                                                              "include_last_execution": True})
 
     def test_deprecated_alias_returns_list_and_warns_on_paging_args(self) -> None:
         engine = _engine()
@@ -274,7 +279,7 @@ class CliCommand(unittest.TestCase):
         text = self._run(["case", "remediation-actions", "1000"], self._batch())
         self.assertEqual(self._kwargs.args, ("1000",))
         self.assertTrue(self._kwargs.kwargs["include_instance_status"])
-        for expected in ("[AI] [READY env=*]", "[ANALYST][GENERATED] [NO INSTANCE REF]", "[INSTANCE MISSING]",
+        for expected in ("[AI] [CONFIGURED env=*]", "[ANALYST][GENERATED] [NO INSTANCE REF]", "[INSTANCE MISSING]",
                          "[UNCONFIGURED]", "status: Planned", "'password': '[MASKED]'", "'api_token': '[MASKED]'",
                          "'change Password At Next Login': 'true'", "user@example.com"):
             self.assertIn(expected, text)
@@ -293,7 +298,7 @@ class CliCommand(unittest.TestCase):
         batch.instance_status_included = False
         text = self._run(["case", "remediation-actions", "1000", "--no-instance-status"], batch)
         self.assertFalse(self._kwargs.kwargs["include_instance_status"])
-        self.assertNotIn("[READY", text)
+        self.assertNotIn("[CONFIGURED", text)
 
 
 if __name__ == "__main__":

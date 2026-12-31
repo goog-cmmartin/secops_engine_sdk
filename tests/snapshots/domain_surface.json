@@ -18579,11 +18579,25 @@
     "name": "runnable",
     "repr": true,
     "type": "Optional[bool]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "last_execution_state",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "last_execution_message",
+    "repr": true,
+    "type": "Optional[str]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, name: str, action_id: str, integration_id: Optional[str] = None, integration_instance: Optional[str] = None, display_name: Optional[str] = None, type: Optional[str] = None, creator: Optional[str] = None, action_reasoning: Optional[str] = None, parameters: Dict[str, Any] = <factory>, target_entities: List[Dict[str, Any]] = <factory>, additional_data: Dict[str, Any] = <factory>, metadata: Dict[str, Any] = <factory>, created_at: Optional[datetime] = None, updated_at: Optional[datetime] = None, raw: Dict[str, Any] = <factory>, instance_found: Optional[bool] = None, instance_configured: Optional[bool] = None, instance_environment: Optional[str] = None, instance_display_name: Optional[str] = None, runnable: Optional[bool] = None) -> None",
+   "__init__": "(self, name: str, action_id: str, integration_id: Optional[str] = None, integration_instance: Optional[str] = None, display_name: Optional[str] = None, type: Optional[str] = None, creator: Optional[str] = None, action_reasoning: Optional[str] = None, parameters: Dict[str, Any] = <factory>, target_entities: List[Dict[str, Any]] = <factory>, additional_data: Dict[str, Any] = <factory>, metadata: Dict[str, Any] = <factory>, created_at: Optional[datetime] = None, updated_at: Optional[datetime] = None, raw: Dict[str, Any] = <factory>, instance_found: Optional[bool] = None, instance_configured: Optional[bool] = None, instance_environment: Optional[str] = None, instance_display_name: Optional[str] = None, runnable: Optional[bool] = None, last_execution_state: Optional[str] = None, last_execution_message: Optional[str] = None) -> None",
    "__repr__": "(self)",
    "final_risk_score": "property",
    "status": "property",

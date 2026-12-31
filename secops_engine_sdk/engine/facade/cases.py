@@ -950,8 +950,12 @@ class CasesMixin:
         mcp_tool_name="get_alert_latest_tina_investigation",
         evidence_path="evidence/investigation/tina_alert_latest",
     )
-    def get_alert_latest_tina_investigation(self, alert_id: str) -> Optional[TinaInvestigation]:
-        """Retrieves the latest Gemini TINA investigation for a specific alert ID."""
+    def get_alert_latest_tina_investigation(self, alert_id: Any) -> Optional[TinaInvestigation]:
+        """Retrieves the latest Gemini TINA investigation for an alert.
+
+        ``alert_id`` is a SIEM alert ID (``de_``/``sa_``), a SOAR case alert identifier, a
+        ``CaseAlertSummary`` (its ``siem_alert_id``) or a raw case alert dict.
+        """
         return self._get_alert_latest_tina_investigation_wf.execute(alert_id=alert_id)
 
     @capability(

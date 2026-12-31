@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -114,6 +115,21 @@ class CaseAlertSummary:
         key or an alert title. It does NOT address the alert in SOAR APIs: use
         ``name`` (resource path) or ``case_id`` + ``case_alert_id`` for those."""
         return self.identifier or self.name
+
+    @property
+    def siem_alert_id(self) -> Optional[str]:
+        """SIEM alert ID (``de_<uuid>`` for detections, ``sa_<uuid>`` for SOAR-created alerts).
+
+        Read from the case alert's ``siemAlertId`` (verified live 2026-12-31: present on every
+        sampled case alert and equal to the ``_DE_<UUID>__`` part of ``identifier`` for
+        detections); falls back to parsing ``identifier``.
+        """
+        value = (self.raw or {}).get("siemAlertId")
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        m = re.search(r"(?:^|_)DE_([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})(?:__|$)",
+                      self.identifier or "")
+        return "de_" + m.group(1).lower() if m else None
 
     def _name_segment_after(self, collection: str) -> Optional[str]:
         parts = (self.name or "").strip("/").split("/")
@@ -327,6 +343,14 @@ class CaseInvestigation:
 
 @dataclass
 class AlertInvestigation:
+    """A case alert with its entities and, when requested, the detection's UDM events.
+
+    Each ``associated_events`` item is a ``UDMEvent`` holding ``{"label", "id", "event"}``:
+    ``label`` is the rule's event variable, ``id`` the event reference and ``event`` the
+    enriched UDM event. Because ``UDMEvent`` reads through the ``event`` key, both
+    ``item["event"]["metadata"]`` and ``item["metadata"]`` work, as do ``item.event_type``,
+    ``item.timestamp`` and ``item.get_field("principal.hostname")``.
+    """
     alert_name: str
     case_id: str
     display_name: str
@@ -390,6 +414,16 @@ class CaseSearchResultItem:
     ticket_ids: List[str] = field(default_factory=list)
     ports: List[str] = field(default_factory=list)
     raw: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def alert_count(self) -> int:
+        """Alias of ``alerts_count``, matching ``CaseListItem`` and ``CaseInvestigation``."""
+        return self.alerts_count
+
+    @property
+    def display_name(self) -> str:
+        """Alias of ``title``, matching ``CaseListItem`` and ``CaseInvestigation``."""
+        return self.title
 
 
 @dataclass
@@ -519,6 +553,9 @@ class CasePrecedentSummary:
     precedent_notes: List[str] = field(default_factory=list)
     precedents_complete: bool = True
     precedent_errors: Dict[str, str] = field(default_factory=dict)
+    # Entities searched for precedents and why others were not (type, noisy, over_limit).
+    entities_searched_count: int = 0
+    entities_skipped: Dict[str, int] = field(default_factory=dict)
 
 
 @dataclass
@@ -596,6 +633,11 @@ class CaseTriageAssessment:
     def id(self) -> str:
         """Alias for case_id."""
         return self.case_id
+
+    @property
+    def display_name(self) -> str:
+        """Alias of ``title``, matching ``CaseListItem`` and ``CaseInvestigation``."""
+        return self.title
 
 
 @dataclass

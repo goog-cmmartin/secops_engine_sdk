@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from secops_engine_sdk.engine.domain import (
     AlertInvestigation,
+    UDMEvent,
     InvolvedEntitySummary,
 )
 from secops_engine_sdk.engine.parsing import parse_timestamp, parse_timestamp as _parse_timestamp
@@ -27,10 +28,10 @@ class InvestigateAlertWorkflow:
         """
         identifier = raw_alert.get("identifier") or ""
         try:
-            siem_id = resolve_siem_alert_id(identifier)
+            siem_id = resolve_siem_alert_id(raw_alert)  # siemAlertId first, then the identifier
         except ValueError:
-            return None, [], (f"Alert identifier {identifier!r} has no SIEM detection ID (de_<uuid>); "
-                              "events are only available for SIEM detection alerts.")
+            return None, [], (f"Alert identifier {identifier!r} has no SIEM detection ID (de_<uuid>) or SIEM alert "
+                              "ID (sa_<uuid>); events are only available for SIEM alerts.")
         try:
             siem_alert = self.adapter.get_siem_alert(siem_id)
         except Exception as ex:  # noqa: BLE001 - reported on the result, alert data still returned
@@ -40,7 +41,7 @@ class InvestigateAlertWorkflow:
             for ref in element.get("references") or []:
                 udm = ref.get("event")
                 if isinstance(udm, dict):
-                    events.append({"label": element.get("label"), "id": ref.get("id"), "event": udm})
+                    events.append(UDMEvent({"label": element.get("label"), "id": ref.get("id"), "event": udm}))
         return siem_id, events, None
 
     def execute(self, alert_name: str, include_events: bool = True) -> AlertInvestigation:

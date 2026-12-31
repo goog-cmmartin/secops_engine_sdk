@@ -26,6 +26,50 @@ from secops_engine_sdk.engine.domain import (
 from secops_engine_sdk.engine.workflows.case_actions import GetCaseSummaryWorkflow
 from secops_engine_sdk.engine.workflows.case_investigation import InvestigateCaseWorkflow
 from secops_engine_sdk.engine.workflows.case_search import SearchCasesWorkflow
+from secops_engine_sdk.engine.workflows.correlate_silent_detections import is_noisy_entity
+
+# Precedent search runs one legacy case search per entity, a low-QPS endpoint (field report:
+# ~45 CVE entities from asset enrichment gave 42 s and ~22 HTTP 429 retries). Only observable
+# entities are searched, the most useful first, with few parallel calls.
+PRECEDENT_SKIP_ENTITY_TYPES = {
+    "CVE", "CVEID", "GENERIC", "GENERICENTITY", "THREATSIGNATURE", "OUTCOME", "UNKNOWN",
+    "PROCESS", "CHILDPROCESS", "PARENTPROCESS", "ALERT", "EVENT",
+}
+MAX_PRECEDENT_ENTITIES = 20
+PRECEDENT_SEARCH_WORKERS = 3
+_PRECEDENT_TYPE_RANK = {
+    "ADDRESS": 5, "IP": 5, "SOURCEIP": 5, "DESTINATIONIP": 5, "USERUNIQNAME": 5, "EMAIL": 5, "USERNAME": 5,
+    "USER": 5, "HOSTNAME": 4, "HOST": 4, "ASSET": 4, "FILEHASH": 4, "SHA256": 4, "MD5": 4, "SHA1": 4,
+    "DESTINATIONURL": 3, "URL": 3, "DOMAIN": 3,
+}
+
+
+def select_precedent_entities(
+    entities: List[InvolvedEntitySummary], limit: int = MAX_PRECEDENT_ENTITIES
+) -> Tuple[Dict[str, Optional[str]], Dict[str, int]]:
+    """Picks the entities worth a precedent search; returns ``(identifier -> type, skip counts)``.
+
+    Skips non-observable types (CVEs, processes, generic entities), noisy values (generic
+    users and binaries, loopback/multicast/link-local IPs) and bare numbers such as PIDs; ranks the
+    rest suspicious first, then by type; keeps at most ``limit``.
+    """
+    skipped = {"type": 0, "noisy": 0, "over_limit": 0}
+    ranked: Dict[str, Tuple[Tuple[int, int], Optional[str]]] = {}
+    for e in entities:
+        ident = (e.identifier or "").strip()
+        etype = (e.entity_type or "").upper() or None
+        if len(ident) <= 2 or ident.upper() in {k.upper() for k in ranked}:
+            continue
+        if etype in PRECEDENT_SKIP_ENTITY_TYPES:
+            skipped["type"] += 1
+            continue
+        if ident.isdigit() or is_noisy_entity(ident):
+            skipped["noisy"] += 1
+            continue
+        ranked[ident] = ((1 if e.is_suspicious else 0, _PRECEDENT_TYPE_RANK.get(etype or "", 2)), e.entity_type)
+    ordered = sorted(ranked.items(), key=lambda kv: kv[1][0], reverse=True)
+    skipped["over_limit"] = max(0, len(ordered) - limit)
+    return {ident: etype for ident, (_, etype) in ordered[:limit]}, skipped
 
 
 _PRIORITY_WEIGHT = {
@@ -223,13 +267,10 @@ def _analyze_precedents(
 
     # 2. Search prior cases by involved entities in parallel
     entity_precedents: List[EntityPrecedentItem] = []
-    unique_entities: Dict[str, Optional[str]] = {}
-    for e in entities:
-        if e.identifier and len(e.identifier) > 2:
-            unique_entities[e.identifier] = e.entity_type
+    unique_entities, skipped = select_precedent_entities(entities)
 
     if unique_entities:
-        with ThreadPoolExecutor(max_workers=min(6, len(unique_entities))) as executor:
+        with ThreadPoolExecutor(max_workers=min(PRECEDENT_SEARCH_WORKERS, len(unique_entities))) as executor:
             future_to_entity = {
                 executor.submit(
                     search_workflow.execute,
@@ -274,6 +315,12 @@ def _analyze_precedents(
     is_repeat = (len(title_prior_case_ids) > 0 or total_entity_matches > 0)
 
     precedent_notes: List[str] = []
+    if any(skipped.values()):
+        precedent_notes.append(
+            f"Searched {len(unique_entities)} entities for precedents; skipped {skipped['type']} non-observable "
+            f"(e.g. CVE, process), {skipped['noisy']} noisy and {skipped['over_limit']} over the "
+            f"{MAX_PRECEDENT_ENTITIES}-entity limit."
+        )
     if not precedents_complete:
         precedent_notes.append(
             f"Precedent search incomplete ({len(precedent_errors)} query error(s)); novelty cannot be confirmed."
@@ -307,6 +354,8 @@ def _analyze_precedents(
         precedent_notes=precedent_notes,
         precedents_complete=precedents_complete,
         precedent_errors=precedent_errors,
+        entities_searched_count=len(unique_entities),
+        entities_skipped=dict(skipped),
     )
 
 

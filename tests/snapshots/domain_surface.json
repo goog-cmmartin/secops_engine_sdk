@@ -8538,6 +8538,264 @@
    "__repr__": "(self)"
   }
  },
+ "EnrichmentAction": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "integration",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "integration_instance",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "display_name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "integration_display_name",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "short_description",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "description",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "entity_types",
+    "repr": true,
+    "type": "Optional[List[str]]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "parameters",
+    "repr": true,
+    "type": "List[EnrichmentActionParameter]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, integration: str, integration_instance: str, display_name: str, integration_display_name: Optional[str] = None, short_description: Optional[str] = None, description: Optional[str] = None, entity_types: Optional[List[str]] = None, parameters: List[EnrichmentActionParameter] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "EnrichmentActionParameter": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "type",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "description",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "mandatory",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "default_value",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "optional_values",
+    "repr": true,
+    "type": "Optional[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, name: str, type: Optional[str] = None, description: Optional[str] = None, mandatory: bool = False, default_value: Optional[str] = None, optional_values: Optional[str] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "EnrichmentActionResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "integration",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "action",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "status",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "entity_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "message",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "result_value",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "result_json",
+    "repr": true,
+    "type": "Optional[Any]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "result_json_raw",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "result_json_truncated",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "entities_delta",
+    "repr": true,
+    "type": "Optional[Any]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "action_result_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "execution_time_seconds",
+    "repr": true,
+    "type": "Optional[float]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, integration: str, action: str, status: Optional[str] = None, entity_id: Optional[str] = None, message: Optional[str] = None, result_value: Optional[str] = None, result_json: Optional[Any] = None, result_json_raw: Optional[str] = None, result_json_truncated: bool = False, entities_delta: Optional[Any] = None, action_result_id: Optional[str] = None, execution_time_seconds: Optional[float] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "EnrichmentCatalog": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "alert_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "actions",
+    "repr": true,
+    "type": "List[EnrichmentAction]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, alert_id: str, actions: List[EnrichmentAction] = <factory>) -> None",
+   "__repr__": "(self)",
+   "find": "(self, integration: str, action: str) -> Optional[EnrichmentAction]"
+  }
+ },
  "EnrichmentCombinationBatch": {
   "bases": [
    "UniversalBatchMixin"
@@ -8774,6 +9032,52 @@
    "__eq__": "(self, other)",
    "__init__": "(self, id: str, name: str, enrichment_type: str, target_log_type: str, source: str, description: str, records_count: int, raw: Dict[str, Any] = <factory>) -> None",
    "__repr__": "(self)"
+  }
+ },
+ "EnrichmentRunResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "alert_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "results",
+    "repr": true,
+    "type": "List[EnrichmentActionResult]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "execution_time_seconds",
+    "repr": true,
+    "type": "Optional[float]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, alert_id: str, results: List[EnrichmentActionResult] = <factory>, execution_time_seconds: Optional[float] = None, warnings: List[str] = <factory>) -> None",
+   "__repr__": "(self)",
+   "faulted": "property",
+   "to_dict": "(self, include_result_json: bool = False) -> Dict[str, Any]"
   }
  },
  "EnterpriseIocBatch": {

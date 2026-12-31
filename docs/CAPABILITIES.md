@@ -5,7 +5,7 @@
 
 _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**264 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**266 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 47 |
-| primitive | 57 |
-| query | 160 |
-| **total** | **264** |
+| primitive | 58 |
+| query | 161 |
+| **total** | **266** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 63 |
-| bounded | 40 |
+| bounded | 41 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 104 |
+| (n/a — workflows/primitive) | 105 |
 
 ## Workflows
 
@@ -84,11 +84,13 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 
 ## All capabilities by domain
 
-### alert  (1: workflow=1)
+### alert  (3: workflow=1, primitive=1, query=1)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `alert.investigate` | workflow | — | `investigate_alert` | Retrieves a SOAR case alert with its involved entities and, by default, the detection's enriched UDM events from the linked SIEM alert. |
+| `alert.enrich` | primitive | — | `execute_actions` | Runs SOAR enrichment actions on a SIEM alert's entities after checking each against the alert's enrichment catalog, entity types and parameters; returns a status and result per action. |
+| `alert.enrichment_actions.list` | query | `bounded` | `fetch_enrichment_actions` | Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types. |
 
 ### case  (31: workflow=10, primitive=13, query=8)
 

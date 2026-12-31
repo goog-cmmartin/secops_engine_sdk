@@ -268,6 +268,17 @@ def add_alert_parser(subparsers):
     alert_triage.add_argument("--timeout", type=float, default=900.0,
                               help="Seconds to wait with --wait (default: 900)")
     alert_triage.add_argument("--json", action="store_true", help="Print the result as JSON")
+    alert_enrich_list = alert_sub.add_parser("enrichment-actions", help="List enrichment actions available for an alert")
+    alert_enrich_list.add_argument("alert_id", help="SIEM alert ID (de_<uuid>) or SOAR case alert identifier")
+    alert_enrich_list.add_argument("--json", action="store_true", help="Print the catalog as JSON")
+    alert_enrich = alert_sub.add_parser("enrich", help="Run one enrichment action on an alert's entities")
+    alert_enrich.add_argument("alert_id", help="SIEM alert ID (de_<uuid>) or SOAR case alert identifier")
+    alert_enrich.add_argument("--integration", required=True, help="Integration identifier, e.g. Enrichment")
+    alert_enrich.add_argument("--action", required=True, help="Action display name, e.g. Whois")
+    alert_enrich.add_argument("--entity", action="append", default=[], help="Target entity identifier (repeatable)")
+    alert_enrich.add_argument("--param", action="append", default=[], help="Parameter as NAME=VALUE (repeatable)")
+    alert_enrich.add_argument("--yes", action="store_true", help="Confirm running the action")
+    alert_enrich.add_argument("--json", action="store_true", help="Print the result as JSON, including result JSON")
 
 
 def add_tina_parser(subparsers):
@@ -1171,6 +1182,50 @@ def run_alert_cli(args):
                 target = (ev.get("target") or {}).get("hostname") or ((ev.get("target") or {}).get("resource") or {}).get("name") or ""
                 print(f" [{idx}] {md.get('eventTimestamp', '')} {md.get('eventType', '')} {md.get('logType', '')} "
                       f"label={item.get('label')} principal={principal or '-'} target={target or '-'}")
+    elif args.alert_action == "enrichment-actions":
+        import json as json_mod
+        from dataclasses import asdict
+        try:
+            cat = engine.list_enrichment_actions(args.alert_id)
+        except ValueError as ex:
+            print(f"Error: {ex}", file=sys.stderr)
+            sys.exit(1)
+        if args.json:
+            print(json_mod.dumps(asdict(cat), indent=2))
+            return
+        print(f"Enrichment actions for {cat.alert_id}: {len(cat.actions)}")
+        for a in cat.actions:
+            types = ", ".join(a.entity_types) if a.entity_types else "no entities"
+            if a.entity_types and len(a.entity_types) > 6:
+                types = f"{len(a.entity_types)} entity types"
+            params = ", ".join(f"{p.name}{'*' if p.mandatory else ''}" for p in a.parameters) or "-"
+            print(f"  {a.integration} / {a.display_name} | {types} | params: {params}")
+    elif args.alert_action == "enrich":
+        import json as json_mod
+        params = {}
+        for item in args.param:
+            if "=" not in item:
+                print(f"Error: --param must be NAME=VALUE, got {item!r}", file=sys.stderr)
+                sys.exit(2)
+            k, v = item.split("=", 1)
+            params[k.strip()] = v
+        try:
+            res = engine.enrich_alert(args.alert_id, [{"integration": args.integration, "action": args.action,
+                                                       "entities": args.entity, "parameters": params}],
+                                      confirm=args.yes)
+        except ValueError as ex:
+            print(f"Error: {ex}", file=sys.stderr)
+            sys.exit(1)
+        if args.json:
+            print(json_mod.dumps(res.to_dict(include_result_json=True), indent=2, default=str))
+            return
+        for r in res.results:
+            target = f" on {r.entity_id}" if r.entity_id else ""
+            print(f"{r.integration} / {r.action}{target}: {r.status} | {r.message}")
+        for w in res.warnings:
+            print(f"Warning: {w}", file=sys.stderr)
+        if res.faulted:
+            sys.exit(1)
     elif args.alert_action == "triage":
         import json as json_mod
         try:

@@ -597,6 +597,46 @@ class CasesApi(AdapterTransport):
                 f"/instances/{self.customer_id}/investigations:trigger")
         return self._expect_dict(self._request("POST", path, body={"alertId": clean}), "trigger_investigation")
 
+    def fetch_enrichment_actions(self, siem_alert_id: str, view: Optional[str] = None) -> Dict[str, Any]:
+        """Enrichment actions available for a SIEM alert (``enrichmentAgent:fetchActions``).
+
+        Verified live 2026-12-31: returns ``integrations`` (integration, integrationInstance,
+        displayName, description, actions[displayName, description, parameters, entityTypes]),
+        limited to enrichment actions configured in the alert's environment.
+        """
+        clean = self._validate_segment(siem_alert_id, "siem_alert_id")
+        path = (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/enrichmentAgent:fetchActions")
+        params: Dict[str, Any] = {"siemAlertId": clean}
+        if view:
+            params["view"] = view
+        return self._expect_dict(self._request("GET", path, params=params), "fetch_enrichment_actions")
+
+    def fetch_enrichment_alert_data(self, siem_alert_id: str) -> Dict[str, Any]:
+        """Alert context used by the enrichment agent (``enrichmentAgent:fetchAlertData``).
+
+        Verified live 2026-12-31: returns caseAlert, entities (entityType, entityId, ...),
+        events, comments and alertStatus.
+        """
+        clean = self._validate_segment(siem_alert_id, "siem_alert_id")
+        path = (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/enrichmentAgent:fetchAlertData")
+        return self._expect_dict(self._request("GET", path, params={"siemAlertId": clean}),
+                                 "fetch_enrichment_alert_data")
+
+    def execute_enrichment_actions(self, siem_alert_id: str, actions: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Runs enrichment actions on a SIEM alert (``enrichmentAgent:executeActions``).
+
+        Verified live 2026-12-31: synchronous; returns ``results`` with status COMPLETED or
+        FAULTED, message, resultValue, resultJson (a string, cut at 100,000 characters),
+        resultEntitiesDelta and actionResultId.
+        """
+        clean = self._validate_segment(siem_alert_id, "siem_alert_id")
+        path = (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/enrichmentAgent:executeActions")
+        return self._expect_dict(self._request("POST", path, body={"siemAlertId": clean, "actions": actions}),
+                                 "execute_enrichment_actions")
+
     def get_siem_alert(self, alert_id: str) -> Dict[str, Any]:
         """Fetches a SIEM alert by ``de_`` ID (``legacy:legacyGetAlert``); returns the ``alert`` object.
 

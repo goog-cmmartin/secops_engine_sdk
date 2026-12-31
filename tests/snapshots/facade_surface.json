@@ -1,5 +1,49 @@
 {
  "catalog_capabilities": {
+  "alert.enrich": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "alert.enrich",
+   "cardinality": null,
+   "category": "alert",
+   "composed": false,
+   "description": "Runs SOAR enrichment actions on a SIEM alert's entities after checking each against the alert's enrichment catalog, entity types and parameters; returns a status and result per action.",
+   "domain": "alert",
+   "evidence_path": "evidence/alert/enrich",
+   "filter_params": null,
+   "handler_signature": "(alert: typing.Any, actions: List[Dict[builtins.str, typing.Any]], confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.EnrichmentRunResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "execute_actions",
+   "name": "Run Alert Enrichment Actions",
+   "output_schema": null,
+   "side_effects": [
+    "run_integration_action"
+   ],
+   "uses": []
+  },
+  "alert.enrichment_actions.list": {
+   "agent": {
+    "tenant_read_only": true
+   },
+   "api_status": "VERIFIED",
+   "capability_id": "alert.enrichment_actions.list",
+   "cardinality": "bounded",
+   "category": "alert",
+   "composed": false,
+   "description": "Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types.",
+   "domain": "alert",
+   "evidence_path": "evidence/alert/enrichment_actions/list",
+   "filter_params": null,
+   "handler_signature": "(alert: typing.Any) -> secops_engine_sdk.engine.domain.EnrichmentCatalog",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "fetch_enrichment_actions",
+   "name": "List Alert Enrichment Actions",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
   "alert.investigate": {
    "agent": {
     "tenant_read_only": true
@@ -5712,6 +5756,52 @@
   }
  },
  "instance_capabilities": {
+  "alert.enrich": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "alert.enrich",
+   "cardinality": null,
+   "category": "alert",
+   "composed": false,
+   "description": "Runs SOAR enrichment actions on a SIEM alert's entities after checking each against the alert's enrichment catalog, entity types and parameters; returns a status and result per action.",
+   "domain": "alert",
+   "evidence_path": "evidence/alert/enrich",
+   "filter_params": null,
+   "handler_name": "enrich_alert",
+   "handler_signature": "(alert: typing.Any, actions: List[Dict[builtins.str, typing.Any]], confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.EnrichmentRunResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "execute_actions",
+   "name": "Run Alert Enrichment Actions",
+   "output_schema": null,
+   "side_effects": [
+    "run_integration_action"
+   ],
+   "uses": []
+  },
+  "alert.enrichment_actions.list": {
+   "agent": {
+    "tenant_read_only": true
+   },
+   "api_status": "VERIFIED",
+   "capability_id": "alert.enrichment_actions.list",
+   "cardinality": "bounded",
+   "category": "alert",
+   "composed": false,
+   "description": "Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types.",
+   "domain": "alert",
+   "evidence_path": "evidence/alert/enrichment_actions/list",
+   "filter_params": null,
+   "handler_name": "list_enrichment_actions",
+   "handler_signature": "(alert: typing.Any) -> secops_engine_sdk.engine.domain.EnrichmentCatalog",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "fetch_enrichment_actions",
+   "name": "List Alert Enrichment Actions",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
   "alert.investigate": {
    "agent": {
     "tenant_read_only": true
@@ -11757,6 +11847,7 @@
   "disable_feed": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "duplicate_dashboard": "(dashboard_id: builtins.str, display_name: builtins.str, description: Union[None, builtins.str] = None, dashboard_type: builtins.str = 'CUSTOM') -> secops_engine_sdk.engine.domain.DashboardSummary",
   "enable_feed": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+  "enrich_alert": "(alert: typing.Any, actions: List[Dict[builtins.str, typing.Any]], confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.EnrichmentRunResult",
   "execute": "(capability_id: builtins.str, *args: typing.Any, kw:enforce_agent_policy: builtins.bool = True, **kwargs: typing.Any) -> typing.Any",
   "execute_dashboard_query": "(query_name_or_id: Union[None, builtins.str] = None, query_text: Union[None, builtins.str] = None, filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, use_previous_time_range: builtins.bool = False, query_source: builtins.str = 'DASHBOARD', time_unit: builtins.str = 'DAY', time_value: builtins.str = '1', dialect: builtins.str = 'YL2', start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, clear_cache: Union[None, builtins.bool] = None) -> secops_engine_sdk.engine.domain.DashboardQueryResult",
   "export_attested_computation_markdown": "(profile: secops_engine_sdk.engine.domain.TenantTelemetryProfile, output_path: Union[None, builtins.str] = None) -> builtins.str",
@@ -11874,6 +11965,7 @@
   "list_curated_rulesets": "(page_size: builtins.int = 1000, page_token: Union[None, builtins.str] = None, all_pages: builtins.bool = False, max_results: Union[None, builtins.int] = None, category_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CuratedRuleSetListResult",
   "list_data_table_rows": "(table_name_or_id: builtins.str, page_size: builtins.int = 50, page_token: Union[None, builtins.str] = None, filter_expr: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.DataTableRowListResult",
   "list_data_tables": "(page_size: builtins.int = 100, page_token: Union[None, builtins.str] = None, order_by: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.DataTableListResult",
+  "list_enrichment_actions": "(alert: typing.Any) -> secops_engine_sdk.engine.domain.EnrichmentCatalog",
   "list_enrichment_combinations": "(enrichment_type: builtins.str = 'ALL', target_log_type: builtins.str = '', limit: builtins.int = 100) -> secops_engine_sdk.engine.domain.EnrichmentCombinationBatch",
   "list_feed_log_type_schemas": "(feed_source_type: builtins.str, limit: builtins.int = 100, include_field_schemas: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedLogTypeBatch",
   "list_feed_source_type_schemas": "(limit: builtins.int = 100) -> secops_engine_sdk.engine.domain.FeedSourceTypeBatch",
@@ -12117,6 +12209,7 @@
   "_list_curated_rulesets_wf",
   "_list_data_table_rows_wf",
   "_list_data_tables_wf",
+  "_list_enrichment_actions_wf",
   "_list_enrichment_combinations_wf",
   "_list_feed_log_types_wf",
   "_list_feed_source_types_wf",
@@ -12151,6 +12244,7 @@
   "_related_cases_by_entity_wf",
   "_remove_dashboard_chart_wf",
   "_rule_case_environments_wf",
+  "_run_enrichment_actions_wf",
   "_run_parser_wf",
   "_sample_detection_events_wf",
   "_save_playbook_wf",

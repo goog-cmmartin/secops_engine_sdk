@@ -24,6 +24,8 @@ from secops_engine_sdk.engine.domain import (
     CaseUpdateResult,
     CaseAlertUpdateResult,
     CaseClosureResult,
+    EnrichmentCatalog,
+    EnrichmentRunResult,
     CaseAlertRecommendationJob,
     CaseAlertRecommendation,
     CaseSummary,
@@ -35,6 +37,10 @@ from secops_engine_sdk.engine.domain import (
     TinaInvestigationBatch,
     TinaTriggerResult,
     coerce_case_priority,
+)
+from secops_engine_sdk.engine.workflows.alert_enrichment import (
+    ListEnrichmentActionsWorkflow,
+    RunEnrichmentActionsWorkflow,
 )
 from secops_engine_sdk.engine.workflows.alert_investigation import InvestigateAlertWorkflow
 from secops_engine_sdk.engine.workflows.case_actions import (
@@ -130,6 +136,8 @@ class CasesMixin:
         "_get_tina_investigation_wf": lambda e: GetTinaInvestigationWorkflow(e.adapter),
         "_get_alert_latest_tina_investigation_wf": lambda e: GetAlertLatestTinaInvestigationWorkflow(e.adapter),
         "_trigger_tina_investigation_wf": lambda e: TriggerTinaInvestigationWorkflow(e.adapter),
+        "_list_enrichment_actions_wf": lambda e: ListEnrichmentActionsWorkflow(e.adapter),
+        "_run_enrichment_actions_wf": lambda e: RunEnrichmentActionsWorkflow(e.adapter),
         "_investigate_alert_wf": lambda e: InvestigateAlertWorkflow(e.adapter),
         "_search_cases_wf": lambda e: SearchCasesWorkflow(e.adapter),
         "_list_cases_wf": lambda e: ListCasesWorkflow(e.adapter),
@@ -872,6 +880,54 @@ class CasesMixin:
         records its ID in the SIEM alert's feedback summary and history.
         """
         return self._trigger_tina_investigation_wf.execute(alert=alert, wait=wait, timeout_s=timeout_s)
+
+    @capability(
+        capability_id="alert.enrichment_actions.list",
+        name="List Alert Enrichment Actions",
+        description="Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types.",
+        category="alert",
+        mcp_tool_name="fetch_enrichment_actions",
+        # Scoped to one alert's environment (a handful of configured enrichment actions).
+        cardinality="bounded",
+        agent={"tenant_read_only": True},
+        evidence_path="evidence/alert/enrichment_actions/list",
+    )
+    def list_enrichment_actions(self, alert: Any) -> EnrichmentCatalog:
+        """Enrichment actions available for one SIEM alert (``enrichmentAgent:fetchActions``).
+
+        ``alert`` is a ``de_`` ID, a SOAR case alert identifier or a ``CaseAlertSummary``.
+        Only actions categorised as enrichment and configured for the alert's environment
+        are returned. Each action carries its parameters (with mandatory flags and
+        defaults), its full description and its supported entity types, so no separate
+        details call is needed.
+        """
+        return self._list_enrichment_actions_wf.execute(alert=alert)
+
+    @capability(
+        capability_id="alert.enrich",
+        name="Run Alert Enrichment Actions",
+        description="Runs SOAR enrichment actions on a SIEM alert's entities after checking each against the alert's enrichment catalog, entity types and parameters; returns a status and result per action.",
+        category="alert",
+        mcp_tool_name="execute_actions",
+        composed=False,
+        side_effects=["run_integration_action"],
+        evidence_path="evidence/alert/enrich",
+    )
+    def enrich_alert(self, alert: Any, actions: List[Dict[str, Any]], confirm: bool = False) -> EnrichmentRunResult:
+        """Runs enrichment actions on a SIEM alert (``enrichmentAgent:executeActions``).
+
+        Each item of ``actions`` is ``{"integration": ..., "action": ..., "entities": [...],
+        "parameters": {...}}``. Before the call, every action must be in the alert's
+        enrichment catalog, target entities must be in the alert and of a supported type
+        (actions without entity types take none), parameter names must exist and mandatory
+        ones without a default must be given. Values are sent as strings (booleans as
+        ``"true"``/``"false"``). ``confirm=True`` is required.
+
+        The call is synchronous. Side effects: actions call their integrations (for
+        example a Whois lookup) and can update or create SOAR entities; check each
+        action's parameters, such as ``Create Entities``.
+        """
+        return self._run_enrichment_actions_wf.execute(alert=alert, actions=actions, confirm=confirm)
 
     @capability(
         capability_id="alert.investigate",

@@ -27,6 +27,33 @@ def add_feed_parser(subparsers):
     feed_timestamp.add_argument("--json", action="store_true", help="Output as JSON")
     feed_timestamp.add_argument("--no-persist", dest="persist", action="store_false", default=True, help="Do not write the report to the Evidence Fabric store (read-only run)")
 
+    feed_create = feed_sub.add_parser("create", help="Create a feed (ACTIVE immediately)")
+    feed_create.add_argument("--name", required=True, help="Display name")
+    feed_create.add_argument("--log-type", required=True, help="Log type ID, e.g. OKTA")
+    feed_create.add_argument("--source-type", required=True, help="Feed source type, e.g. HTTPS_PUSH_WEBHOOK")
+    feed_create.add_argument("--settings-file", help="JSON file with the source type's settings (keeps secrets out of shell history)")
+    feed_create.add_argument("--namespace", help="Asset namespace")
+    feed_create.add_argument("--label", action="append", default=[], help="Ingestion label key=value (repeatable)")
+    feed_create.add_argument("--json", action="store_true", help="Output JSON")
+    feed_update = feed_sub.add_parser("update", help="Update a feed's name, settings, namespace or labels")
+    feed_update.add_argument("feed_id")
+    feed_update.add_argument("--name", help="New display name")
+    feed_update.add_argument("--settings-file", help="JSON file with replacement settings")
+    feed_update.add_argument("--namespace", help="New asset namespace")
+    feed_update.add_argument("--label", action="append", default=None, help="Replacement label key=value (repeatable)")
+    feed_update.add_argument("--json", action="store_true", help="Output JSON")
+    for verb, help_text in (("enable", "Enable (resume) a feed"), ("disable", "Disable (pause) a feed"),
+                            ("delete", "Delete a feed permanently (needs --yes)"),
+                            ("generate-secret", "Rotate an HTTPS push feed secret (needs --yes)")):
+        sub = feed_sub.add_parser(verb, help=help_text)
+        sub.add_argument("feed_id")
+        if verb in ("delete", "generate-secret"):
+            sub.add_argument("--yes", action="store_true", help="Confirm")
+        if verb == "generate-secret":
+            sub.add_argument("--show-secret", action="store_true",
+                             help="Required: print the new secret (shown once; the old one stops working)")
+        sub.add_argument("--json", action="store_true", help="Output JSON")
+
 
 def add_pipeline_parser(subparsers):
     # Pipelines command
@@ -94,6 +121,59 @@ def add_parser_parser(subparsers):
     parser_run.add_argument("--cbn-file", help="Optional path to custom Logstash CBN filter file (defaults to active parser)")
     parser_run.add_argument("--format", choices=["text", "json"], default="text", help="Output format (default: text)")
 
+    parser_create = parser_sub.add_parser("create", help="Create an INACTIVE custom parser from a CBN file")
+    parser_create.add_argument("log_type", help="Target log type (e.g. CUSTOM_CSV_LOG)")
+    parser_create.add_argument("--file", "-f", required=True, help="Path to the parser (CBN) code file")
+    parser_create.add_argument("--sample-file", action="append", default=[],
+                               help="Sample raw log file to test first (repeatable; one log per file)")
+    parser_create.add_argument("--no-validate-empty", action="store_true",
+                               help="Send validated_on_empty_logs=false")
+    parser_create.add_argument("--no-wait", action="store_true", help="Do not wait for server validation")
+    parser_create.add_argument("--skip-validation", action="store_true",
+                               help="Skip the 30-day log validation (log types without recent logs)")
+    parser_create.add_argument("--json", action="store_true", help="Output JSON")
+
+    parser_copy = parser_sub.add_parser("copy", help="Copy a prebuilt parser (the copy becomes ACTIVE immediately)")
+    parser_copy.add_argument("log_type")
+    parser_copy.add_argument("parser_id", help="Prebuilt parser ID to copy")
+    parser_copy.add_argument("--yes", action="store_true", help="Confirm the copy becomes the active parser")
+    parser_copy.add_argument("--json", action="store_true", help="Output JSON")
+
+    for verb, help_text in (
+        ("activate", "Activate a parser after validation (refuses a FAIL verdict unless --force)"),
+        ("deactivate", "Deactivate an ACTIVE parser (falls back to the prebuilt parser)"),
+        ("delete", "Delete a CUSTOM parser (--force for an ACTIVE parser)"),
+    ):
+        sub = parser_sub.add_parser(verb, help=help_text)
+        sub.add_argument("log_type")
+        sub.add_argument("parser_id")
+        sub.add_argument("--force", action="store_true", help="Override the safety check")
+        sub.add_argument("--json", action="store_true", help="Output JSON")
+
+    ext_create = parser_sub.add_parser("extension-create",
+                                       help="Create a parser extension from a CBN snippet (dry run + validation)")
+    ext_create.add_argument("log_type")
+    ext_create.add_argument("--snippet-file", required=True, help="Path to the extension CBN snippet")
+    ext_create.add_argument("--log-file", required=True, help="Path to one raw sample log the snippet applies to")
+    ext_create.add_argument("--sample-file", action="append", default=[],
+                            help="Extra raw sample log file for the dry run (repeatable)")
+    ext_create.add_argument("--skip-validation", action="store_true",
+                            help="Skip the 30-day log validation (log types without recent logs)")
+    ext_create.add_argument("--no-dry-run", action="store_true", help="Skip the dry run against the active parser")
+    ext_create.add_argument("--no-wait", action="store_true", help="Do not wait for server validation")
+    ext_create.add_argument("--force", action="store_true", help="Create even if the dry run fails")
+    ext_create.add_argument("--json", action="store_true", help="Output JSON")
+    for verb, help_text in (
+        ("extension-activate", "Make a parser extension LIVE (archives the current LIVE extension)"),
+        ("extension-delete", "Delete a parser extension (LIVE included)"),
+    ):
+        sub = parser_sub.add_parser(verb, help=help_text)
+        sub.add_argument("log_type")
+        sub.add_argument("extension_id")
+        if verb == "extension-activate":
+            sub.add_argument("--force", action="store_true", help="Activate even if REJECTED")
+        sub.add_argument("--json", action="store_true", help="Output JSON")
+
     parser_diag = parser_sub.add_parser("diagnose-unparsed", help="Find unparsed raw logs and test them against active parser to diagnose ingestion errors")
     parser_diag.add_argument("log_type", help="Target log type (e.g. PAN_FIREWALL, GCP_IDS)")
     parser_diag.add_argument("--lookback-hours", type=int, default=168, help="Lookback window in hours (default: 168)")
@@ -155,6 +235,67 @@ def run_feed_cli(args):
         except Exception as e:
             print(f"Error fetching feed: {e}", file=sys.stderr)
             sys.exit(1)
+
+    elif args.feed_action in ("create", "update", "enable", "disable", "delete", "generate-secret"):
+        import json as json_mod
+
+        def _labels(items):
+            out = {}
+            for item in items or []:
+                key, sep, value = item.partition("=")
+                if not sep or not key:
+                    raise ValueError(f"Invalid --label {item!r}: expected key=value")
+                out[key] = value
+            return out
+
+        def _settings(path):
+            if not path:
+                return None
+            with open(path, encoding="utf-8") as fh:
+                data = json_mod.load(fh)
+            if not isinstance(data, dict):
+                raise ValueError("--settings-file must contain a JSON object")
+            return data
+
+        try:
+            if args.feed_action == "create":
+                fres = engine.create_feed(args.name, args.log_type, args.source_type, settings=_settings(args.settings_file),
+                                          namespace=args.namespace, labels=_labels(args.label) or None)
+            elif args.feed_action == "update":
+                fres = engine.update_feed(args.feed_id, display_name=args.name, settings=_settings(args.settings_file),
+                                          namespace=args.namespace,
+                                          labels=_labels(args.label) if args.label is not None else None)
+            elif args.feed_action == "enable":
+                fres = engine.enable_feed(args.feed_id)
+            elif args.feed_action == "disable":
+                fres = engine.disable_feed(args.feed_id)
+            elif args.feed_action == "delete":
+                fres = engine.delete_feed(args.feed_id, confirm=args.yes)
+            else:
+                if not args.show_secret:
+                    raise ValueError("generate-secret replaces the current secret and the new one is shown only once; "
+                                     "rerun with --yes --show-secret")
+                fres = engine.generate_feed_secret(args.feed_id, confirm_rotation=args.yes)
+        except (ValueError, OSError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
+        show_secret = getattr(args, "show_secret", False)
+        if args.json:
+            from dataclasses import asdict
+
+            frow = asdict(fres)
+            print(json_mod.dumps(frow, indent=2, default=str))
+            return
+        print(f"\n[{fres.action.upper()}] feed {fres.feed_id} ({fres.display_name or '-'})")
+        print(f"     Source/Log : {fres.feed_source_type or '-'} / {fres.log_type or '-'}")
+        print(f"     State      : {fres.previous_state or '-'} -> {fres.state or '-'}")
+        if fres.update_mask:
+            print(f"     Mask       : {fres.update_mask}")
+        if fres.secret and show_secret:
+            print(f"     Secret     : {fres.secret}")
+        for warning in fres.warnings:
+            print(f"     Note       : {warning}")
+        print()
 
     elif args.feed_action == "timestamp-audit":
         days = args.days
@@ -472,6 +613,95 @@ def run_parser_cli(args):
         except Exception as e:
             print(f"Error retrieving parser setting: {e}", file=sys.stderr)
             sys.exit(1)
+
+    elif args.parser_action in ("extension-create", "extension-activate", "extension-delete"):
+        try:
+            if args.parser_action == "extension-create":
+                with open(args.snippet_file, encoding="utf-8") as fh:
+                    snippet = fh.read()
+                with open(args.log_file, encoding="utf-8") as fh:
+                    sample = fh.read().rstrip("\n")
+                extras = []
+                for path in args.sample_file:
+                    with open(path, encoding="utf-8") as fh:
+                        extras.append(fh.read().rstrip("\n"))
+                xres = engine.create_parser_extension(
+                    args.log_type, snippet, sample, extra_sample_logs=extras or None,
+                    validation_skipped=args.skip_validation, dry_run=not args.no_dry_run,
+                    wait_for_validation=not args.no_wait, force=args.force)
+            elif args.parser_action == "extension-activate":
+                xres = engine.activate_parser_extension(args.log_type, args.extension_id, force=args.force)
+            else:
+                xres = engine.delete_parser_extension(args.log_type, args.extension_id)
+        except (ValueError, OSError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
+        if args.json:
+            import json as json_mod
+            from dataclasses import asdict
+
+            xrow = asdict(xres)
+            xrow.pop("raw", None)
+            print(json_mod.dumps(xrow, indent=2, default=str))
+            return
+        print(f"\n[{xres.action.upper()}] {xres.log_type} extension {xres.extension_id}")
+        print(f"     State      : {xres.state or '-'}" + (" (validation skipped)" if xres.validation_skipped else ""))
+        if xres.validation_verdict:
+            print(f"     Verdict    : {xres.validation_verdict}")
+        for err in xres.validation_errors:
+            print(f"     Error      : {err}")
+        for dr in xres.dry_run_results:
+            print(f"     Dry run    : {'ok' if dr.get('ok') else 'FAILED'} ({dr.get('events')} event(s))")
+        if xres.archived_extension_ids:
+            print(f"     Archived   : {', '.join(xres.archived_extension_ids)}")
+        for warning in xres.warnings:
+            print(f"     Note       : {warning}")
+        print()
+
+    elif args.parser_action in ("create", "copy", "activate", "deactivate", "delete"):
+        try:
+            if args.parser_action == "create":
+                with open(args.file, encoding="utf-8") as fh:
+                    code = fh.read()
+                samples = []
+                for path in args.sample_file:
+                    with open(path, encoding="utf-8") as fh:
+                        samples.append(fh.read().rstrip("\n"))
+                res = engine.create_parser(args.log_type, code, validated_on_empty_logs=not args.no_validate_empty,
+                                           wait_for_validation=not args.no_wait, sample_logs=samples or None,
+                                           validation_skipped=args.skip_validation)
+            elif args.parser_action == "copy":
+                res = engine.copy_parser(args.log_type, args.parser_id, confirm_activation=args.yes)
+            elif args.parser_action == "activate":
+                res = engine.activate_parser(args.log_type, args.parser_id, force=args.force)
+            elif args.parser_action == "deactivate":
+                res = engine.deactivate_parser(args.log_type, args.parser_id, force=args.force)
+            else:
+                res = engine.delete_parser(args.log_type, args.parser_id, force=args.force)
+        except (ValueError, OSError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
+        if args.json:
+            import json as json_mod
+            from dataclasses import asdict
+
+            row = asdict(res)
+            row.pop("raw", None)
+            print(json_mod.dumps(row, indent=2, default=str))
+            return
+        print(f"\n[{res.action.upper()}] {res.log_type} parser {res.parser_id}")
+        print(f"     Type/State : {res.parser_type or '-'} / {res.state or '-'}")
+        if res.validation_stage or res.validation_verdict:
+            print(f"     Validation : {res.validation_stage or '-'} / verdict {res.validation_verdict or '-'}")
+        for err in res.validation_errors:
+            print(f"     Error      : {err}")
+        if res.previous_active_parser_ids:
+            print(f"     Previously active: {', '.join(res.previous_active_parser_ids)}")
+        if res.fallback_parser_id:
+            print(f"     Now active (prebuilt): {res.fallback_parser_id}")
+        for warning in res.warnings:
+            print(f"     Note       : {warning}")
+        print()
 
     elif args.parser_action == "run":
         log_type = args.log_type

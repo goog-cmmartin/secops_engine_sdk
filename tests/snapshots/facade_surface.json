@@ -2229,6 +2229,116 @@
     "dashboard.execute_query"
    ]
   },
+  "feed.create": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.create",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Creates an ingestion feed (ACTIVE immediately) from a source type, log type and settings checked against the feed schema (required fields, settings key); credentials are redacted in results.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/create",
+   "filter_params": null,
+   "handler_signature": "(display_name: builtins.str, log_type: builtins.str, source_type: builtins.str, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, details: Union[Dict[builtins.str, typing.Any], None] = None, validate_schema: builtins.bool = True) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "create_feed",
+   "name": "Create Feed",
+   "output_schema": null,
+   "side_effects": [
+    "create_feed"
+   ],
+   "uses": []
+  },
+  "feed.delete": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.delete",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Permanently deletes a feed and stops its ingestion; requires confirm=True and returns the deleted configuration (credentials redacted).",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/delete",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "delete_feed",
+   "name": "Delete Feed",
+   "output_schema": null,
+   "side_effects": [
+    "delete_feed"
+   ],
+   "uses": []
+  },
+  "feed.disable": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.disable",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Disables (pauses) a feed; no-op when already INACTIVE.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/disable",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "disable_feed",
+   "name": "Disable Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_state"
+   ],
+   "uses": []
+  },
+  "feed.enable": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.enable",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Enables (resumes) a feed; no-op when already ACTIVE.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/enable",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "enable_feed",
+   "name": "Enable Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_state"
+   ],
+   "uses": []
+  },
+  "feed.generate_secret": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.generate_secret",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Generates (rotates) the secret of an HTTPS push feed; requires confirm_rotation=True because the previous secret stops working. The secret is returned once.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/generate_secret",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str, confirm_rotation: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "generate_feed_secret",
+   "name": "Generate Feed Secret",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_secret"
+   ],
+   "uses": []
+  },
   "feed.get": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -2312,6 +2422,28 @@
    "uses": [
     "dashboard.execute_query"
    ]
+  },
+  "feed.update": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.update",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Updates a feed's display name, settings, namespace or labels with a derived update mask (or feed_patch + update_mask); state changes go through enable/disable.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/update",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str, display_name: Union[None, builtins.str] = None, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, feed_patch: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "update_feed",
+   "name": "Update Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed"
+   ],
+   "uses": []
   },
   "feed_schema.list_log_types": {
    "agent": {
@@ -3306,6 +3438,28 @@
    ],
    "uses": []
   },
+  "parser.activate": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.activate",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Activates a parser for its log type after its validation finishes; refuses a FAIL verdict unless forced. The previously active custom parser is deactivated by the server.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/activate",
+   "filter_params": null,
+   "handler_signature": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False, timeout_s: builtins.float = 60.0) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "activate_parser",
+   "name": "Activate Parser",
+   "output_schema": null,
+   "side_effects": [
+    "write_parser_state"
+   ],
+   "uses": []
+  },
   "parser.audit_health": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -3329,6 +3483,95 @@
     "parser.extensions.search",
     "dashboard.execute_query"
    ]
+  },
+  "parser.copy": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.copy",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Copies a Google prebuilt parser into a custom parser. The copy becomes ACTIVE immediately and replaces the prebuilt parser until deactivated; requires confirm_activation=True.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/copy",
+   "filter_params": null,
+   "handler_signature": "(log_type: builtins.str, parser_id: builtins.str, confirm_activation: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "copy_parser",
+   "name": "Copy Prebuilt Parser",
+   "output_schema": null,
+   "side_effects": [
+    "create_parser",
+    "write_parser_state"
+   ],
+   "uses": []
+  },
+  "parser.create": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.create",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Creates an INACTIVE custom parser for a log type from plain-text parser (CBN) code, optionally testing sample logs first, and waits for server validation (PASS/FAIL).",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/create",
+   "filter_params": null,
+   "handler_signature": "(log_type: builtins.str, parser_code: builtins.str, validated_on_empty_logs: builtins.bool = True, wait_for_validation: builtins.bool = True, timeout_s: builtins.float = 60.0, sample_logs: Union[List[builtins.str], None] = None, validation_skipped: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "create_parser",
+   "name": "Create Custom Parser",
+   "output_schema": null,
+   "side_effects": [
+    "create_parser"
+   ],
+   "uses": []
+  },
+  "parser.deactivate": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.deactivate",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Deactivates an ACTIVE parser. Deactivating a custom parser falls back to the prebuilt parser; with no prebuilt parser (logs would go unparsed) or for a prebuilt parser it needs force.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/deactivate",
+   "filter_params": null,
+   "handler_signature": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "deactivate_parser",
+   "name": "Deactivate Parser",
+   "output_schema": null,
+   "side_effects": [
+    "write_parser_state"
+   ],
+   "uses": []
+  },
+  "parser.delete": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.delete",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Deletes a CUSTOM parser; an ACTIVE parser needs force=True. Prebuilt parsers are refused.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/delete",
+   "filter_params": null,
+   "handler_signature": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "delete_parser",
+   "name": "Delete Custom Parser",
+   "output_schema": null,
+   "side_effects": [
+    "delete_parser"
+   ],
+   "uses": []
   },
   "parser.diagnose_unparsed": {
    "agent": {},
@@ -3354,6 +3597,72 @@
     "parser.get",
     "parser.run"
    ]
+  },
+  "parser.extensions.activate": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.extensions.activate",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Makes a validated (or validation-skipped) parser extension LIVE; the previously LIVE extension for the log type becomes ARCHIVED. REJECTED extensions are refused unless forced.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/extension_activate",
+   "filter_params": null,
+   "handler_signature": "(log_type: builtins.str, extension_id: builtins.str, force: builtins.bool = False, timeout_s: builtins.float = 180.0) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "activate_parser_extension",
+   "name": "Activate Parser Extension",
+   "output_schema": null,
+   "side_effects": [
+    "write_parser_extension_state"
+   ],
+   "uses": []
+  },
+  "parser.extensions.create": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.extensions.create",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Creates a parser extension (CBN snippet + sample log) for a log type after a dry run against the active parser, and waits for server validation (VALIDATED / REJECTED, with error messages). JavaScript 'code' snippets are refused; validation_skipped for log types without recent logs.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/extension_create",
+   "filter_params": null,
+   "handler_signature": "(log_type: builtins.str, cbn_snippet: builtins.str, sample_log: builtins.str, extra_sample_logs: Union[List[builtins.str], None] = None, validation_skipped: builtins.bool = False, dry_run: builtins.bool = True, wait_for_validation: builtins.bool = True, timeout_s: builtins.float = 180.0, force: builtins.bool = False, dry_run_parser_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "create_parser_extension",
+   "name": "Create Parser Extension",
+   "output_schema": null,
+   "side_effects": [
+    "create_parser_extension"
+   ],
+   "uses": []
+  },
+  "parser.extensions.delete": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.extensions.delete",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Deletes a parser extension, LIVE included (extensions have no deactivate).",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/extension_delete",
+   "filter_params": null,
+   "handler_signature": "(log_type: builtins.str, extension_id: builtins.str) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "delete_parser_extension",
+   "name": "Delete Parser Extension",
+   "output_schema": null,
+   "side_effects": [
+    "delete_parser_extension"
+   ],
+   "uses": []
   },
   "parser.extensions.get": {
    "agent": {},
@@ -7668,6 +7977,121 @@
     "dashboard.execute_query"
    ]
   },
+  "feed.create": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.create",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Creates an ingestion feed (ACTIVE immediately) from a source type, log type and settings checked against the feed schema (required fields, settings key); credentials are redacted in results.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/create",
+   "filter_params": null,
+   "handler_name": "create_feed",
+   "handler_signature": "(display_name: builtins.str, log_type: builtins.str, source_type: builtins.str, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, details: Union[Dict[builtins.str, typing.Any], None] = None, validate_schema: builtins.bool = True) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "create_feed",
+   "name": "Create Feed",
+   "output_schema": null,
+   "side_effects": [
+    "create_feed"
+   ],
+   "uses": []
+  },
+  "feed.delete": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.delete",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Permanently deletes a feed and stops its ingestion; requires confirm=True and returns the deleted configuration (credentials redacted).",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/delete",
+   "filter_params": null,
+   "handler_name": "delete_feed",
+   "handler_signature": "(feed_id: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "delete_feed",
+   "name": "Delete Feed",
+   "output_schema": null,
+   "side_effects": [
+    "delete_feed"
+   ],
+   "uses": []
+  },
+  "feed.disable": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.disable",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Disables (pauses) a feed; no-op when already INACTIVE.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/disable",
+   "filter_params": null,
+   "handler_name": "disable_feed",
+   "handler_signature": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "disable_feed",
+   "name": "Disable Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_state"
+   ],
+   "uses": []
+  },
+  "feed.enable": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.enable",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Enables (resumes) a feed; no-op when already ACTIVE.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/enable",
+   "filter_params": null,
+   "handler_name": "enable_feed",
+   "handler_signature": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "enable_feed",
+   "name": "Enable Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_state"
+   ],
+   "uses": []
+  },
+  "feed.generate_secret": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.generate_secret",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Generates (rotates) the secret of an HTTPS push feed; requires confirm_rotation=True because the previous secret stops working. The secret is returned once.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/generate_secret",
+   "filter_params": null,
+   "handler_name": "generate_feed_secret",
+   "handler_signature": "(feed_id: builtins.str, confirm_rotation: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "generate_feed_secret",
+   "name": "Generate Feed Secret",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_secret"
+   ],
+   "uses": []
+  },
   "feed.get": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -7755,6 +8179,29 @@
    "uses": [
     "dashboard.execute_query"
    ]
+  },
+  "feed.update": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.update",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Updates a feed's display name, settings, namespace or labels with a derived update mask (or feed_patch + update_mask); state changes go through enable/disable.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/update",
+   "filter_params": null,
+   "handler_name": "update_feed",
+   "handler_signature": "(feed_id: builtins.str, display_name: Union[None, builtins.str] = None, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, feed_patch: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "update_feed",
+   "name": "Update Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed"
+   ],
+   "uses": []
   },
   "feed_schema.list_log_types": {
    "agent": {
@@ -8796,6 +9243,29 @@
    ],
    "uses": []
   },
+  "parser.activate": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.activate",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Activates a parser for its log type after its validation finishes; refuses a FAIL verdict unless forced. The previously active custom parser is deactivated by the server.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/activate",
+   "filter_params": null,
+   "handler_name": "activate_parser",
+   "handler_signature": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False, timeout_s: builtins.float = 60.0) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "activate_parser",
+   "name": "Activate Parser",
+   "output_schema": null,
+   "side_effects": [
+    "write_parser_state"
+   ],
+   "uses": []
+  },
   "parser.audit_health": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -8820,6 +9290,99 @@
     "parser.extensions.search",
     "dashboard.execute_query"
    ]
+  },
+  "parser.copy": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.copy",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Copies a Google prebuilt parser into a custom parser. The copy becomes ACTIVE immediately and replaces the prebuilt parser until deactivated; requires confirm_activation=True.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/copy",
+   "filter_params": null,
+   "handler_name": "copy_parser",
+   "handler_signature": "(log_type: builtins.str, parser_id: builtins.str, confirm_activation: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "copy_parser",
+   "name": "Copy Prebuilt Parser",
+   "output_schema": null,
+   "side_effects": [
+    "create_parser",
+    "write_parser_state"
+   ],
+   "uses": []
+  },
+  "parser.create": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.create",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Creates an INACTIVE custom parser for a log type from plain-text parser (CBN) code, optionally testing sample logs first, and waits for server validation (PASS/FAIL).",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/create",
+   "filter_params": null,
+   "handler_name": "create_parser",
+   "handler_signature": "(log_type: builtins.str, parser_code: builtins.str, validated_on_empty_logs: builtins.bool = True, wait_for_validation: builtins.bool = True, timeout_s: builtins.float = 60.0, sample_logs: Union[List[builtins.str], None] = None, validation_skipped: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "create_parser",
+   "name": "Create Custom Parser",
+   "output_schema": null,
+   "side_effects": [
+    "create_parser"
+   ],
+   "uses": []
+  },
+  "parser.deactivate": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.deactivate",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Deactivates an ACTIVE parser. Deactivating a custom parser falls back to the prebuilt parser; with no prebuilt parser (logs would go unparsed) or for a prebuilt parser it needs force.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/deactivate",
+   "filter_params": null,
+   "handler_name": "deactivate_parser",
+   "handler_signature": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "deactivate_parser",
+   "name": "Deactivate Parser",
+   "output_schema": null,
+   "side_effects": [
+    "write_parser_state"
+   ],
+   "uses": []
+  },
+  "parser.delete": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.delete",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Deletes a CUSTOM parser; an ACTIVE parser needs force=True. Prebuilt parsers are refused.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/delete",
+   "filter_params": null,
+   "handler_name": "delete_parser",
+   "handler_signature": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "delete_parser",
+   "name": "Delete Custom Parser",
+   "output_schema": null,
+   "side_effects": [
+    "delete_parser"
+   ],
+   "uses": []
   },
   "parser.diagnose_unparsed": {
    "agent": {},
@@ -8846,6 +9409,75 @@
     "parser.get",
     "parser.run"
    ]
+  },
+  "parser.extensions.activate": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.extensions.activate",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Makes a validated (or validation-skipped) parser extension LIVE; the previously LIVE extension for the log type becomes ARCHIVED. REJECTED extensions are refused unless forced.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/extension_activate",
+   "filter_params": null,
+   "handler_name": "activate_parser_extension",
+   "handler_signature": "(log_type: builtins.str, extension_id: builtins.str, force: builtins.bool = False, timeout_s: builtins.float = 180.0) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "activate_parser_extension",
+   "name": "Activate Parser Extension",
+   "output_schema": null,
+   "side_effects": [
+    "write_parser_extension_state"
+   ],
+   "uses": []
+  },
+  "parser.extensions.create": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.extensions.create",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Creates a parser extension (CBN snippet + sample log) for a log type after a dry run against the active parser, and waits for server validation (VALIDATED / REJECTED, with error messages). JavaScript 'code' snippets are refused; validation_skipped for log types without recent logs.",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/extension_create",
+   "filter_params": null,
+   "handler_name": "create_parser_extension",
+   "handler_signature": "(log_type: builtins.str, cbn_snippet: builtins.str, sample_log: builtins.str, extra_sample_logs: Union[List[builtins.str], None] = None, validation_skipped: builtins.bool = False, dry_run: builtins.bool = True, wait_for_validation: builtins.bool = True, timeout_s: builtins.float = 180.0, force: builtins.bool = False, dry_run_parser_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "create_parser_extension",
+   "name": "Create Parser Extension",
+   "output_schema": null,
+   "side_effects": [
+    "create_parser_extension"
+   ],
+   "uses": []
+  },
+  "parser.extensions.delete": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "parser.extensions.delete",
+   "cardinality": null,
+   "category": "parser",
+   "composed": false,
+   "description": "Deletes a parser extension, LIVE included (extensions have no deactivate).",
+   "domain": "parser",
+   "evidence_path": "evidence/parser/extension_delete",
+   "filter_params": null,
+   "handler_name": "delete_parser_extension",
+   "handler_signature": "(log_type: builtins.str, extension_id: builtins.str) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "delete_parser_extension",
+   "name": "Delete Parser Extension",
+   "output_schema": null,
+   "side_effects": [
+    "delete_parser_extension"
+   ],
+   "uses": []
   },
   "parser.extensions.get": {
    "agent": {},
@@ -10921,6 +11553,8 @@
   }
  },
  "public_methods": {
+  "activate_parser": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False, timeout_s: builtins.float = 60.0) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+  "activate_parser_extension": "(log_type: builtins.str, extension_id: builtins.str, force: builtins.bool = False, timeout_s: builtins.float = 180.0) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
   "add_case_alert_entity": "(case_id: Union[builtins.int, builtins.str], case_alert_id: Union[builtins.int, builtins.str], identifier: builtins.str, entity_type: builtins.str = 'IP') -> Dict[builtins.str, typing.Any]",
   "add_case_comment": "(case_id: Union[builtins.int, builtins.str], comment: builtins.str) -> secops_engine_sdk.engine.domain.CaseCommentRecord",
   "add_dashboard_chart": "(dashboard_id: builtins.str, display_name: builtins.str, query: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, tile_type: builtins.str = 'TILE_TYPE_VISUALIZATION', visualization: Union[Dict[builtins.str, typing.Any], None] = None, data_sources: Union[List[builtins.str], None] = None, time_unit: builtins.str = 'DAY', time_value: builtins.str = '1', start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, span_x: builtins.int = 6, span_y: builtins.int = 4, start_x: builtins.int = 0, start_y: builtins.int = 0, drill_down_config: Union[Dict[builtins.str, typing.Any], None] = None) -> Dict[builtins.str, typing.Any]",
@@ -10955,27 +11589,37 @@
   "audit_timestamp_integrity": "(days: builtins.int = 7, clear_cache: builtins.bool = True, project_id: Union[None, builtins.str] = None, persist: builtins.bool = True) -> secops_engine_sdk.engine.domain.TimestampIntegrityReport",
   "audit_udm_field_population": "(field_paths: List[builtins.str], vendor_product: Union[None, builtins.str] = None, lookback_days: builtins.int = 30, schema_cache: Union[None, typing.Any] = None) -> Dict[builtins.str, Dict[builtins.str, typing.Any]]",
   "batch_audit_rule_conflicts": "(limit: builtins.int = 50, batch_size: builtins.int = 10, min_cos: builtins.float = 45.0) -> secops_engine_sdk.engine.domain.BatchRuleConflictAuditResult",
+  "copy_parser": "(log_type: builtins.str, parser_id: builtins.str, confirm_activation: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
   "correlate_cloud_incident": "(incident_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "correlate_silent_detections": "(case_id: Union[builtins.int, builtins.str], lookback_hours: builtins.int = 24, attach_to_case: builtins.bool = False, attach_entities: builtins.bool = True, post_wall_comment: builtins.bool = True, entity_filter: Union[List[builtins.str], None] = None, max_events: builtins.int = 1000) -> secops_engine_sdk.engine.domain.CaseDetectionCorrelationResult",
   "create_case_alert_recommendation": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str) -> secops_engine_sdk.engine.domain.CaseAlertRecommendationJob",
   "create_dashboard": "(display_name: builtins.str, description: Union[None, builtins.str] = None, dashboard_type: builtins.str = 'CUSTOM', filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, charts: Union[List[Dict[builtins.str, typing.Any]], None] = None) -> secops_engine_sdk.engine.domain.DashboardSummary",
   "create_data_table": "(table_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, column_info: Union[List[Dict[builtins.str, typing.Any]], None] = None, row_time_to_live: Union[None, builtins.str] = None, scope_info: Union[Dict[builtins.str, typing.Any], None] = None) -> secops_engine_sdk.engine.domain.DataTable",
+  "create_feed": "(display_name: builtins.str, log_type: builtins.str, source_type: builtins.str, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, details: Union[Dict[builtins.str, typing.Any], None] = None, validate_schema: builtins.bool = True) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "create_findings_refinement": "(display_name: builtins.str, query: builtins.str, curated_rule_ids: Union[List[builtins.str], None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FindingsRefinementSummary",
   "create_integration_instance": "(integration_id: builtins.str, environment: builtins.str, display_name: builtins.str, description: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.IntegrationInstanceWriteResult",
   "create_job_instance": "(integration: builtins.str, job_id: builtins.str, instance_payload: Dict[builtins.str, typing.Any]) -> Dict[builtins.str, typing.Any]",
+  "create_parser": "(log_type: builtins.str, parser_code: builtins.str, validated_on_empty_logs: builtins.bool = True, wait_for_validation: builtins.bool = True, timeout_s: builtins.float = 60.0, sample_logs: Union[List[builtins.str], None] = None, validation_skipped: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+  "create_parser_extension": "(log_type: builtins.str, cbn_snippet: builtins.str, sample_log: builtins.str, extra_sample_logs: Union[List[builtins.str], None] = None, validation_skipped: builtins.bool = False, dry_run: builtins.bool = True, wait_for_validation: builtins.bool = True, timeout_s: builtins.float = 180.0, force: builtins.bool = False, dry_run_parser_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
   "create_rule": "(rule_text: builtins.str) -> secops_engine_sdk.engine.domain.RuleDetail",
   "cross_reference_rule_cases": "(rule_id: builtins.str, lookback_days: builtins.int = 90, limit: builtins.int = 20, environment: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.RuleCaseHistoryBatch",
+  "deactivate_parser": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
   "delete_dashboard": "(dashboard_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "delete_data_table": "(table_name_or_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "delete_data_table_row": "(table_name_or_id: builtins.str, row_id: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "delete_feed": "(feed_id: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "delete_findings_refinement": "(refinement_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "delete_integration_instance": "(integration_id: builtins.str, instance_id: builtins.str, force: builtins.bool = False) -> secops_engine_sdk.engine.domain.IntegrationInstanceDeleteResult",
+  "delete_parser": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
+  "delete_parser_extension": "(log_type: builtins.str, extension_id: builtins.str) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
   "delete_playbooks": "(identifiers_or_ids: Union[List[builtins.str], builtins.str]) -> Dict[builtins.str, typing.Any]",
   "delete_rule": "(rule_id_or_name: builtins.str) -> Dict[builtins.str, typing.Any]",
   "detach_case_evidence": "(case_id: Union[builtins.int, builtins.str], evidence_items: List[Union[Dict[builtins.str, typing.Any], builtins.str]], default_evidence_type: builtins.str = 'EVIDENCE_TYPE_DETECTION') -> secops_engine_sdk.engine.domain.CaseEvidenceBatchResult",
   "detect_entity": "(value: builtins.str, hint: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.entity_detector.DetectedEntity",
   "diagnose_unparsed_logs": "(log_type: builtins.str, lookback_hours: builtins.int = 168, limit: builtins.int = 5) -> secops_engine_sdk.engine.domain.UnparsedLogsDiagnosticBatch",
+  "disable_feed": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "duplicate_dashboard": "(dashboard_id: builtins.str, display_name: builtins.str, description: Union[None, builtins.str] = None, dashboard_type: builtins.str = 'CUSTOM') -> secops_engine_sdk.engine.domain.DashboardSummary",
+  "enable_feed": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "execute": "(capability_id: builtins.str, *args: typing.Any, kw:enforce_agent_policy: builtins.bool = True, **kwargs: typing.Any) -> typing.Any",
   "execute_dashboard_query": "(query_name_or_id: Union[None, builtins.str] = None, query_text: Union[None, builtins.str] = None, filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, use_previous_time_range: builtins.bool = False, query_source: builtins.str = 'DASHBOARD', time_unit: builtins.str = 'DAY', time_value: builtins.str = '1', dialect: builtins.str = 'YL2', start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, clear_cache: Union[None, builtins.bool] = None) -> secops_engine_sdk.engine.domain.DashboardQueryResult",
   "export_attested_computation_markdown": "(profile: secops_engine_sdk.engine.domain.TenantTelemetryProfile, output_path: Union[None, builtins.str] = None) -> builtins.str",
@@ -10986,6 +11630,7 @@
   "find_similar_rules": "(rule_id: builtins.str, limit: builtins.int = 6, auto_embed: builtins.bool = True, persist: builtins.bool = True) -> List[Dict[builtins.str, typing.Any]]",
   "find_top_noisy_rules": "(lookback_days: builtins.int = 7, alert_state: builtins.str = 'ALL', limit: builtins.int = 20) -> secops_engine_sdk.engine.domain.NoisyRulesBatch",
   "find_udm_field_values": "(query: builtins.str, page_size: builtins.int = 20, page_token: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.UdmFieldValueMatches",
+  "generate_feed_secret": "(feed_id: builtins.str, confirm_rotation: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "generate_identity_governance_report": "(project_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.IdentityGovernanceReport",
   "generate_mitre_report": "(assessment: Union[None, secops_engine_sdk.engine.domain.MitreCoverageAssessment] = None, profile_id: builtins.str = 'global_baseline') -> Dict[builtins.str, typing.Any]",
   "generate_posture_snapshot": "() -> secops_engine_sdk.engine.domain.KnowledgeSnapshot",
@@ -11188,6 +11833,7 @@
   "update_case_alert": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
   "update_dashboard": "(dashboard_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, charts: Union[List[Dict[builtins.str, typing.Any]], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.DashboardSummary",
   "update_dashboard_chart": "(chart_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, visualization: Union[Dict[builtins.str, typing.Any], None] = None, data_sources: Union[List[builtins.str], None] = None, drill_down_config: Union[Dict[builtins.str, typing.Any], None] = None, query_id: Union[None, builtins.str] = None, query: Union[None, builtins.str] = None, time_unit: Union[None, builtins.str] = None, time_value: Union[None, builtins.str] = None, start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
+  "update_feed": "(feed_id: builtins.str, display_name: Union[None, builtins.str] = None, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, feed_patch: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "update_integration_instance": "(integration_id: builtins.str, instance_id: builtins.str, parameter_values: Dict[builtins.str, typing.Any]) -> secops_engine_sdk.engine.domain.IntegrationInstanceWriteResult",
   "update_job": "(integration: builtins.str, job_id: builtins.str, script: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, enabled: Union[None, builtins.bool] = None, parameters: Union[List[Dict[builtins.str, typing.Any]], None] = None, update_mask: Union[None, builtins.str] = None, sync_instances: builtins.bool = True) -> Dict[builtins.str, typing.Any]",
   "update_job_instance": "(integration: builtins.str, job_id: builtins.str, instance_id: builtins.str, script: Union[None, builtins.str] = None, enabled: Union[None, builtins.bool] = None, interval_seconds: Union[None, builtins.int] = None, parameters: Union[List[Dict[builtins.str, typing.Any]], None] = None, advanced_config: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
@@ -11247,6 +11893,7 @@
   "_diagnose_unparsed_wf",
   "_duplicate_dashboard_wf",
   "_execute_dashboard_query_wf",
+  "_feed_lifecycle_wf",
   "_fetch_case_alert_recommendation_wf",
   "_find_similar_rules_wf",
   "_find_top_noisy_rules_wf",
@@ -11351,6 +11998,8 @@
   "_list_tina_investigations_wf",
   "_manage_findings_refinements_wf",
   "_orchestrate_case_triage_wf",
+  "_parser_extension_lifecycle_wf",
+  "_parser_lifecycle_wf",
   "_patch_data_table_wf",
   "_patch_rule_wf",
   "_query_cloud_logging_wf",

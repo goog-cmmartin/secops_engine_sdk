@@ -1,7 +1,7 @@
 """Google SecOps adapter: Feeds, log processing pipelines, log types, parsers, extensions."""
 
 import base64
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 
 from secops_engine_sdk.engine.config import SecOpsConfigurationError
@@ -31,6 +31,47 @@ class IngestionApi(AdapterTransport):
         clean_id = self._encode_segment(feed_id, "feed_id")
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}/feeds/{clean_id}"
         return self._request("GET", path)
+
+    # Feed lifecycle writes (verified live 2026-12-31 on a temporary HTTPS_PUSH_WEBHOOK feed)
+
+    def _feeds_path(self) -> str:
+        return (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/feeds")
+
+    def create_feed(self, feed: Dict[str, Any]) -> Dict[str, Any]:
+        """Creates a feed (returned ACTIVE immediately; not a long-running operation)."""
+        return self._expect_dict(self._request("POST", self._feeds_path(), body=feed), "create_feed")
+
+    def update_feed(self, feed_id: str, feed: Dict[str, Any], update_mask: str) -> Dict[str, Any]:
+        """Patches a feed. ``update_mask`` is required: without it the server treats the
+        request as a full replace (400 when logType is missing); ``state`` is not maskable."""
+        if not update_mask or not str(update_mask).strip():
+            raise ValueError("update_mask is required for update_feed.")
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        res = self._request("PATCH", f"{self._feeds_path()}/{clean_id}", params={"updateMask": update_mask}, body=feed)
+        return self._expect_dict(res, "update_feed")
+
+    def delete_feed(self, feed_id: str) -> Dict[str, Any]:
+        """Deletes a feed permanently (404 afterwards)."""
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        res = self._request("DELETE", f"{self._feeds_path()}/{clean_id}")
+        return res if isinstance(res, dict) else {}
+
+    def enable_feed(self, feed_id: str) -> Dict[str, Any]:
+        """``:enable`` (idempotent; returns the feed)."""
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        return self._expect_dict(self._request("POST", f"{self._feeds_path()}/{clean_id}:enable", body={}), "enable_feed")
+
+    def disable_feed(self, feed_id: str) -> Dict[str, Any]:
+        """``:disable`` (idempotent; returns the feed)."""
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        return self._expect_dict(self._request("POST", f"{self._feeds_path()}/{clean_id}:disable", body={}), "disable_feed")
+
+    def generate_feed_secret(self, feed_id: str) -> Dict[str, Any]:
+        """``:generateSecret``: returns ``{"secret": ...}`` and replaces any existing secret."""
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        res = self._request("POST", f"{self._feeds_path()}/{clean_id}:generateSecret", body={})
+        return self._expect_dict(res, "generate_feed_secret")
 
     def list_log_processing_pipelines(
         self,
@@ -170,6 +211,140 @@ class IngestionApi(AdapterTransport):
             "log": log_b64,
         }
         return self._request("POST", path, body=body)
+
+    # -------------------------------------------------------------------------
+    # Parser lifecycle writes (verified live 2026-12-30 on CUSTOM_CSV_LOG and BRO_JSON)
+    # -------------------------------------------------------------------------
+
+    def _parser_collection_path(self, log_type: str) -> str:
+        clean_lt = self._encode_segment(log_type, "log_type")
+        return (
+            f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+            f"/instances/{self.customer_id}/logTypes/{clean_lt}/parsers"
+        )
+
+    def create_parser(
+        self,
+        log_type: str,
+        cbn_b64: str,
+        validated_on_empty_logs: bool = True,
+        validation_skipped: bool = False,
+    ) -> Dict[str, Any]:
+        """Creates a custom parser (INACTIVE, validationStage NEW; validation runs async).
+
+        ``validation_skipped=True`` skips the 30-day log validation (stage
+        VALIDATION_SKIPPED; syntax is still checked; verified live 2026-12-30).
+        """
+        body: Dict[str, Any] = {"cbn": cbn_b64, "validated_on_empty_logs": bool(validated_on_empty_logs)}
+        if validation_skipped:
+            body["validation_skipped"] = True
+        res = self._request("POST", self._parser_collection_path(log_type), body=body)
+        return self._expect_dict(res, "create_parser")
+
+    def copy_parser(self, log_type: str, parser_id: str) -> Dict[str, Any]:
+        """Copies a prebuilt parser into a custom one. The copy is created ACTIVE."""
+        clean_id = self._encode_segment(parser_id, "parser_id")
+        res = self._request("POST", f"{self._parser_collection_path(log_type)}/{clean_id}:copy", body={})
+        return self._expect_dict(res, "copy_parser")
+
+    def activate_parser(self, log_type: str, parser_id: str) -> Dict[str, Any]:
+        """Activates a parser; the previously active custom parser is deactivated by the server."""
+        clean_id = self._encode_segment(parser_id, "parser_id")
+        res = self._request("POST", f"{self._parser_collection_path(log_type)}/{clean_id}:activate", body={})
+        return res if isinstance(res, dict) else {}
+
+    def deactivate_parser(self, log_type: str, parser_id: str) -> Dict[str, Any]:
+        """Deactivates an ACTIVE parser (400 "Precondition check failed" if it is not active)."""
+        clean_id = self._encode_segment(parser_id, "parser_id")
+        res = self._request("POST", f"{self._parser_collection_path(log_type)}/{clean_id}:deactivate", body={})
+        return res if isinstance(res, dict) else {}
+
+    def delete_parser(self, log_type: str, parser_id: str, force: bool = False) -> Dict[str, Any]:
+        """Deletes a parser; an ACTIVE parser needs ``force=True`` (else an opaque 400)."""
+        clean_id = self._encode_segment(parser_id, "parser_id")
+        params = {"force": "true"} if force else None
+        res = self._request("DELETE", f"{self._parser_collection_path(log_type)}/{clean_id}", params=params)
+        return res if isinstance(res, dict) else {}
+
+    def get_parser_validation_report(self, report_name: str) -> Dict[str, Any]:
+        """Fetches a parser validation report by resource name (``.../validationReports/<id>``)."""
+        name = str(report_name or "").strip().lstrip("/")
+        if (not name.startswith("projects/") or not ("/parsers/" in name or "/parserExtensions/" in name)
+                or "/validationReports/" not in name or ".." in name or "?" in name or "#" in name):
+            raise ValueError(f"Invalid validation report name: {report_name!r}")
+        res = self._request("GET", f"/v1alpha/{name}")
+        return self._expect_dict(res, "get_parser_validation_report")
+
+    def run_parser_batch(
+        self,
+        log_type: str,
+        parser_cbn_b64: str,
+        logs: List[str],
+        extension_cbn_b64: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """``:runParser`` over several raw logs, optionally with a parser extension snippet (dry run)."""
+        clean_lt = self._encode_segment(log_type, "log_type")
+        path = (
+            f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+            f"/instances/{self.customer_id}/logTypes/{clean_lt}:runParser"
+        )
+        body: Dict[str, Any] = {
+            "parser": {"cbn": parser_cbn_b64},
+            "log": [base64.b64encode(str(x).encode("utf-8")).decode("ascii") for x in logs],
+            "statedump_allowed": False,
+        }
+        if extension_cbn_b64:
+            body["parser_extension"] = {"cbn_snippet": extension_cbn_b64}
+        return self._expect_dict(self._request("POST", path, body=body), "run_parser_batch")
+
+    def _extension_collection_path(self, log_type: str) -> str:
+        clean_lt = self._encode_segment(log_type, "log_type")
+        return (
+            f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+            f"/instances/{self.customer_id}/logTypes/{clean_lt}/parserExtensions"
+        )
+
+    def create_parser_extension(
+        self,
+        log_type: str,
+        log_b64: str,
+        cbn_snippet_b64: str,
+        validation_skipped: bool = False,
+    ) -> Dict[str, Any]:
+        """Creates a parser extension (state NEW; validation runs async against 30 days of logs)."""
+        body: Dict[str, Any] = {"log": log_b64, "cbn_snippet": cbn_snippet_b64}
+        if validation_skipped:
+            body["validation_skipped"] = True
+        res = self._request("POST", self._extension_collection_path(log_type), body=body)
+        return self._expect_dict(res, "create_parser_extension")
+
+    def activate_parser_extension(self, log_type: str, extension_id: str) -> Dict[str, Any]:
+        """Activates an extension (LIVE); the previously LIVE extension becomes ARCHIVED."""
+        clean_id = self._encode_segment(extension_id, "extension_id")
+        res = self._request("POST", f"{self._extension_collection_path(log_type)}/{clean_id}:activate", body={})
+        return res if isinstance(res, dict) else {}
+
+    def delete_parser_extension(self, log_type: str, extension_id: str) -> Dict[str, Any]:
+        """Deletes an extension (LIVE included; there is no :deactivate)."""
+        clean_id = self._encode_segment(extension_id, "extension_id")
+        res = self._request("DELETE", f"{self._extension_collection_path(log_type)}/{clean_id}")
+        return res if isinstance(res, dict) else {}
+
+    def list_validation_report_errors(self, report_name: str) -> List[Dict[str, Any]]:
+        """Lists error entries of a parser / extension validation report.
+
+        Single error resources return 404; the collections work (verified live):
+        ``.../validationReports/<id>/parsingErrors`` and
+        ``.../extensionValidationReports/<id>/validationErrors``.
+        """
+        name = str(report_name or "").strip().lstrip("/")
+        if (not name.startswith("projects/") or ".." in name or "?" in name or "#" in name
+                or not ("/validationReports/" in name or "/extensionValidationReports/" in name)):
+            raise ValueError(f"Invalid validation report name: {report_name!r}")
+        collection = "validationErrors" if "/extensionValidationReports/" in name else "parsingErrors"
+        res = self._expect_dict(self._request("GET", f"/v1alpha/{name}/{collection}"), "list_validation_report_errors")
+        items = res.get(collection, [])
+        return [x for x in items if isinstance(x, dict)] if isinstance(items, list) else []
 
     def list_parser_extensions(
         self,

@@ -35,6 +35,29 @@ class FeedDetail:
 
 
 @dataclass
+class FeedWriteResult:
+    """Outcome of a feed lifecycle write (create, update, delete, enable, disable, secret).
+
+    ``feed`` / ``previous_feed`` are the feed after / before the action with credential
+    fields redacted. ``secret`` is only set by generate_secret (shown once; never in
+    ``feed`` or ``raw``).
+    """
+    action: str
+    feed_id: str
+    display_name: str = ""
+    state: Optional[str] = None
+    previous_state: Optional[str] = None
+    feed_source_type: str = ""
+    log_type: str = ""
+    update_mask: Optional[str] = None
+    feed: Dict[str, Any] = field(default_factory=dict)
+    previous_feed: Dict[str, Any] = field(default_factory=dict)
+    secret: Optional[str] = field(default=None, repr=False)
+    warnings: List[str] = field(default_factory=list)
+    performed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+@dataclass
 class FeedSearchQuery:
     """Query parameters for filtering feeds."""
     query: Optional[str] = None
@@ -321,6 +344,56 @@ class ParserDetail:
     changelogs: Dict[str, Any] = field(default_factory=dict)
     creator_details: Dict[str, Any] = field(default_factory=dict)
     raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class ParserWriteResult:
+    """Outcome of a parser lifecycle write (create, copy, activate, deactivate, delete).
+
+    ``state`` / ``validation_*`` describe the parser after the action (``None`` after a
+    delete). ``previous_active_parser_ids`` lists parsers that were ACTIVE for the log
+    type before an activation or copy (best effort: listing can omit parsers of log
+    types without ingestion). ``fallback_parser_id`` is the prebuilt parser that is
+    active after a deactivation, when one is known.
+    """
+    action: str
+    log_type: str
+    parser_id: str
+    parser_name: str = ""
+    parser_type: str = ""
+    state: Optional[str] = None
+    validation_stage: Optional[str] = None
+    validation_verdict: Optional[str] = None
+    validation_errors: List[str] = field(default_factory=list)
+    previous_active_parser_ids: List[str] = field(default_factory=list)
+    fallback_parser_id: Optional[str] = None
+    warnings: List[str] = field(default_factory=list)
+    raw: Dict[str, Any] = field(default_factory=dict)
+    performed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+@dataclass
+class ParserExtensionWriteResult:
+    """Outcome of a parser extension write (create, activate, delete).
+
+    ``validation_errors`` holds the server's error messages (fetched from the report
+    error collections). ``archived_extension_ids`` lists extensions that were LIVE and
+    became ARCHIVED when this one was activated (one LIVE extension per log type).
+    """
+    action: str
+    log_type: str
+    extension_id: str
+    extension_name: str = ""
+    state: Optional[str] = None
+    validation_verdict: Optional[str] = None
+    validation_errors: List[str] = field(default_factory=list)
+    validation_skipped: bool = False
+    dry_run_results: List[Dict[str, Any]] = field(default_factory=list)
+    live_extension_ids: List[str] = field(default_factory=list)
+    archived_extension_ids: List[str] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    raw: Dict[str, Any] = field(default_factory=dict)
+    performed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 @dataclass

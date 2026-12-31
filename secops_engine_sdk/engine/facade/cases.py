@@ -797,7 +797,7 @@ class CasesMixin:
     @capability(
         capability_id="alert.investigate",
         name="SOAR Security Alert Deep Investigation",
-        description="Retrieves security alert details with root-cause entities and raw log attachments.",
+        description="Retrieves a SOAR case alert with its involved entities and, by default, the detection's enriched UDM events from the linked SIEM alert.",
         category="alert",
         mcp_tool_name="investigate_alert",
         composed=True,
@@ -809,6 +809,7 @@ class CasesMixin:
         alert_name: Optional[str] = None,
         case_id: Optional[Union[str, int]] = None,
         alert_id: Optional[Union[str, int]] = None,
+        include_events: bool = True,
     ) -> AlertInvestigation:
         """Executes the Alert Deep-Dive Investigation workflow.
 
@@ -816,9 +817,16 @@ class CasesMixin:
         ``case_id`` plus the numeric case-alert ID (``CaseAlertSummary.case_alert_id``).
         ``CaseAlertSummary.alert_id`` is the external SIEM identifier and is rejected
         with an explanatory ``ValueError``.
+
+        With ``include_events`` (default) the detection's UDM events are read from the
+        linked SIEM alert (``de_`` ID taken from the case alert identifier) into
+        ``associated_events`` as ``{"label", "id", "event"}``, ``event`` being the
+        enriched UDM event. If that fails, or the alert is not a SIEM detection, the
+        alert and entities are still returned and ``events_error`` says why.
         """
         return self._investigate_alert_wf.execute(
-            alert_name=_resolve_case_alert_name(alert_name, case_id, alert_id)
+            alert_name=_resolve_case_alert_name(alert_name, case_id, alert_id),
+            include_events=include_events,
         )
 
     @capability(

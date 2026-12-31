@@ -555,6 +555,20 @@
      "option_strings": [],
      "required": true,
      "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "no_events",
+     "help": "Skip the detection's UDM events (one fewer API call)",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--no-events"
+     ],
+     "required": false,
+     "type": null
     }
    ],
    "description": null,

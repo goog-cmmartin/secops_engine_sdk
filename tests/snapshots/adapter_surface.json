@@ -132,6 +132,7 @@
   "get_risk_config": "(self) -> Dict[builtins.str, typing.Any]",
   "get_rule": "(self, rule_id_or_name: builtins.str, view: builtins.str = 'FULL') -> Dict[builtins.str, typing.Any]",
   "get_rule_deployment": "(self, rule_id_or_name: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "get_siem_alert": "(self, alert_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_sla_definition": "(self, sla_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_soar_custom_list": "(self, list_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_soar_domain": "(self, domain_id: builtins.str) -> Dict[builtins.str, typing.Any]",

@@ -340,6 +340,8 @@ class AlertInvestigation:
     associated_events: List[Dict[str, Any]] = field(default_factory=list)
     provenance: Dict[str, Any] = field(default_factory=dict)
     raw_alert: Dict[str, Any] = field(default_factory=dict)
+    siem_alert_id: Optional[str] = None
+    events_error: Optional[str] = None
 
     @property
     def alert_id(self) -> str:

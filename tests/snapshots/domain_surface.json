@@ -505,11 +505,25 @@
     "name": "raw_alert",
     "repr": true,
     "type": "Dict[str, Any]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "siem_alert_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "events_error",
+    "repr": true,
+    "type": "Optional[str]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, alert_name: str, case_id: str, display_name: str, priority: str, status: str, rule_name: Optional[str], rule_id: Optional[str], risk_score: Optional[int], detection_time: Optional[datetime], product: Optional[str], vendor: Optional[str], event_count: int, entities: List[InvolvedEntitySummary] = <factory>, associated_events: List[Dict[str, Any]] = <factory>, provenance: Dict[str, Any] = <factory>, raw_alert: Dict[str, Any] = <factory>) -> None",
+   "__init__": "(self, alert_name: str, case_id: str, display_name: str, priority: str, status: str, rule_name: Optional[str], rule_id: Optional[str], risk_score: Optional[int], detection_time: Optional[datetime], product: Optional[str], vendor: Optional[str], event_count: int, entities: List[InvolvedEntitySummary] = <factory>, associated_events: List[Dict[str, Any]] = <factory>, provenance: Dict[str, Any] = <factory>, raw_alert: Dict[str, Any] = <factory>, siem_alert_id: Optional[str] = None, events_error: Optional[str] = None) -> None",
    "__repr__": "(self)",
    "alert_id": "property",
    "id": "property"

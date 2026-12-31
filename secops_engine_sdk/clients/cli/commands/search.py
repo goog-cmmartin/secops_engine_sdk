@@ -415,13 +415,15 @@ def run_logs_cli(args):
                 log_types=sources,
                 page_size=limit,
             )
+            if result.query_rewritten:
+                print(f"  Note: bare term sent as {result.query}")
             print(f"\n=== RAW LOG SEARCH RESULTS ({len(result.matches)} matches, progress={result.progress}%) ===")
             if not result.matches:
                 print("  No raw logs matched query criteria.")
             else:
                 for idx, m in enumerate(result.matches[:limit], 1):
                     print(f"[{idx}] ID: {m.id} | Log Type: {m.log_type or 'Unknown'} | Ingestion: {m.ingestion_time or 'N/A'}")
-                    print(f"    Snippet: {m.snippet[:200]}")
+                    print(f"    Snippet: {m.snippet[:200]}" if m.snippet else f"    Event  : {m.summary[:200] or '-'}")
                     print()
                 if len(result.matches) > limit:
                     print(f"  ... showing top {limit} matches.")

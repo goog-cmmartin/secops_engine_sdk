@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from secops_engine_sdk.engine.domain import (
     ProductSourceStat,
@@ -15,6 +16,25 @@ from secops_engine_sdk.engine.domain import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+FILTERED_MIN_PAGE_SIZE = 1000
+_RAW_OPERATOR_RE = re.compile(r"\b(raw|parsed)\s*(!=|=)", re.IGNORECASE)
+
+
+def normalize_raw_log_query(query: str) -> Tuple[str, bool]:
+    """Returns (query to send, rewritten?).
+
+    ``:searchRawLogs`` needs the ``raw = "..."`` / ``raw = /regex/`` form; a bare term
+    returns HTTP 400 "invalid argument" (verified live 2026-12-30). A query without a
+    ``raw``/``parsed`` operator is treated as a literal term and wrapped, escaping
+    backslashes and quotes.
+    """
+    q = str(query).strip()
+    if _RAW_OPERATOR_RE.search(q):
+        return q, False
+    escaped = q.replace("\\", "\\\\").replace('"', '\\"')
+    return f'raw = "{escaped}"', True
 
 
 def _format_iso_timestamp(dt: Union[datetime, str, None]) -> str:
@@ -173,7 +193,7 @@ class SearchRawLogsWorkflow:
         if not query or not str(query).strip():
             raise ValueError("Raw log search query cannot be empty.")
 
-        clean_query = str(query).strip()
+        clean_query, rewritten = normalize_raw_log_query(query)
 
         now = datetime.now(timezone.utc)
         end_iso = _format_iso_timestamp(end_time) if end_time else _format_iso_timestamp(now)
@@ -186,6 +206,10 @@ class SearchRawLogsWorkflow:
         elif isinstance(log_types, (list, tuple, set)):
             types_list = [str(x) for x in log_types]
 
+        # pageSize caps the baseline matches before the log-type snapshot filter is
+        # applied (verified live: page_size 5 + filter -> 0 matches, 20 -> 8), so a
+        # filtered search asks for a larger baseline page and caps the result instead.
+        request_page_size = max(page_size, FILTERED_MIN_PAGE_SIZE) if types_list else page_size
         raw_chunks = self.adapter.search_raw_logs(
             query=clean_query,
             start_time=start_iso,
@@ -193,7 +217,7 @@ class SearchRawLogsWorkflow:
             log_types=types_list,
             case_sensitive=case_sensitive,
             max_aggregations=max_aggregations,
-            page_size=page_size,
+            page_size=request_page_size,
         )
 
         matches: List[RawLogSnippet] = []
@@ -241,14 +265,26 @@ class SearchRawLogsWorkflow:
                     log_type_obj = m.get("logType", {}) if isinstance(m.get("logType"), dict) else {}
                     display_type = str(log_type_obj.get("displayName", ""))
 
+                    event = m.get("event") if isinstance(m.get("event"), dict) else {}
+                    udm = event.get("udm") if isinstance(event.get("udm"), dict) else {}
+                    meta = udm.get("metadata") if isinstance(udm.get("metadata"), dict) else {}
+                    summary = str(m.get("summary", "")) or " ".join(
+                        str(meta.get(k)) for k in ("eventType", "productName", "productEventType") if meta.get(k)
+                    )
+
                     matches.append(RawLogSnippet(
                         id=m_id,
-                        summary=str(m.get("summary", "")),
+                        summary=summary,
                         snippet=snippet_text,
                         log_type=display_type,
-                        ingestion_time=ingestion_time,
+                        ingestion_time=ingestion_time or meta.get("ingestedTimestamp"),
+                        event_name=event.get("name"),
+                        log_type_id=meta.get("logType"),
                     ))
 
+        if types_list and len(matches) > page_size:
+            matches = matches[:page_size]
+            has_more = True
         return RawLogSearchResult(
             matches=matches,
             total_matches=len(matches),
@@ -258,4 +294,6 @@ class SearchRawLogsWorkflow:
             aggregations=aggregations,
             timeline=timeline,
             retrieved_at=datetime.now(timezone.utc),
+            query=clean_query,
+            query_rewritten=rewritten,
         )

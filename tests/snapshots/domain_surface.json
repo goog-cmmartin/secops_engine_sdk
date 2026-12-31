@@ -17792,11 +17792,25 @@
     "name": "retrieved_at",
     "repr": true,
     "type": "datetime"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "query",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "query_rewritten",
+    "repr": true,
+    "type": "bool"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, matches: List[RawLogSnippet] = <factory>, total_matches: int = 0, progress: int = 100, has_more: bool = False, next_page_token: Optional[Union[str, bool]] = None, aggregations: Dict[str, Any] = <factory>, timeline: Dict[str, Any] = <factory>, retrieved_at: datetime = <factory>) -> None",
+   "__init__": "(self, matches: List[RawLogSnippet] = <factory>, total_matches: int = 0, progress: int = 100, has_more: bool = False, next_page_token: Optional[Union[str, bool]] = None, aggregations: Dict[str, Any] = <factory>, timeline: Dict[str, Any] = <factory>, retrieved_at: datetime = <factory>, query: str = '', query_rewritten: bool = False) -> None",
    "__repr__": "(self)",
    "items": "property"
   }
@@ -17844,11 +17858,25 @@
     "name": "ingestion_time",
     "repr": true,
     "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "event_name",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "log_type_id",
+    "repr": true,
+    "type": "Optional[str]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, id: str, summary: str = '', snippet: str = '', log_type: str = '', ingestion_time: Optional[str] = None) -> None",
+   "__init__": "(self, id: str, summary: str = '', snippet: str = '', log_type: str = '', ingestion_time: Optional[str] = None, event_name: Optional[str] = None, log_type_id: Optional[str] = None) -> None",
    "__repr__": "(self)"
   }
  },

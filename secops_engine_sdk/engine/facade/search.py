@@ -437,7 +437,16 @@ class SearchMixin:
         page_size: int = 1000,
         max_aggregations: int = 60,
     ) -> RawLogSearchResult:
-        """Searches unparsed or unnormalized raw log records matching queries, log types, and time ranges."""
+        """Searches unparsed or unnormalized raw log records matching queries, log types, and time ranges.
+
+        ``query`` uses the raw-log form (``raw = "text"``, ``raw = /regex/``,
+        ``parsed = false``); a bare term is wrapped as ``raw = "term"`` and
+        ``query_rewritten`` is set. ``log_types`` are names (``"OKTA"``) or
+        ``.../logTypes/<name>`` resource names. The server applies the log-type filter
+        after its page limit, so filtered searches request at least 1000 baseline
+        matches and cap the result at ``page_size``; rare types can still return fewer
+        than exist (``has_more``).
+        """
         return self._search_raw_logs_wf.execute(
             query=query,
             start_time=start_time,

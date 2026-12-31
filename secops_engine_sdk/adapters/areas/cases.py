@@ -561,6 +561,18 @@ class CasesApi(AdapterTransport):
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}/investigations/{clean_id}"
         return self._request("GET", path)
 
+    def trigger_investigation(self, alert_id: str) -> Dict[str, Any]:
+        """Starts a manual Triage Agent investigation (``investigations:trigger``).
+
+        Verified live 2026-12-31: returns the investigation in STATUS_PENDING with
+        triggerType AGENT_MANUAL; it completed in ~72 s and wrote TRIAGE_AGENT feedback
+        (its investigation ID) onto the SIEM alert.
+        """
+        clean = self._validate_segment(alert_id, "alert_id")
+        path = (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/investigations:trigger")
+        return self._expect_dict(self._request("POST", path, body={"alertId": clean}), "trigger_investigation")
+
     def get_alert_latest_investigation(self, alert_id: str) -> Optional[Dict[str, Any]]:
         """Retrieves the latest Gemini TINA investigation associated with a specific alert ID."""
         clean_alert_id = self._escape_filter_literal(

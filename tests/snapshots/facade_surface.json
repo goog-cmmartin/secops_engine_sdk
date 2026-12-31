@@ -2950,6 +2950,28 @@
    "side_effects": [],
    "uses": []
   },
+  "investigation.trigger": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "investigation.trigger",
+   "cardinality": null,
+   "category": "investigation",
+   "composed": false,
+   "description": "Starts a manual Gemini Triage Agent investigation on a SIEM alert (de_ ID, SOAR case alert identifier, or CaseAlertSummary); refuses while one is running, optionally waits for the verdict. Writes the investigation ID back to the alert's feedback.",
+   "domain": "investigation",
+   "evidence_path": "evidence/investigation/trigger",
+   "filter_params": null,
+   "handler_signature": "(alert: typing.Any, wait: builtins.bool = False, timeout_s: builtins.float = 900.0) -> secops_engine_sdk.engine.domain.TinaTriggerResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "trigger_investigation",
+   "name": "Trigger Triage Agent Investigation",
+   "output_schema": null,
+   "side_effects": [
+    "trigger_investigation"
+   ],
+   "uses": []
+  },
   "ioc.search_enterprise": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -8732,6 +8754,29 @@
    "side_effects": [],
    "uses": []
   },
+  "investigation.trigger": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "investigation.trigger",
+   "cardinality": null,
+   "category": "investigation",
+   "composed": false,
+   "description": "Starts a manual Gemini Triage Agent investigation on a SIEM alert (de_ ID, SOAR case alert identifier, or CaseAlertSummary); refuses while one is running, optionally waits for the verdict. Writes the investigation ID back to the alert's feedback.",
+   "domain": "investigation",
+   "evidence_path": "evidence/investigation/trigger",
+   "filter_params": null,
+   "handler_name": "trigger_investigation",
+   "handler_signature": "(alert: typing.Any, wait: builtins.bool = False, timeout_s: builtins.float = 900.0) -> secops_engine_sdk.engine.domain.TinaTriggerResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "trigger_investigation",
+   "name": "Trigger Triage Agent Investigation",
+   "output_schema": null,
+   "side_effects": [
+    "trigger_investigation"
+   ],
+   "uses": []
+  },
   "ioc.search_enterprise": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -11828,6 +11873,7 @@
   "test_findings_refinement": "(curated_rule_ids: Union[List[builtins.str], builtins.str], query: builtins.str, lookback_days: builtins.int = 14, start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FindingsRefinementTestResult",
   "translate_udm_query": "(text: builtins.str) -> secops_engine_sdk.engine.domain.UdmQueryTranslation",
   "triage_case": "(case_id: Union[builtins.int, builtins.str], fetch_summary: builtins.bool = True, search_precedents: builtins.bool = True, summary_timeout_sec: builtins.float = 15.0, apply_stage_update: builtins.bool = False, post_comment: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseTriageAssessment",
+  "trigger_investigation": "(alert: typing.Any, wait: builtins.bool = False, timeout_s: builtins.float = 900.0) -> secops_engine_sdk.engine.domain.TinaTriggerResult",
   "tune_detection": "(rule_id: builtins.str, lookback_days: builtins.int = 7) -> secops_engine_sdk.engine.domain.DetectionTuningReport",
   "update_case": "(case_id: Union[builtins.int, builtins.str], assignee: Union[None, builtins.str] = None, stage: Union[None, builtins.str] = None, incident: Union[None, builtins.bool] = None, priority: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseUpdateResult",
   "update_case_alert": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
@@ -12067,6 +12113,7 @@
   "_test_findings_refinement_wf",
   "_timestamp_integrity_wf",
   "_translate_udm_query_wf",
+  "_trigger_tina_investigation_wf",
   "_update_case_alert_wf",
   "_update_case_wf",
   "_update_dashboard_chart_wf",

@@ -513,6 +513,11 @@
        "help": "Show alert deep-dive details",
        "metavar": "show",
        "name": "show"
+      },
+      {
+       "help": "Start a Gemini Triage Agent investigation on an alert (cannot be cancelled)",
+       "metavar": "triage",
+       "name": "triage"
       }
      ],
      "type": null
@@ -549,6 +554,82 @@
      "nargs": null,
      "option_strings": [],
      "required": true,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops alert triage": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "alert_id",
+     "help": "SIEM alert ID (de_<uuid>) or SOAR case alert identifier",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "wait",
+     "help": "Poll until the investigation finishes",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--wait"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "900.0",
+     "dest": "timeout",
+     "help": "Seconds to wait with --wait (default: 900)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--timeout"
+     ],
+     "required": false,
+     "type": "float"
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print the result as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
      "type": null
     }
    ],

@@ -168,40 +168,64 @@ class GetAlertLatestTinaInvestigationWorkflow:
     def __init__(self, adapter: "GoogleSecOpsAdapter"):
         self.adapter = adapter
 
-    def execute(self, alert_id: str) -> Optional[TinaInvestigation]:
-        """Retrieves and parses the latest investigation for the given alert ID."""
-        if not alert_id or not str(alert_id).strip():
-            raise ValueError("alert_id must be a non-empty string.")
+    def execute(self, alert_id: Any) -> Optional[TinaInvestigation]:
+        """Retrieves and parses the latest investigation for an alert.
 
-        res = self.adapter.get_alert_latest_investigation(alert_id)
+        ``alert_id`` may be a SIEM alert ID, a SOAR case alert identifier, a
+        ``CaseAlertSummary`` or a raw case alert dict (see ``resolve_siem_alert_id``). A
+        plain string that is none of those is passed to the API unchanged.
+        """
+        if alert_id is None or (isinstance(alert_id, str) and not alert_id.strip()):
+            raise ValueError("alert_id must be a non-empty alert ID or a case alert.")
+        try:
+            clean = resolve_siem_alert_id(alert_id)
+        except ValueError:
+            if not isinstance(alert_id, str):
+                raise
+            clean = alert_id.strip()
+
+        res = self.adapter.get_alert_latest_investigation(clean)
         if not res or not isinstance(res, dict):
             return None
 
         return parse_tina_investigation(res)
 
 
-_DE_ID_RE = re.compile(r"^de_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_SIEM_ID_RE = re.compile(r"^(de|sa)_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _SOAR_DE_RE = re.compile(r"(?:^|_)DE_([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})(?:__|$)")
 PENDING_STATUSES = ("STATUS_PENDING", "STATUS_IN_PROGRESS")
 
 
 def resolve_siem_alert_id(alert: Any) -> str:
-    """Returns the SIEM alert ID (``de_<uuid>``) the Triage Agent works on.
+    """Returns the SIEM alert ID (``de_<uuid>`` or ``sa_<uuid>``) for an alert reference.
 
-    Accepts a ``de_`` ID, a SOAR case alert identifier (verified live 2026-12-31: all 93
-    sampled case alert identifiers embed ``_DE_<UUID>__`` and 8 of 8 resolved to SIEM
-    alerts), or an object with such an ``identifier`` (e.g. ``CaseAlertSummary``).
+    Accepts a SIEM alert ID; a SOAR case alert identifier (detections embed
+    ``_DE_<UUID>__``); a ``CaseAlertSummary`` or similar object (its ``siem_alert_id``, then
+    ``raw["siemAlertId"]``, then ``identifier``); or a raw case alert dict (``siemAlertId``,
+    then ``identifier``). Verified live 2026-12-31: every sampled case alert carries
+    ``siemAlertId`` (``de_`` for detections, ``sa_`` for a SOAR-created alert).
     """
-    value = getattr(alert, "identifier", alert)
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"alert must be a de_<uuid> ID or a SOAR case alert identifier, got {alert!r}")
-    text = value.strip()
-    if _DE_ID_RE.match(text.lower()):
-        return text.lower()
-    m = _SOAR_DE_RE.search(text)
-    if m:
-        return "de_" + m.group(1).lower()
-    raise ValueError(f"Cannot find a SIEM alert ID (de_<uuid>) in {text!r}.")
+    candidates: List[Any] = []
+    if isinstance(alert, dict):
+        candidates = [alert.get("siemAlertId"), alert.get("identifier")]
+    elif isinstance(alert, str):
+        candidates = [alert]
+    else:
+        raw = getattr(alert, "raw", None)
+        candidates = [getattr(alert, "siem_alert_id", None),
+                      raw.get("siemAlertId") if isinstance(raw, dict) else None,
+                      getattr(alert, "identifier", None)]
+    texts = [str(c).strip() for c in candidates if isinstance(c, str) and c.strip()]
+    if not texts:
+        raise ValueError(f"alert must be a SIEM alert ID (de_/sa_<uuid>), a SOAR case alert identifier or a case "
+                         f"alert, got {alert!r}")
+    for text in texts:
+        if _SIEM_ID_RE.match(text.lower()):
+            return text.lower()
+        m = _SOAR_DE_RE.search(text)
+        if m:
+            return "de_" + m.group(1).lower()
+    raise ValueError(f"Cannot find a SIEM alert ID (de_/sa_<uuid>) in {texts[0]!r}.")
 
 
 class TriggerTinaInvestigationWorkflow:

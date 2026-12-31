@@ -1197,7 +1197,8 @@
    "case_id": "property",
    "created_time": "property",
    "has_playbook": "property",
-   "severity": "property"
+   "severity": "property",
+   "siem_alert_id": "property"
   }
  },
  "CaseAlertUpdateResult": {
@@ -2252,11 +2253,25 @@
     "name": "precedent_errors",
     "repr": true,
     "type": "Dict[str, str]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "entities_searched_count",
+    "repr": true,
+    "type": "int"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "entities_skipped",
+    "repr": true,
+    "type": "Dict[str, int]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, target_case_id: str, title_query: str = '', title_prior_case_count: int = 0, title_prior_case_ids: List[str] = <factory>, title_closed_count: int = 0, title_incident_count: int = 0, entity_precedents: List[EntityPrecedentItem] = <factory>, total_entity_matches: int = 0, is_novel: bool = False, is_repeat: bool = False, repeat_case_ids: List[str] = <factory>, precedent_notes: List[str] = <factory>, precedents_complete: bool = True, precedent_errors: Dict[str, str] = <factory>) -> None",
+   "__init__": "(self, target_case_id: str, title_query: str = '', title_prior_case_count: int = 0, title_prior_case_ids: List[str] = <factory>, title_closed_count: int = 0, title_incident_count: int = 0, entity_precedents: List[EntityPrecedentItem] = <factory>, total_entity_matches: int = 0, is_novel: bool = False, is_repeat: bool = False, repeat_case_ids: List[str] = <factory>, precedent_notes: List[str] = <factory>, precedents_complete: bool = True, precedent_errors: Dict[str, str] = <factory>, entities_searched_count: int = 0, entities_skipped: Dict[str, int] = <factory>) -> None",
    "__repr__": "(self)"
   }
  },
@@ -2563,7 +2578,9 @@
   "members": {
    "__eq__": "(self, other)",
    "__init__": "(self, case_id: str, title: str, create_time: Optional[datetime], priority: CasePriority, stage: str, tags: List[str] = <factory>, products: List[str] = <factory>, user_assigned: Optional[str] = None, is_important: bool = False, is_incident: bool = False, is_closed: bool = False, alerts_count: int = 0, environment: str = '', ticket_ids: List[str] = <factory>, ports: List[str] = <factory>, raw: Dict[str, Any] = <factory>) -> None",
-   "__repr__": "(self)"
+   "__repr__": "(self)",
+   "alert_count": "property",
+   "display_name": "property"
   }
  },
  "CaseStageDefinitionBatch": {
@@ -3353,6 +3370,7 @@
    "__eq__": "(self, other)",
    "__init__": "(self, case_id: str, title: str, priority: CasePriority, status: CaseStatus, stage: str, is_closed: bool = False, is_incident: bool = False, alert_count: int = 0, highest_alert_priority: str = 'UNKNOWN', suspicious_entity_count: int = 0, suspicious_entities: List[str] = <factory>, comment_count: int = 0, latest_comment: Optional[str] = None, triage_verdict: TriageVerdict = <TriageVerdict.STANDARD_TRIAGE: 'STANDARD_TRIAGE'>, triage_summary: str = '', recommended_actions: List[str] = <factory>, suggested_agent_prompt: str = '', assigned_user: Optional[str] = None, create_time: Optional[datetime] = None, update_time: Optional[datetime] = None, environment: str = '', tags: List[str] = <factory>, raw_case: Dict[str, Any] = <factory>, investigation: Optional[CaseInvestigation] = None, gemini_summary: Optional[CaseSummary] = None, precedent_summary: Optional[CasePrecedentSummary] = None, is_novel: bool = False, is_repeat: bool = False, prior_case_count: int = 0, suggested_stage_transition: Optional[str] = None, alert_playbook_statuses: List[AlertPlaybookStatus] = <factory>, timeline: Optional[CaseTimeline] = None) -> None",
    "__repr__": "(self)",
+   "display_name": "property",
    "id": "property",
    "summary": "property",
    "verdict": "property"

@@ -115,6 +115,28 @@
    ],
    "uses": []
   },
+  "case.close": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.close",
+   "cardinality": null,
+   "category": "case",
+   "composed": false,
+   "description": "Closes one or more cases with a close reason, a root cause configured for that reason, and a comment; closes their open alerts. Skips cases already closed and reads back each case's status.",
+   "domain": "case",
+   "evidence_path": "evidence/case/close",
+   "filter_params": null,
+   "handler_signature": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], reason: builtins.str, root_cause: builtins.str, comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "execute_bulk_close_case",
+   "name": "Close SOAR Cases",
+   "output_schema": null,
+   "side_effects": [
+    "close_case"
+   ],
+   "uses": []
+  },
   "case.comment": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -457,6 +479,28 @@
    "side_effects": [],
    "uses": []
   },
+  "case.reopen": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.reopen",
+   "cardinality": null,
+   "category": "case",
+   "composed": false,
+   "description": "Reopens closed cases with a comment; skips cases that are not closed and reads back each case's status.",
+   "domain": "case",
+   "evidence_path": "evidence/case/reopen",
+   "filter_params": null,
+   "handler_signature": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "reopen_cases",
+   "name": "Reopen SOAR Cases",
+   "output_schema": null,
+   "side_effects": [
+    "reopen_case"
+   ],
+   "uses": []
+  },
   "case.search": {
    "agent": {
     "require_filter_for_unbounded_query": true
@@ -691,11 +735,11 @@
    "cardinality": null,
    "category": "case",
    "composed": false,
-   "description": "Mutates case alert attributes such as priority or status.",
+   "description": "Mutates case alert attributes such as priority, or closes an alert with a reason, root cause and comment (not the last open alert of a case).",
    "domain": "case",
    "evidence_path": "evidence/case/alert_update",
    "filter_params": null,
-   "handler_signature": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
+   "handler_signature": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None, close_reason: Union[None, builtins.str] = None, root_cause: Union[None, builtins.str] = None, comment: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
    "input_schema": null,
    "kind": "primitive",
    "mcp_tool_name": "update_case_alert",
@@ -5788,6 +5832,29 @@
    ],
    "uses": []
   },
+  "case.close": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.close",
+   "cardinality": null,
+   "category": "case",
+   "composed": false,
+   "description": "Closes one or more cases with a close reason, a root cause configured for that reason, and a comment; closes their open alerts. Skips cases already closed and reads back each case's status.",
+   "domain": "case",
+   "evidence_path": "evidence/case/close",
+   "filter_params": null,
+   "handler_name": "close_cases",
+   "handler_signature": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], reason: builtins.str, root_cause: builtins.str, comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "execute_bulk_close_case",
+   "name": "Close SOAR Cases",
+   "output_schema": null,
+   "side_effects": [
+    "close_case"
+   ],
+   "uses": []
+  },
   "case.comment": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -6145,6 +6212,29 @@
    "side_effects": [],
    "uses": []
   },
+  "case.reopen": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.reopen",
+   "cardinality": null,
+   "category": "case",
+   "composed": false,
+   "description": "Reopens closed cases with a comment; skips cases that are not closed and reads back each case's status.",
+   "domain": "case",
+   "evidence_path": "evidence/case/reopen",
+   "filter_params": null,
+   "handler_name": "reopen_cases",
+   "handler_signature": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "reopen_cases",
+   "name": "Reopen SOAR Cases",
+   "output_schema": null,
+   "side_effects": [
+    "reopen_case"
+   ],
+   "uses": []
+  },
   "case.search": {
    "agent": {
     "require_filter_for_unbounded_query": true
@@ -6389,12 +6479,12 @@
    "cardinality": null,
    "category": "case",
    "composed": false,
-   "description": "Mutates case alert attributes such as priority or status.",
+   "description": "Mutates case alert attributes such as priority, or closes an alert with a reason, root cause and comment (not the last open alert of a case).",
    "domain": "case",
    "evidence_path": "evidence/case/alert_update",
    "filter_params": null,
    "handler_name": "update_case_alert",
-   "handler_signature": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
+   "handler_signature": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None, close_reason: Union[None, builtins.str] = None, root_cause: Union[None, builtins.str] = None, comment: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
    "input_schema": null,
    "kind": "primitive",
    "mcp_tool_name": "update_case_alert",
@@ -11634,6 +11724,8 @@
   "audit_timestamp_integrity": "(days: builtins.int = 7, clear_cache: builtins.bool = True, project_id: Union[None, builtins.str] = None, persist: builtins.bool = True) -> secops_engine_sdk.engine.domain.TimestampIntegrityReport",
   "audit_udm_field_population": "(field_paths: List[builtins.str], vendor_product: Union[None, builtins.str] = None, lookback_days: builtins.int = 30, schema_cache: Union[None, typing.Any] = None) -> Dict[builtins.str, Dict[builtins.str, typing.Any]]",
   "batch_audit_rule_conflicts": "(limit: builtins.int = 50, batch_size: builtins.int = 10, min_cos: builtins.float = 45.0) -> secops_engine_sdk.engine.domain.BatchRuleConflictAuditResult",
+  "close_case": "(case_id: Union[builtins.int, builtins.str], reason: builtins.str, root_cause: builtins.str, comment: builtins.str) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+  "close_cases": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], reason: builtins.str, root_cause: builtins.str, comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
   "copy_parser": "(log_type: builtins.str, parser_id: builtins.str, confirm_activation: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
   "correlate_cloud_incident": "(incident_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "correlate_silent_detections": "(case_id: Union[builtins.int, builtins.str], lookback_hours: builtins.int = 24, attach_to_case: builtins.bool = False, attach_entities: builtins.bool = True, post_wall_comment: builtins.bool = True, entity_filter: Union[List[builtins.str], None] = None, max_events: builtins.int = 1000) -> secops_engine_sdk.engine.domain.CaseDetectionCorrelationResult",
@@ -11815,6 +11907,7 @@
   "query_secops_errors": "(hours: builtins.int = 24, component: Union[None, builtins.str] = None, page_size: builtins.int = 50) -> secops_engine_sdk.engine.domain.GcpLogQueryResult",
   "refine_search": "(base: Union[builtins.str, secops_engine_sdk.engine.domain.SearchSession], filters: Union[Dict[builtins.str, typing.Any], List[Union[Dict[builtins.str, typing.Any], Tuple[typing.Any, Ellipsis], secops_engine_sdk.engine.domain.FieldFilter]], Tuple[typing.Any, Ellipsis], secops_engine_sdk.engine.domain.FieldFilter], start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, receive_limit: builtins.int = 10000, batch_size: builtins.int = 2000, parent_event_id: Union[None, builtins.str] = None, on_batch: Union[Callable[[secops_engine_sdk.engine.domain.SearchBatchResult, secops_engine_sdk.engine.domain.SearchSession], None], None] = None, on_state_change: Union[Callable[[secops_engine_sdk.engine.domain.SearchSession], None], None] = None, cancel_token: Union[Callable[[], builtins.bool], None] = None) -> secops_engine_sdk.engine.domain.SearchSession",
   "remove_dashboard_chart": "(dashboard_id: builtins.str, chart_id: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "reopen_cases": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
   "run_dashboard_health_check": "(dashboard_name: builtins.str) -> secops_engine_sdk.engine.domain.DashboardHealthCheckResult",
   "run_parser": "(log_type: builtins.str, raw_log_text: builtins.str, parser_cbn: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.ParserRunResult",
   "sample_detection_events": "(rule_id: builtins.str, lookback_days: builtins.int = 14, limit: builtins.int = 20) -> secops_engine_sdk.engine.domain.CorrelatedSamplingBatch",
@@ -11876,7 +11969,7 @@
   "trigger_investigation": "(alert: typing.Any, wait: builtins.bool = False, timeout_s: builtins.float = 900.0) -> secops_engine_sdk.engine.domain.TinaTriggerResult",
   "tune_detection": "(rule_id: builtins.str, lookback_days: builtins.int = 7) -> secops_engine_sdk.engine.domain.DetectionTuningReport",
   "update_case": "(case_id: Union[builtins.int, builtins.str], assignee: Union[None, builtins.str] = None, stage: Union[None, builtins.str] = None, incident: Union[None, builtins.bool] = None, priority: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseUpdateResult",
-  "update_case_alert": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
+  "update_case_alert": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None, close_reason: Union[None, builtins.str] = None, root_cause: Union[None, builtins.str] = None, comment: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
   "update_dashboard": "(dashboard_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, charts: Union[List[Dict[builtins.str, typing.Any]], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.DashboardSummary",
   "update_dashboard_chart": "(chart_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, visualization: Union[Dict[builtins.str, typing.Any], None] = None, data_sources: Union[List[builtins.str], None] = None, drill_down_config: Union[Dict[builtins.str, typing.Any], None] = None, query_id: Union[None, builtins.str] = None, query: Union[None, builtins.str] = None, time_unit: Union[None, builtins.str] = None, time_value: Union[None, builtins.str] = None, start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "update_feed": "(feed_id: builtins.str, display_name: Union[None, builtins.str] = None, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, feed_patch: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FeedWriteResult",
@@ -11919,6 +12012,7 @@
   "_audit_udm_population_wf",
   "_batch_audit_rule_conflicts_wf",
   "_case_ai_investigate_wf",
+  "_case_closure_wf",
   "_case_triage_wf",
   "_correlate_silent_detections_wf",
   "_create_case_alert_recommendation_wf",

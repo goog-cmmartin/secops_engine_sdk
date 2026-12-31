@@ -162,6 +162,30 @@ def add_case_parser(subparsers):
     case_incident_cmd.add_argument("--incident", action="store_true", default=True, help="Mark as incident (default)")
     case_incident_cmd.add_argument("--no-incident", action="store_false", dest="incident", help="Unmark as incident")
 
+    case_close_cmd = case_sub.add_parser("close", help="Close cases (also closes their open alerts)")
+    case_close_cmd.add_argument("case_ids", nargs="+", help="One or more case IDs")
+    case_close_cmd.add_argument("--reason", required=True,
+                                help="MALICIOUS, NOT_MALICIOUS, MAINTENANCE, INCONCLUSIVE or UNKNOWN")
+    case_close_cmd.add_argument("--root-cause", required=True,
+                                help="Root cause configured for the reason (see: secops case-config close-reasons)")
+    case_close_cmd.add_argument("--comment", required=True, help="Closing comment")
+    case_close_cmd.add_argument("--yes", action="store_true", help="Confirm closing more than 10 cases")
+    case_close_cmd.add_argument("--json", action="store_true", help="Print the result as JSON")
+
+    case_reopen_cmd = case_sub.add_parser("reopen", help="Reopen closed cases")
+    case_reopen_cmd.add_argument("case_ids", nargs="+", help="One or more case IDs")
+    case_reopen_cmd.add_argument("--comment", required=True, help="Reopen comment")
+    case_reopen_cmd.add_argument("--yes", action="store_true", help="Confirm reopening more than 10 cases")
+    case_reopen_cmd.add_argument("--json", action="store_true", help="Print the result as JSON")
+
+    case_alert_close_cmd = case_sub.add_parser(
+        "alert-close", help="Close one alert in a case (not the last open alert; close the case for that)")
+    case_alert_close_cmd.add_argument("case_id", help="Case ID")
+    case_alert_close_cmd.add_argument("alert_id", help="Numeric case alert ID or resource name")
+    case_alert_close_cmd.add_argument("--reason", required=True, help="Close reason")
+    case_alert_close_cmd.add_argument("--root-cause", required=True, help="Root cause configured for the reason")
+    case_alert_close_cmd.add_argument("--comment", required=True, help="Closing comment")
+
     case_alert_prio_cmd = case_sub.add_parser("alert-priority", help="Update priority level of a specific case alert")
     case_alert_prio_cmd.add_argument("case_id", help="Case ID (e.g. 104185)")
     case_alert_prio_cmd.add_argument("alert_id", help="Alert ID or resource name")
@@ -801,6 +825,42 @@ def run_case_cli(args):
         print(f" [✓] Case incident status updated successfully.")
         print(f"     Case ID : {res.case_id}")
         print(f"     Incident: {res.incident}")
+
+    elif args.case_action in ("close", "reopen"):
+        import json as json_mod
+        try:
+            if args.case_action == "close":
+                res = engine.close_cases(args.case_ids, reason=args.reason, root_cause=args.root_cause,
+                                         comment=args.comment, confirm=args.yes)
+            else:
+                res = engine.reopen_cases(args.case_ids, comment=args.comment, confirm=args.yes)
+        except ValueError as ex:
+            print(f"Error: {ex}", file=sys.stderr)
+            sys.exit(1)
+        if args.json:
+            print(json_mod.dumps(res.to_dict(), indent=2))
+            return
+        verb = "Closed" if res.action == "close" else "Reopened"
+        print(f"{verb}: {', '.join(res.changed_case_ids) or 'none'}")
+        if res.action == "close":
+            print(f"Reason: {res.close_reason} | Root cause: {res.root_cause}")
+        for cid, why in res.skipped.items():
+            print(f"Skipped {cid}: {why}")
+        for c in res.cases:
+            alerts = ", ".join(f"{k}={v}" for k, v in sorted(c.alert_status_counts.items())) or "no alerts"
+            print(f"  case {c.case_id}: {c.status} | assignee {c.assignee or '-'} | alerts {alerts}")
+        for w in res.warnings:
+            print(f"Warning: {w}", file=sys.stderr)
+
+    elif args.case_action == "alert-close":
+        try:
+            res = engine.update_case_alert(case_id=args.case_id, alert_id=args.alert_id, status="CLOSE",
+                                           close_reason=args.reason, root_cause=args.root_cause,
+                                           comment=args.comment)
+        except ValueError as ex:
+            print(f"Error: {ex}", file=sys.stderr)
+            sys.exit(1)
+        print(f"Alert {res.alert_id} in case {res.case_id}: {res.status}")
 
     elif args.case_action == "alert-priority":
         print(f"\n[CLI] Updating Alert {args.alert_id} priority in Case {args.case_id} to '{args.priority}'...")

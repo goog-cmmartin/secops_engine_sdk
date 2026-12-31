@@ -23,6 +23,7 @@ from secops_engine_sdk.engine.domain import (
     CaseDetectionCorrelationResult,
     CaseUpdateResult,
     CaseAlertUpdateResult,
+    CaseClosureResult,
     CaseAlertRecommendationJob,
     CaseAlertRecommendation,
     CaseSummary,
@@ -66,6 +67,7 @@ from secops_engine_sdk.engine.workflows.case_investigation import (
     AddCaseCommentWorkflow,
     InvestigateCaseWorkflow,
 )
+from secops_engine_sdk.engine.workflows.case_closure import CaseClosureWorkflow
 from secops_engine_sdk.engine.workflows.case_list import ListCasesWorkflow
 from secops_engine_sdk.engine.workflows.case_search import SearchCasesWorkflow
 from secops_engine_sdk.engine.workflows.case_triage import (
@@ -104,6 +106,7 @@ class CasesMixin:
         "_correlate_silent_detections_wf": lambda e: CorrelateSilentDetectionsWorkflow(e.adapter),
         "_related_cases_by_entity_wf": lambda e: RelatedCasesByEntityWorkflow(e.adapter),
         "_update_case_wf": lambda e: UpdateCaseWorkflow(e.adapter),
+        "_case_closure_wf": lambda e: CaseClosureWorkflow(e.adapter),
         "_assign_case_wf": lambda e: AssignCaseWorkflow(e.adapter),
         "_set_case_stage_wf": lambda e: SetCaseStageWorkflow(e.adapter),
         "_set_case_incident_wf": lambda e: SetCaseIncidentWorkflow(e.adapter),
@@ -394,6 +397,70 @@ class CasesMixin:
         )
 
     @capability(
+        capability_id="case.close",
+        name="Close SOAR Cases",
+        description=(
+            "Closes one or more cases with a close reason, a root cause configured for that reason, and a comment; closes their open alerts. Skips cases already closed and reads back each case's status."
+        ),
+        category="case",
+        mcp_tool_name="execute_bulk_close_case",
+        composed=False,
+        side_effects=["close_case"],
+        evidence_path="evidence/case/close",
+    )
+    def close_cases(
+        self,
+        case_ids: Union[str, int, List[Union[str, int]]],
+        reason: str,
+        root_cause: str,
+        comment: str,
+        confirm: bool = False,
+    ) -> CaseClosureResult:
+        """Closes cases (``cases:executeBulkClose``).
+
+        ``reason`` is one of MALICIOUS, NOT_MALICIOUS, MAINTENANCE, INCONCLUSIVE or
+        UNKNOWN. ``root_cause`` must be configured for that reason in the tenant's case
+        close definitions (``list_case_close_definitions``); matching ignores case.
+        ``comment`` is required. More than 10 cases need ``confirm=True``.
+
+        Closing a case closes all of its open alerts; alerts closed earlier keep their
+        own closure details. This is the only way to close a case's last open alert.
+        Bulk close does not set custom closure fields. Side effects observed live: the
+        case is reassigned to the caller, its playbook workflow is terminated, and the
+        verdict is written back to linked SIEM alerts. Use ``reopen_cases`` to undo the
+        status; the assignee and playbook state are not restored.
+        """
+        return self._case_closure_wf.close(case_ids=case_ids, reason=reason, root_cause=root_cause,
+                                           comment=comment, confirm=confirm)
+
+    def close_case(self, case_id: Union[str, int], reason: str, root_cause: str, comment: str) -> CaseClosureResult:
+        """Closes one case; see ``close_cases``."""
+        return self.close_cases([case_id], reason=reason, root_cause=root_cause, comment=comment)
+
+    @capability(
+        capability_id="case.reopen",
+        name="Reopen SOAR Cases",
+        description="Reopens closed cases with a comment; skips cases that are not closed and reads back each case's status.",
+        category="case",
+        mcp_tool_name="reopen_cases",
+        composed=False,
+        side_effects=["reopen_case"],
+        evidence_path="evidence/case/reopen",
+    )
+    def reopen_cases(
+        self,
+        case_ids: Union[str, int, List[Union[str, int]]],
+        comment: str,
+        confirm: bool = False,
+    ) -> CaseClosureResult:
+        """Reopens closed cases (``cases:executeBulkReopen``); their alerts return to OPEN.
+
+        ``comment`` is required; more than 10 cases need ``confirm=True``. The assignee
+        set at close time is kept, and playbooks do not resume.
+        """
+        return self._case_closure_wf.reopen(case_ids=case_ids, comment=comment, confirm=confirm)
+
+    @capability(
         capability_id="case.assign",
         name="Assign SOAR Case",
         description="Assigns a SOAR case to a SOC role (@Role) or user GUID.",
@@ -438,7 +505,7 @@ class CasesMixin:
     @capability(
         capability_id="case_alert.update",
         name="Update Case Alert",
-        description="Mutates case alert attributes such as priority or status.",
+        description="Mutates case alert attributes such as priority, or closes an alert with a reason, root cause and comment (not the last open alert of a case).",
         category="case",
         mcp_tool_name="update_case_alert",
         composed=False,
@@ -453,8 +520,17 @@ class CasesMixin:
         status: Optional[str] = None,
         updates: Optional[Dict[str, Any]] = None,
         update_mask: Optional[str] = None,
+        close_reason: Optional[str] = None,
+        root_cause: Optional[str] = None,
+        comment: Optional[str] = None,
     ) -> CaseAlertUpdateResult:
-        """Executes the Update Case Alert workflow."""
+        """Executes the Update Case Alert workflow.
+
+        ``status`` is OPEN or CLOSE (``CLOSED``/``OPENED`` are accepted). Closing an
+        alert needs ``close_reason``, a ``root_cause`` configured for it, and a
+        ``comment``. The last open alert of a case cannot be closed on its own; a
+        ``ValueError`` then points to ``close_case``.
+        """
         return self._update_case_alert_wf.execute(
             case_id=_normalize_case_id(case_id),
             alert_id=alert_id,
@@ -462,6 +538,9 @@ class CasesMixin:
             status=status,
             updates=updates,
             update_mask=update_mask,
+            close_reason=close_reason,
+            root_cause=root_cause,
+            comment=comment,
         )
 
     @capability(

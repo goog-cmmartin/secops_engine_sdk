@@ -1457,6 +1457,85 @@
    "__repr__": "(self)"
   }
  },
+ "CaseClosureResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "action",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "requested_case_ids",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "changed_case_ids",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "skipped",
+    "repr": true,
+    "type": "Dict[str, str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "close_reason",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "root_cause",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "comment",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "cases",
+    "repr": true,
+    "type": "List[CaseStatusSnapshot]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, action: str, requested_case_ids: List[str], changed_case_ids: List[str] = <factory>, skipped: Dict[str, str] = <factory>, close_reason: Optional[str] = None, root_cause: Optional[str] = None, comment: Optional[str] = None, cases: List[CaseStatusSnapshot] = <factory>, warnings: List[str] = <factory>) -> None",
+   "__repr__": "(self)",
+   "to_dict": "(self) -> Dict[str, Any]"
+  }
+ },
  "CaseCommentRecord": {
   "bases": [
    "object"
@@ -2586,6 +2665,64 @@
    "__new__": "(cls, value)",
    "__repr__": "(self)",
    "__str__": "(self)"
+  }
+ },
+ "CaseStatusSnapshot": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "case_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "status",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "stage",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "assignee",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "workflow_status",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "alert_status_counts",
+    "repr": true,
+    "type": "Dict[str, int]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, case_id: str, status: Optional[str] = None, stage: Optional[str] = None, assignee: Optional[str] = None, workflow_status: Optional[str] = None, alert_status_counts: Dict[str, int] = <factory>) -> None",
+   "__repr__": "(self)"
   }
  },
  "CaseSummary": {

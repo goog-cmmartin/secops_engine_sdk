@@ -650,6 +650,48 @@ class CaseUpdateResult:
 
 
 @dataclass
+class CaseStatusSnapshot:
+    """A case's state read back after a close or reopen."""
+    case_id: str
+    status: Optional[str] = None
+    stage: Optional[str] = None
+    assignee: Optional[str] = None
+    workflow_status: Optional[str] = None
+    alert_status_counts: Dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class CaseClosureResult:
+    """Outcome of closing or reopening cases.
+
+    ``changed_case_ids`` were sent to the API; ``skipped`` maps case IDs that were
+    already in the target state to the reason. ``cases`` holds each requested case's
+    state read back afterwards.
+    """
+    action: str
+    requested_case_ids: List[str]
+    changed_case_ids: List[str] = field(default_factory=list)
+    skipped: Dict[str, str] = field(default_factory=dict)
+    close_reason: Optional[str] = None
+    root_cause: Optional[str] = None
+    comment: Optional[str] = None
+    cases: List[CaseStatusSnapshot] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """JSON-safe form."""
+        return {
+            "action": self.action, "requested_case_ids": list(self.requested_case_ids),
+            "changed_case_ids": list(self.changed_case_ids), "skipped": dict(self.skipped),
+            "close_reason": self.close_reason, "root_cause": self.root_cause, "comment": self.comment,
+            "cases": [{"case_id": c.case_id, "status": c.status, "stage": c.stage, "assignee": c.assignee,
+                       "workflow_status": c.workflow_status, "alert_status_counts": dict(c.alert_status_counts)}
+                      for c in self.cases],
+            "warnings": list(self.warnings),
+        }
+
+
+@dataclass
 class CaseAlertUpdateResult:
     """Result of updating a Google SecOps case alert."""
     alert_name: str

@@ -46,6 +46,30 @@ class CasesApi(AdapterTransport):
             raise RuntimeError(f"Failed to update case {case_id}: invalid provider response.")
         return res
 
+    def bulk_close_cases(
+        self,
+        case_ids: List[int],
+        close_reason: str,
+        root_cause: Optional[str] = None,
+        close_comment: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Closes cases (``cases:executeBulkClose``); also closes their open alerts."""
+        body: Dict[str, Any] = {"casesIds": [int(c) for c in case_ids], "closeReason": close_reason}
+        if root_cause:
+            body["rootCause"] = root_cause
+        if close_comment:
+            body["closeComment"] = close_comment
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/cases:executeBulkClose"
+        res = self._request("POST", path, body=body)
+        return res if isinstance(res, dict) else {}
+
+    def bulk_reopen_cases(self, case_ids: List[int], reopen_comment: str) -> Dict[str, Any]:
+        """Reopens closed cases (``cases:executeBulkReopen``)."""
+        body = {"casesIds": [int(c) for c in case_ids], "reopenComment": reopen_comment}
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/cases:executeBulkReopen"
+        res = self._request("POST", path, body=body)
+        return res if isinstance(res, dict) else {}
+
     def list_case_alerts(
         self,
         case_id: str,

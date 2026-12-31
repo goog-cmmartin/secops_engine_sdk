@@ -1,6 +1,7 @@
 """Engine mixin: Parsers, feeds, ingestion labels and namespaces."""
 
-from typing import Any, Dict, List, Optional, Set
+from datetime import datetime
+from typing import Any, Dict, List, Optional, Set, Union
 
 
 from secops_engine_sdk.engine.domain import (
@@ -59,6 +60,8 @@ from secops_engine_sdk.engine.workflows.namespace_labels import (
     AuditDataRbacAlignmentWorkflow,
     AnalyzeNamespaceLabelsCompositeWorkflow,
 )
+from secops_engine_sdk.engine.domain import DataImportResult, ForwarderSummary
+from secops_engine_sdk.engine.workflows.data_import import DataImportWorkflow, ForwarderWorkflow
 from secops_engine_sdk.engine.facade._base import capability
 
 
@@ -89,6 +92,8 @@ class IngestionMixin:
         "_analyze_namespaces_wf": lambda e: AnalyzeNamespacesWorkflow(e.adapter, store=e.evidence_store),
         "_audit_data_rbac_alignment_wf": lambda e: AuditDataRbacAlignmentWorkflow(e.adapter, store=e.evidence_store),
         "_analyze_namespace_labels_wf": lambda e: AnalyzeNamespaceLabelsCompositeWorkflow(e.adapter, store=e.evidence_store),
+        "_forwarder_wf": lambda e: ForwarderWorkflow(e.adapter),
+        "_data_import_wf": lambda e: DataImportWorkflow(e.adapter, raw_search=e.search_raw_logs, udm_search=e.search_udm),
     }
 
     @capability(
@@ -354,6 +359,109 @@ class IngestionMixin:
     # --------------------------------------------------------------------------
     # Milestone 5.11: SIEM Settings - Parsers, Log Types, Extensions & Settings
     # --------------------------------------------------------------------------
+
+    @capability(
+        capability_id="forwarder.list",
+        name="List Forwarders",
+        description="Lists forwarders (read-only; the forwarder component is deprecated, end of life January 2027), for attributing imported logs.",
+        category="feed",
+        mcp_tool_name="list_forwarders",
+        cardinality="bounded",
+        evidence_path="evidence/feed/forwarders",
+    )
+    def list_forwarders(self) -> List[ForwarderSummary]:
+        """Lists forwarders. Read-only: the SDK does not create, change or delete forwarders,
+        because the forwarder component reaches end of life on January 1, 2027 and stops
+        ingesting on April 1, 2027 (official docs)."""
+        return self._forwarder_wf.list()
+
+    @capability(
+        capability_id="forwarder.get",
+        name="Get Forwarder",
+        description="Gets one forwarder by ID or resource name (read-only).",
+        category="feed",
+        mcp_tool_name="get_forwarder",
+        evidence_path="evidence/feed/forwarder",
+    )
+    def get_forwarder(self, forwarder_id: str) -> ForwarderSummary:
+        """Gets one forwarder by ID or resource name."""
+        return self._forwarder_wf.get(forwarder_id)
+
+    @capability(
+        capability_id="log.import",
+        name="Import Raw Logs",
+        description="Imports raw log lines for one log type (parsed by its parser), with optional forwarder, namespace and labels; can verify arrival via raw log search. Imported data is permanent and is evaluated by detection rules.",
+        category="feed",
+        mcp_tool_name="import_logs",
+        composed=False,
+        side_effects=["import_logs"],
+        evidence_path="evidence/feed/log_import",
+    )
+    def import_logs(
+        self,
+        log_type: str,
+        logs: Union[str, List[str]],
+        forwarder: Optional[str] = None,
+        namespace: Optional[str] = None,
+        labels: Optional[Dict[str, str]] = None,
+        log_entry_time: Optional[Union[str, datetime]] = None,
+        collection_time: Optional[Union[str, datetime]] = None,
+        source_filename: Optional[str] = None,
+        confirm: bool = False,
+        verify_marker: Optional[str] = None,
+        verify_timeout_s: float = 600.0,
+    ) -> DataImportResult:
+        """Imports raw logs (``logTypes/{log_type}/logs:import``).
+
+        ``logs`` is one string per log entry (a single string is one entry; it is not
+        split). ``log_type`` must be in ``list_log_types``. ``forwarder`` (ID, resource
+        name or display name of an existing forwarder) is optional and sets the
+        ingestion collector ID; it is never created. Without it the data shows the
+        default API collector, so ``labels`` or ``namespace`` help attribution.
+        Timestamps default to now; ``collection_time`` cannot precede ``log_entry_time``.
+        Large imports are sent in chunks. ``confirm=True`` is required.
+
+        With ``verify_marker`` (a string present in every entry), polls raw log search
+        until all entries are found or ``verify_timeout_s`` passes.
+
+        Side effects: the data is permanent, counts towards ingestion, and is parsed and
+        evaluated by detection rules like any other data, so it can create alerts, cases
+        and playbook runs.
+        """
+        return self._data_import_wf.import_logs(
+            log_type=log_type, logs=logs, forwarder=forwarder, namespace=namespace, labels=labels,
+            log_entry_time=log_entry_time, collection_time=collection_time, source_filename=source_filename,
+            confirm=confirm, verify_marker=verify_marker, verify_timeout_s=verify_timeout_s,
+        )
+
+    @capability(
+        capability_id="event.import_udm",
+        name="Import UDM Events",
+        description="Imports UDM events directly (no parser); every event needs metadata.eventTimestamp and eventType, and one invalid event rejects the request. Can verify arrival via a UDM query. Imported events are permanent and are evaluated by detection rules.",
+        category="feed",
+        mcp_tool_name="import_udm_events",
+        composed=False,
+        side_effects=["import_udm_events"],
+        evidence_path="evidence/feed/udm_import",
+    )
+    def import_udm_events(
+        self,
+        events: List[Dict[str, Any]],
+        confirm: bool = False,
+        verify_query: Optional[str] = None,
+        verify_timeout_s: float = 600.0,
+    ) -> DataImportResult:
+        """Imports UDM events (``events:import``).
+
+        Events use the API's JSON field names (for example
+        ``{"metadata": {"eventTimestamp": ..., "eventType": "GENERIC_EVENT", ...}}``).
+        The platform rejects the whole request if any event is invalid. With
+        ``verify_query`` (a UDM search matching exactly these events), polls UDM search
+        until all are found or ``verify_timeout_s`` passes. ``confirm=True`` is required.
+        Side effects as for ``import_logs``.
+        """
+        return self._data_import_wf.import_udm(events=events, confirm=confirm, verify_query=verify_query,
+                                               verify_timeout_s=verify_timeout_s)
 
     @capability(
         capability_id="parser.log_types.list",

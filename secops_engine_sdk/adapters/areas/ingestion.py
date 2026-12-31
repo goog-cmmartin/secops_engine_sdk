@@ -137,6 +137,54 @@ class IngestionApi(AdapterTransport):
             params["pageToken"] = page_token
         return self._request("GET", path, params=params)
 
+    # Forwarders (read-only: the forwarder component is deprecated, end of life January 2027)
+
+    def _instance_path(self) -> str:
+        return f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}"
+
+    def list_forwarders(self, page_size: int = 1000, page_token: Optional[str] = None) -> Dict[str, Any]:
+        """Lists forwarders (``forwarders``)."""
+        params: Dict[str, Any] = {"pageSize": page_size}
+        if page_token:
+            params["pageToken"] = page_token
+        return self._expect_dict(self._request("GET", f"{self._instance_path()}/forwarders", params=params),
+                                 "list_forwarders")
+
+    def get_forwarder(self, forwarder_id: str) -> Dict[str, Any]:
+        """Gets one forwarder by ID or resource name."""
+        clean = self._validate_segment(forwarder_id, "forwarder_id")
+        return self._expect_dict(self._request("GET", f"{self._instance_path()}/forwarders/{clean}"), "get_forwarder")
+
+    # Data import (verified live 2026-12-31; both return an empty body on success)
+
+    def import_logs(self, log_type: str, logs: List[Dict[str, Any]], forwarder: Optional[str] = None,
+                    source_filename: Optional[str] = None) -> Dict[str, Any]:
+        """Imports raw logs for one log type (``logTypes/{log_type}/logs:import``).
+
+        ``logs`` are Log objects (``data`` base64, ``logEntryTime``, ``collectionTime``,
+        optional ``environmentNamespace`` and ``labels``). ``forwarder`` is an optional
+        forwarder resource name; it sets the ingestion collector ID.
+        """
+        if not logs:
+            raise ValueError("import_logs needs at least one log.")
+        clean_type = self._validate_segment(log_type, "log_type")
+        source: Dict[str, Any] = {"logs": logs}
+        if forwarder:
+            source["forwarder"] = forwarder
+        if source_filename:
+            source["sourceFilename"] = source_filename
+        path = f"{self._instance_path()}/logTypes/{clean_type}/logs:import"
+        res = self._request("POST", path, body={"inlineSource": source})
+        return res if isinstance(res, dict) else {}
+
+    def import_udm_events(self, events: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Imports UDM events (``events:import``); one invalid event rejects the whole request."""
+        if not events:
+            raise ValueError("import_udm_events needs at least one event.")
+        res = self._request("POST", f"{self._instance_path()}/events:import",
+                            body={"inlineSource": {"events": [{"udm": ev} for ev in events]}})
+        return res if isinstance(res, dict) else {}
+
     def list_parsers(
         self,
         log_type: str = "-",

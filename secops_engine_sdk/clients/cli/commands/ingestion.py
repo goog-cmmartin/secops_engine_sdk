@@ -797,3 +797,95 @@ def run_parser_cli(args):
         except Exception as e:
             print(f"Error diagnosing unparsed logs: {e}", file=sys.stderr)
             sys.exit(1)
+
+
+def add_forwarder_parser(subparsers):
+    fwd = subparsers.add_parser("forwarder", help="List forwarders (read-only; forwarders reach end of life Jan 2027)")
+    sub = fwd.add_subparsers(dest="forwarder_action", required=True)
+    lst = sub.add_parser("list", help="List forwarders")
+    lst.add_argument("--json", action="store_true", help="Print as JSON")
+    get = sub.add_parser("get", help="Show one forwarder")
+    get.add_argument("forwarder_id", help="Forwarder ID or resource name")
+    get.add_argument("--json", action="store_true", help="Print as JSON")
+
+
+def run_forwarder_cli(args):
+    from dataclasses import asdict
+
+    engine = make_engine()
+    if args.forwarder_action == "list":
+        items = engine.list_forwarders()
+        if args.json:
+            print(json.dumps([asdict(f) for f in items], indent=2, default=str))
+            return
+        print(f"Forwarders: {len(items)} (read-only; the forwarder component reaches end of life on 2027-01-01)")
+        for f in items:
+            print(f"  {f.forwarder_id} | {f.display_name or '-'} | {f.state or '-'}")
+    else:
+        f = engine.get_forwarder(args.forwarder_id)
+        print(json.dumps(asdict(f), indent=2, default=str) if args.json else
+              f"{f.forwarder_id} | {f.display_name or '-'} | {f.state or '-'} | created {f.create_time or '-'}")
+
+
+def add_import_parser(subparsers):
+    imp = subparsers.add_parser("import", help="Import raw logs or UDM events (permanent; evaluated by detection rules)")
+    sub = imp.add_subparsers(dest="import_action", required=True)
+    logs = sub.add_parser("logs", help="Import raw log lines for one log type")
+    logs.add_argument("log_type", help="Log type, e.g. BRO_JSON")
+    logs.add_argument("file", help="File with one log entry per line, or - for stdin")
+    logs.add_argument("--forwarder", help="Existing forwarder ID or display name (optional; never created)")
+    logs.add_argument("--namespace", help="Environment namespace")
+    logs.add_argument("--label", action="append", default=[], help="Label as KEY=VALUE (repeatable)")
+    logs.add_argument("--verify-marker", help="String present in every line; poll raw log search until found")
+    logs.add_argument("--verify-timeout", type=float, default=600.0, help="Seconds to wait when verifying")
+    logs.add_argument("--yes", action="store_true", help="Confirm the import")
+    logs.add_argument("--json", action="store_true", help="Print the result as JSON")
+    udm = sub.add_parser("udm", help="Import UDM events from a JSON file (a list of events)")
+    udm.add_argument("file", help="JSON file containing a list of UDM events, or - for stdin")
+    udm.add_argument("--verify-query", help="UDM search that matches exactly these events")
+    udm.add_argument("--verify-timeout", type=float, default=600.0, help="Seconds to wait when verifying")
+    udm.add_argument("--yes", action="store_true", help="Confirm the import")
+    udm.add_argument("--json", action="store_true", help="Print the result as JSON")
+
+
+def run_import_cli(args):
+    from dataclasses import asdict
+
+    engine = make_engine()
+    text = sys.stdin.read() if args.file == "-" else open(args.file, encoding="utf-8").read()
+    try:
+        if args.import_action == "logs":
+            labels = {}
+            for item in args.label:
+                if "=" not in item:
+                    print(f"Error: --label must be KEY=VALUE, got {item!r}", file=sys.stderr)
+                    sys.exit(2)
+                k, v = item.split("=", 1)
+                labels[k.strip()] = v
+            lines = [ln for ln in text.splitlines() if ln.strip()]
+            res = engine.import_logs(args.log_type, lines, forwarder=args.forwarder, namespace=args.namespace,
+                                     labels=labels or None, confirm=args.yes, verify_marker=args.verify_marker,
+                                     verify_timeout_s=args.verify_timeout)
+        else:
+            events = json.loads(text)
+            if isinstance(events, dict):
+                events = [events]
+            res = engine.import_udm_events(events, confirm=args.yes, verify_query=args.verify_query,
+                                           verify_timeout_s=args.verify_timeout)
+    except ValueError as ex:
+        print(f"Error: {ex}", file=sys.stderr)
+        sys.exit(1)
+    if args.json:
+        print(json.dumps(asdict(res), indent=2, default=str))
+    else:
+        where = f" as {res.log_type}" if res.log_type else ""
+        print(f"Imported {res.count} {'log entries' if res.kind == 'logs' else 'UDM events'}{where} in {res.batches} request(s)")
+        if res.forwarder:
+            print(f"Forwarder: {res.forwarder}")
+        if res.verified is not None:
+            print(f"Verified: {res.verified} ({res.found} found in {res.verify_seconds}s)")
+    for w in res.warnings:
+        print(f"Warning: {w}", file=sys.stderr)
+    if res.verified is False:
+        sys.exit(1)
+

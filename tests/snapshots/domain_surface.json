@@ -7274,6 +7274,97 @@
    "__repr__": "(self)"
   }
  },
+ "DataImportResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "kind",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "count",
+    "repr": true,
+    "type": "int"
+   },
+   {
+    "init": true,
+    "name": "batches",
+    "repr": true,
+    "type": "int"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "log_type",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "forwarder",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "namespace",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "labels",
+    "repr": true,
+    "type": "Dict[str, str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "verified",
+    "repr": true,
+    "type": "Optional[bool]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "found",
+    "repr": true,
+    "type": "Optional[int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "verify_seconds",
+    "repr": true,
+    "type": "Optional[float]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, kind: str, count: int, batches: int, log_type: Optional[str] = None, forwarder: Optional[str] = None, namespace: Optional[str] = None, labels: Dict[str, str] = <factory>, verified: Optional[bool] = None, found: Optional[int] = None, verify_seconds: Optional[float] = None, warnings: List[str] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "DataRbacLabelReference": {
   "bases": [
    "object"
@@ -11363,6 +11454,77 @@
   "members": {
    "__eq__": "(self, other)",
    "__init__": "(self, curated_rule_id: str, query: str, total_detections: int, excluded_detections: int, suppression_ratio: float, raw: List[Dict[str, Any]] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "ForwarderSummary": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "forwarder_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "name",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "display_name",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "state",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "create_time",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "update_time",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "config",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, forwarder_id: str, name: str, display_name: Optional[str] = None, state: Optional[str] = None, create_time: Optional[str] = None, update_time: Optional[str] = None, config: Dict[str, Any] = <factory>, raw: Dict[str, Any] = <factory>) -> None",
    "__repr__": "(self)"
   }
  },

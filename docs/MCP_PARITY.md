@@ -36,3 +36,9 @@ checked against a live tenant.
   description shows. A request without `actions` runs every action in the plan; the SDK always
   sends an explicit list. An action without a `name` is added to the plan as an analyst action
   and run; added actions cannot be deleted.
+- Forwarders are read-only in the SDK (`forwarder.list`, `forwarder.get`). The official docs mark
+  the forwarder component deprecated: end of life January 1, 2027, and no ingestion from it
+  after April 1, 2027 (Bindplane is the recommended replacement). The SDK does not create,
+  change or delete forwarders, and `log.import` never creates one; the `forwarder` field of
+  `logs:import` is optional (it sets the ingestion collector ID), so labels and namespaces are
+  the longer-lived way to attribute imported data.

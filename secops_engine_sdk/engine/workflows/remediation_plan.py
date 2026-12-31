@@ -8,7 +8,9 @@ if TYPE_CHECKING:
 
 from secops_engine_sdk.engine.domain import (
     RemediationAction,
+    RemediationActionExecution,
     RemediationPlan,
+    RemediationPlanExecution,
     RemediationPlanActionBatch,
     RemediationPlanBatch,
 )
@@ -40,6 +42,40 @@ def parse_remediation_action(raw: Dict[str, Any]) -> RemediationAction:
         created_at=parse_timestamp(raw.get("createTime")),
         updated_at=parse_timestamp(raw.get("updateTime")),
         raw=raw,
+    )
+
+
+def _opt_int(value: Any) -> Optional[int]:
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_plan_execution(raw: Optional[Dict[str, Any]]) -> Optional[RemediationPlanExecution]:
+    """Parses a plan's ``latestExecution`` (``None`` when the plan never ran)."""
+    if not isinstance(raw, dict) or not raw:
+        return None
+    return RemediationPlanExecution(
+        state=raw.get("state"), actions_count=_opt_int(raw.get("actionsCount")),
+        pending_action_count=_opt_int(raw.get("pendingActionCount")),
+        success_actions_count=_opt_int(raw.get("successActionsCount")),
+        failure_actions_count=_opt_int(raw.get("failureActionsCount")), summary=raw.get("summary"),
+        created_at=parse_timestamp(raw.get("createTime")), updated_at=parse_timestamp(raw.get("updateTime")), raw=raw,
+    )
+
+
+def parse_action_execution(raw: Dict[str, Any]) -> RemediationActionExecution:
+    """Parses a ``remediationActionExecutions`` record."""
+    name = raw.get("name", "")
+    action_id = name.split("/remediationActions/")[1].split("/")[0] if "/remediationActions/" in name else ""
+    plan_exec = raw.get("remediationPlanExecution") or ""
+    result = raw.get("actionResult") or {}
+    return RemediationActionExecution(
+        name=name, execution_id=_clean_id(name) if name else "", action_id=action_id,
+        plan_execution_id=_clean_id(plan_exec) if plan_exec else None, state=raw.get("state"),
+        message=result.get("message"), result_status=_opt_int(result.get("status")),
+        created_at=parse_timestamp(raw.get("createTime")), updated_at=parse_timestamp(raw.get("updateTime")), raw=raw,
     )
 
 
@@ -84,6 +120,7 @@ def parse_remediation_plan(raw: Dict[str, Any]) -> RemediationPlan:
         created_at=parse_timestamp(raw.get("createTime")),
         updated_at=parse_timestamp(raw.get("updateTime")),
         raw=raw,
+        latest_execution=parse_plan_execution(raw.get("latestExecution")),
     )
 
 
@@ -122,12 +159,21 @@ class ListRemediationPlansWorkflow:
             except (ValueError, TypeError):
                 pass
 
-        return RemediationPlanBatch(
+        batch = RemediationPlanBatch(
             plans=plans,
             total_size=total_size,
             next_page_token=next_page_token,
             case_id=parsed_case_id,
         )
+        if filter is None and case_id is None and plans:
+            # Verified live 2026-12-31: unfiltered lists return the oldest plans first (IDs 1, 2, 3...),
+            # stop at the page size (max 1000) with no next page, and ordering is not supported.
+            batch.warnings.append(
+                "Unfiltered plan lists return the oldest plans first and stop at the page size (at most 1000) "
+                "with no next page, so recent plans can be missing. Filter by case_id, or by siemAlertId with "
+                "filter='siemAlertId = \"de_...\"'."
+            )
+        return batch
 
 
 class GetRemediationPlanWorkflow:

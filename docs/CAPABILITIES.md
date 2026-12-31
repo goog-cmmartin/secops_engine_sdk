@@ -5,7 +5,7 @@
 
 _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**266 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**270 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 47 |
-| primitive | 58 |
-| query | 161 |
-| **total** | **266** |
+| primitive | 61 |
+| query | 162 |
+| **total** | **270** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 63 |
-| bounded | 41 |
+| bounded | 42 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 105 |
+| (n/a — workflows/primitive) | 108 |
 
 ## Workflows
 
@@ -84,15 +84,16 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 
 ## All capabilities by domain
 
-### alert  (3: workflow=1, primitive=1, query=1)
+### alert  (4: workflow=1, primitive=2, query=1)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `alert.investigate` | workflow | — | `investigate_alert` | Retrieves a SOAR case alert with its involved entities and, by default, the detection's enriched UDM events from the linked SIEM alert. |
 | `alert.enrich` | primitive | — | `execute_actions` | Runs SOAR enrichment actions on a SIEM alert's entities after checking each against the alert's enrichment catalog, entity types and parameters; returns a status and result per action. |
+| `alert.remediation_plan.generate` | primitive | — | `generate_remediation_plan` | Asks the Remediation Agent (REMa) for a remediation plan for a SIEM alert; returns the existing active plan if there is one, and can wait until the plan is suggested. Runs no actions. |
 | `alert.enrichment_actions.list` | query | `bounded` | `fetch_enrichment_actions` | Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types. |
 
-### case  (31: workflow=10, primitive=13, query=8)
+### case  (34: workflow=10, primitive=15, query=9)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -112,6 +113,8 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `case.evidence.attach` | primitive | — | `attach_case_evidence` | Batch attaches evidence items (detections, events, alerts) to a Google SecOps case. |
 | `case.evidence.detach` | primitive | — | `detach_case_evidence` | Batch detaches evidence items from a Google SecOps case. |
 | `case.get_or_create_summary` | primitive | — | `get_or_create_case_summary` | Gets or initiates generation of a Gemini AI-driven overview, reasons, and next steps for a SOAR case. |
+| `case.remediation_plan.actions.add` | primitive | — | `add_remediation_plan_actions` | Adds analyst-chosen actions to a suggested REMa plan and runs them in the same call (the platform has no add-without-run); the integration must have a configured instance, and added actions cannot be removed. |
+| `case.remediation_plan.execute` | primitive | — | `execute_remediation_plan` | Runs selected actions of a suggested REMa plan against their integrations, after checking they belong to the plan; never runs a whole plan implicitly. Returns the run summary and each action's execution record. |
 | `case.reopen` | primitive | — | `reopen_cases` | Reopens closed cases with a comment; skips cases that are not closed and reads back each case's status. |
 | `case.set_incident` | primitive | — | `set_case_incident` | Marks or unmarks a SOAR case as an incident. |
 | `case.set_stage` | primitive | — | `set_case_stage` | Updates the lifecycle stage of a SOAR case. |
@@ -123,8 +126,9 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `case.list` | query | `unbounded` | `list_cases` | Lists SOAR cases from the native cases collection with exact open/closed status, environment, priority, stage, assignee, important and incident filters, no time window, paginated up to a caller bound. |
 | `case.list_comments` | query | `unbounded` | `list_case_comments` | Lists all analyst comments and AI assessment notes for a SOAR case. |
 | `case.remediation_plan.actions.list` | query | `bounded` | `list_remediation_plan_actions` | Lists every action in one Remediation Agent (REMa) plan (AI-suggested or analyst-added) with target entities, parameters, reasoning, status and risk score, plus the plan's case/alert context and, by default, whether each action's integration instance still exists and is configured. Not the actions available in the environment. |
+| `case.remediation_plan.executions.list` | query | `bounded` | `list_remediation_action_executions` | Lists execution records of a REMa plan's actions (state, result message, plan run), latest per action or the full history. |
 | `case.remediation_plan.get` | query | `single` | `get_remediation_plan` | Fetches a specific AI-generated agentic response / remediation plan by plan ID or resource name. |
-| `case.remediation_plan.list` | query | `unbounded` | `list_remediation_plans` | Lists AI-generated agentic response / remediation plans for cases and alerts. |
+| `case.remediation_plan.list` | query | `unbounded` | `list_remediation_plans` | Lists AI-generated agentic response / remediation plans for cases and alerts. Unfiltered lists return the oldest plans first (warned); filter by case or SIEM alert. |
 | `case.search` | query | `unbounded` | `search_cases` | Searches, lists, and filters SOAR cases across time ranges, status, priority, and stages. |
 | `case_alert.fetch_recommendation` | query | `single` | `fetch_case_alert_recommendation` | Fetches a previously generated Gemini AI recommendation for a case alert by recommendation ID. |
 

@@ -208,6 +208,31 @@ def add_case_parser(subparsers):
     case_summary_cmd.add_argument("--no-wait", action="store_false", dest="wait", help="Fetch or initiate asynchronously without polling")
     case_summary_cmd.add_argument("--timeout", type=float, default=45.0, help="Polling timeout in seconds (default: 45)")
 
+    rgen = case_sub.add_parser("remediation-generate", help="Ask the Remediation Agent for a plan for an alert")
+    rgen.add_argument("alert_id", help="SIEM alert ID (de_<uuid>) or SOAR case alert identifier")
+    rgen.add_argument("--wait", action="store_true", help="Poll until the plan is suggested or fails")
+    rgen.add_argument("--timeout", type=float, default=900.0, help="Seconds to wait with --wait (default: 900)")
+    rexec = case_sub.add_parser("remediation-execute", help="Run selected actions of a remediation plan")
+    rexec.add_argument("plan_id", help="Plan ID")
+    rexec.add_argument("action_ids", nargs="+", help="Action IDs from the plan")
+    rexec.add_argument("--yes", action="store_true", help="Confirm running the actions")
+    rexec.add_argument("--allow-rerun", action="store_true", help="Allow running a plan that already ran")
+    radd = case_sub.add_parser("remediation-add", help="Add an analyst action to a plan and run it (cannot be removed)")
+    radd.add_argument("plan_id", help="Plan ID")
+    radd.add_argument("--integration", required=True, help="Integration identifier")
+    radd.add_argument("--action", required=True, help="Action name")
+    radd.add_argument("--entity", action="append", default=[], help="Target entity identifier (repeatable)")
+    radd.add_argument("--param", action="append", default=[], help="Parameter as NAME=VALUE (repeatable)")
+    radd.add_argument("--instance", help="Integration instance ID (needed if several are configured)")
+    radd.add_argument("--reason", help="Why the action is added")
+    radd.add_argument("--yes", action="store_true", help="Confirm adding and running the action")
+    rexes = case_sub.add_parser("remediation-executions", help="Execution records of a plan's actions")
+    rexes.add_argument("plan_id", help="Plan ID")
+    rexes.add_argument("--action", dest="action_id", help="Only this action")
+    rexes.add_argument("--all", action="store_true", help="Full history, not just the latest per action")
+    for sub in (rgen, rexec, radd, rexes):
+        sub.add_argument("--json", action="store_true", help="Print as JSON")
+
     case_plans_cmd = case_sub.add_parser("remediation-plans", help="List AI-generated agentic response / remediation plans")
     case_plans_cmd.add_argument("--case-id", help="Case ID to filter plans for (e.g. 108188)")
     case_plans_cmd.add_argument("--filter", help="Chronicle filter expression (e.g. 'caseId = 108188')")
@@ -962,6 +987,12 @@ def run_case_cli(args):
                 print(f"     Summary       : {plan.planning_summary}")
             if plan.status_details:
                 print(f"     Details       : {plan.status_details}")
+        for w in batch.warnings:
+            print(f"Warning: {w}", file=sys.stderr)
+
+    elif args.case_action in ("remediation-generate", "remediation-execute", "remediation-add",
+                              "remediation-executions"):
+        _run_remediation_cli(engine, args)
 
     elif args.case_action == "remediation-plan":
         print(f"\n[CLI] Retrieving Remediation Plan {args.plan_id}...")
@@ -1335,3 +1366,66 @@ def run_tina_cli(args):
         except Exception as e:
             print(f"Error retrieving investigation: {e}", file=sys.stderr)
             sys.exit(1)
+
+
+def _run_remediation_cli(engine, args):
+    import json as json_mod
+    from dataclasses import asdict
+
+    def emit(obj):
+        print(json_mod.dumps(asdict(obj) if not isinstance(obj, list) else [asdict(o) for o in obj],
+                             indent=2, default=str))
+
+    try:
+        if args.case_action == "remediation-generate":
+            res = engine.generate_remediation_plan(args.alert_id, wait=args.wait, timeout_s=args.timeout)
+            if args.json:
+                emit(res)
+                return
+            p = res.plan
+            print(f"Plan {p.plan_id} for {res.alert_id}: {p.state} ({'new' if res.started_new else 'existing'})")
+            for a in p.actions:
+                print(f"  [{a.action_id}] {a.integration_id} / {a.display_name}")
+            warnings = res.warnings
+        elif args.case_action == "remediation-executions":
+            recs = engine.list_remediation_action_executions(args.plan_id, action_id=args.action_id,
+                                                             include_all_executions=args.all)
+            if args.json:
+                emit(recs)
+                return
+            for r in recs:
+                state = (r.state or "").replace("REMEDIATION_ACTION_EXECUTION_STATE_", "")
+                print(f"  run {r.plan_execution_id} action {r.action_id}: {state} | {r.message or ''}")
+            warnings = []
+        else:
+            if args.case_action == "remediation-execute":
+                res = engine.execute_remediation_plan(args.plan_id, args.action_ids, confirm=args.yes,
+                                                      allow_rerun=args.allow_rerun)
+            else:
+                params = {}
+                for item in args.param:
+                    if "=" not in item:
+                        print(f"Error: --param must be NAME=VALUE, got {item!r}", file=sys.stderr)
+                        sys.exit(2)
+                    k, v = item.split("=", 1)
+                    params[k.strip()] = v
+                spec = {"integration": args.integration, "action": args.action, "entities": args.entity,
+                        "parameters": params, "instance": args.instance, "reasoning": args.reason}
+                res = engine.add_remediation_actions(args.plan_id, [spec], confirm=args.yes)
+            if args.json:
+                emit(res)
+                return
+            ex = res.execution
+            if ex:
+                print(f"Plan {res.plan_id} run: {ex.state} | actions {ex.actions_count} | failed {ex.failure_actions_count}")
+            for a in res.added_actions:
+                print(f"  added [{a.action_id}] {a.integration_id} / {a.display_name}")
+            for r in res.action_executions:
+                state = (r.state or "").replace("REMEDIATION_ACTION_EXECUTION_STATE_", "")
+                print(f"  action {r.action_id}: {state} | {r.message or ''}")
+            warnings = res.warnings
+    except ValueError as ex:
+        print(f"Error: {ex}", file=sys.stderr)
+        sys.exit(1)
+    for w in warnings:
+        print(f"Warning: {w}", file=sys.stderr)

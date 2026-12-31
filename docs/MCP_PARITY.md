@@ -24,9 +24,15 @@ checked against a live tenant.
 |---|---|---|
 | `get_operation` | No operation the SDK starts can be fetched through it: UDM search operations return `400 parsing operation ID`. Long-running work will be exposed per method as typed results (for example a retrohunt resource), backed by a shared internal polling helper. | Retrohunt or rule-coverage evaluation is added. |
 | `execute_manual_action` | Runs any SOAR integration action on a case (`legacyCases:executeManualAction`), including destructive response actions such as isolating a host or disabling a user, with no category filter. Enrichment runs through `alert.enrich`, which the platform limits to enrichment actions. Response actions belong in playbooks or remediation plans with approval steps. | A typed, approval-gated path for response actions (for example custom remediation plans) is designed. If added, it needs an explicit allowlist of permitted actions. |
+| `fetch_remediation_actions`, `fetch_remediation_actions_details` | `enrichmentAgent:fetchRemediationActions` answered `{}` for every alert tested on 2026-12-31, including alerts whose Remediation Agent plans hold integration actions, so its output cannot be checked yet. | It returns data on a tenant. Meanwhile: plan actions via `case.remediation_plan.actions.list`; analyst actions via `case.remediation_plan.actions.add`, which the platform validates as remediation actions. |
 
 ## Notes
 
 - A `legacy:` prefix in an endpoint means the method was ported from the earlier
   `backstory.googleapis.com` API to `chronicle.googleapis.com`. It does **not** mean the
   method is deprecated.
+- Remediation plan execution (`remediationPlans/{id}:execute`, checked live 2026-12-31) takes
+  `{"actions": [{"action": RemediationAction}]}`, not the `actionId` list the MCP tool
+  description shows. A request without `actions` runs every action in the plan; the SDK always
+  sends an explicit list. An action without a `name` is added to the plan as an analyst action
+  and run; added actions cannot be deleted.

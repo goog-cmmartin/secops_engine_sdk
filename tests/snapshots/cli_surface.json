@@ -7669,8 +7669,392 @@
        "help": "Audit ingestion timestamp deltas, latency bottlenecks, and clock skews",
        "metavar": "timestamp-audit",
        "name": "timestamp-audit"
+      },
+      {
+       "help": "Create a feed (ACTIVE immediately)",
+       "metavar": "create",
+       "name": "create"
+      },
+      {
+       "help": "Update a feed's name, settings, namespace or labels",
+       "metavar": "update",
+       "name": "update"
+      },
+      {
+       "help": "Enable (resume) a feed",
+       "metavar": "enable",
+       "name": "enable"
+      },
+      {
+       "help": "Disable (pause) a feed",
+       "metavar": "disable",
+       "name": "disable"
+      },
+      {
+       "help": "Delete a feed permanently (needs --yes)",
+       "metavar": "delete",
+       "name": "delete"
+      },
+      {
+       "help": "Rotate an HTTPS push feed secret (needs --yes)",
+       "metavar": "generate-secret",
+       "name": "generate-secret"
       }
      ],
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops feed create": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "name",
+     "help": "Display name",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--name"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "log_type",
+     "help": "Log type ID, e.g. OKTA",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--log-type"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "source_type",
+     "help": "Feed source type, e.g. HTTPS_PUSH_WEBHOOK",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--source-type"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "settings_file",
+     "help": "JSON file with the source type's settings (keeps secrets out of shell history)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--settings-file"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "namespace",
+     "help": "Asset namespace",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--namespace"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "[]",
+     "dest": "label",
+     "help": "Ingestion label key=value (repeatable)",
+     "kind": "_AppendAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--label"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops feed delete": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "feed_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "yes",
+     "help": "Confirm",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--yes"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops feed disable": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "feed_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops feed enable": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "feed_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops feed generate-secret": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "feed_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "yes",
+     "help": "Confirm",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--yes"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "show_secret",
+     "help": "Required: print the new secret (shown once; the old one stops working)",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--show-secret"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
      "type": null
     }
    ],
@@ -7874,6 +8258,110 @@
      "nargs": 0,
      "option_strings": [
       "--no-persist"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops feed update": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "feed_id",
+     "help": null,
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "name",
+     "help": "New display name",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--name"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "settings_file",
+     "help": "JSON file with replacement settings",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--settings-file"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "namespace",
+     "help": "New asset namespace",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--namespace"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "label",
+     "help": "Replacement label key=value (repeatable)",
+     "kind": "_AppendAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--label"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Output JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
      ],
      "required": false,
      "type": null

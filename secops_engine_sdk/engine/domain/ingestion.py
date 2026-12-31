@@ -35,6 +35,29 @@ class FeedDetail:
 
 
 @dataclass
+class FeedWriteResult:
+    """Outcome of a feed lifecycle write (create, update, delete, enable, disable, secret).
+
+    ``feed`` / ``previous_feed`` are the feed after / before the action with credential
+    fields redacted. ``secret`` is only set by generate_secret (shown once; never in
+    ``feed`` or ``raw``).
+    """
+    action: str
+    feed_id: str
+    display_name: str = ""
+    state: Optional[str] = None
+    previous_state: Optional[str] = None
+    feed_source_type: str = ""
+    log_type: str = ""
+    update_mask: Optional[str] = None
+    feed: Dict[str, Any] = field(default_factory=dict)
+    previous_feed: Dict[str, Any] = field(default_factory=dict)
+    secret: Optional[str] = field(default=None, repr=False)
+    warnings: List[str] = field(default_factory=list)
+    performed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+@dataclass
 class FeedSearchQuery:
     """Query parameters for filtering feeds."""
     query: Optional[str] = None

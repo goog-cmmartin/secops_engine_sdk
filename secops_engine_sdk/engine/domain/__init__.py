@@ -225,6 +225,7 @@ from secops_engine_sdk.engine.domain.tenant import (
 )
 from secops_engine_sdk.engine.domain.ingestion import (
     FeedSummary,
+    FeedWriteResult,
     FeedDetail,
     FeedSearchQuery,
     FeedBatch,
@@ -611,6 +612,7 @@ __all__ = [
     "FeedSourceTypeBatch",
     "FeedSourceTypeSchema",
     "FeedSummary",
+    "FeedWriteResult",
     "FieldFilter",
     "FilterOperator",
     "FinOpsRecommendation",

@@ -3,9 +3,9 @@
 
 # Capability Reference
 
-_Generated 2026-12-30 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
+_Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**255 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**261 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2026-12-30 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 47 |
-| primitive | 48 |
+| primitive | 54 |
 | query | 160 |
-| **total** | **255** |
+| **total** | **261** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 63 |
 | bounded | 40 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 95 |
+| (n/a — workflows/primitive) | 101 |
 
 ## Workflows
 
@@ -245,12 +245,18 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | :--- | :--- | :--- | :--- | :--- |
 | `event.investigate` | workflow | — | `investigate_event` | Retrieves canonical UDM fields and raw log payload with complete provenance. |
 
-### feed  (7: workflow=2, query=5)
+### feed  (13: workflow=2, primitive=6, query=5)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `feed.audit_health` | workflow | — | `audit_feed_health` | Audits and correlates ingestion feed states, Health Hub telemetry, and transport latency. |
 | `feed.timestamp_integrity_audit` | workflow | — | `audit_timestamp_integrity` | Audits log sources for ingestion latency bottlenecks (Δt ≫ 0) and NTP clock skews (Δt < 0), classifies state progression, and synthesizes executive brief. |
+| `feed.create` | primitive | — | `create_feed` | Creates an ingestion feed (ACTIVE immediately) from a source type, log type and settings checked against the feed schema (required fields, settings key); credentials are redacted in results. |
+| `feed.delete` | primitive | — | `delete_feed` | Permanently deletes a feed and stops its ingestion; requires confirm=True and returns the deleted configuration (credentials redacted). |
+| `feed.disable` | primitive | — | `disable_feed` | Disables (pauses) a feed; no-op when already INACTIVE. |
+| `feed.enable` | primitive | — | `enable_feed` | Enables (resumes) a feed; no-op when already ACTIVE. |
+| `feed.generate_secret` | primitive | — | `generate_feed_secret` | Generates (rotates) the secret of an HTTPS push feed; requires confirm_rotation=True because the previous secret stops working. The secret is returned once. |
+| `feed.update` | primitive | — | `update_feed` | Updates a feed's display name, settings, namespace or labels with a derived update mask (or feed_patch + update_mask); state changes go through enable/disable. |
 | `feed.get` | query | `single` | `get_feed` | Retrieves full configuration details and source parameters for an ingestion feed. |
 | `feed.get_timestamp_integrity` | query | `single` | `get_latest_timestamp_integrity` | Retrieves latest stored timestamp integrity baseline and progression metrics from Evidence Fabric. |
 | `feed.search` | query | `unbounded` | `search_feeds` | Searches, lists, and filters push/pull ingestion feeds across source types and log types. |

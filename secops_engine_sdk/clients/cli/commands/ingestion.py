@@ -27,6 +27,33 @@ def add_feed_parser(subparsers):
     feed_timestamp.add_argument("--json", action="store_true", help="Output as JSON")
     feed_timestamp.add_argument("--no-persist", dest="persist", action="store_false", default=True, help="Do not write the report to the Evidence Fabric store (read-only run)")
 
+    feed_create = feed_sub.add_parser("create", help="Create a feed (ACTIVE immediately)")
+    feed_create.add_argument("--name", required=True, help="Display name")
+    feed_create.add_argument("--log-type", required=True, help="Log type ID, e.g. OKTA")
+    feed_create.add_argument("--source-type", required=True, help="Feed source type, e.g. HTTPS_PUSH_WEBHOOK")
+    feed_create.add_argument("--settings-file", help="JSON file with the source type's settings (keeps secrets out of shell history)")
+    feed_create.add_argument("--namespace", help="Asset namespace")
+    feed_create.add_argument("--label", action="append", default=[], help="Ingestion label key=value (repeatable)")
+    feed_create.add_argument("--json", action="store_true", help="Output JSON")
+    feed_update = feed_sub.add_parser("update", help="Update a feed's name, settings, namespace or labels")
+    feed_update.add_argument("feed_id")
+    feed_update.add_argument("--name", help="New display name")
+    feed_update.add_argument("--settings-file", help="JSON file with replacement settings")
+    feed_update.add_argument("--namespace", help="New asset namespace")
+    feed_update.add_argument("--label", action="append", default=None, help="Replacement label key=value (repeatable)")
+    feed_update.add_argument("--json", action="store_true", help="Output JSON")
+    for verb, help_text in (("enable", "Enable (resume) a feed"), ("disable", "Disable (pause) a feed"),
+                            ("delete", "Delete a feed permanently (needs --yes)"),
+                            ("generate-secret", "Rotate an HTTPS push feed secret (needs --yes)")):
+        sub = feed_sub.add_parser(verb, help=help_text)
+        sub.add_argument("feed_id")
+        if verb in ("delete", "generate-secret"):
+            sub.add_argument("--yes", action="store_true", help="Confirm")
+        if verb == "generate-secret":
+            sub.add_argument("--show-secret", action="store_true",
+                             help="Required: print the new secret (shown once; the old one stops working)")
+        sub.add_argument("--json", action="store_true", help="Output JSON")
+
 
 def add_pipeline_parser(subparsers):
     # Pipelines command
@@ -208,6 +235,67 @@ def run_feed_cli(args):
         except Exception as e:
             print(f"Error fetching feed: {e}", file=sys.stderr)
             sys.exit(1)
+
+    elif args.feed_action in ("create", "update", "enable", "disable", "delete", "generate-secret"):
+        import json as json_mod
+
+        def _labels(items):
+            out = {}
+            for item in items or []:
+                key, sep, value = item.partition("=")
+                if not sep or not key:
+                    raise ValueError(f"Invalid --label {item!r}: expected key=value")
+                out[key] = value
+            return out
+
+        def _settings(path):
+            if not path:
+                return None
+            with open(path, encoding="utf-8") as fh:
+                data = json_mod.load(fh)
+            if not isinstance(data, dict):
+                raise ValueError("--settings-file must contain a JSON object")
+            return data
+
+        try:
+            if args.feed_action == "create":
+                fres = engine.create_feed(args.name, args.log_type, args.source_type, settings=_settings(args.settings_file),
+                                          namespace=args.namespace, labels=_labels(args.label) or None)
+            elif args.feed_action == "update":
+                fres = engine.update_feed(args.feed_id, display_name=args.name, settings=_settings(args.settings_file),
+                                          namespace=args.namespace,
+                                          labels=_labels(args.label) if args.label is not None else None)
+            elif args.feed_action == "enable":
+                fres = engine.enable_feed(args.feed_id)
+            elif args.feed_action == "disable":
+                fres = engine.disable_feed(args.feed_id)
+            elif args.feed_action == "delete":
+                fres = engine.delete_feed(args.feed_id, confirm=args.yes)
+            else:
+                if not args.show_secret:
+                    raise ValueError("generate-secret replaces the current secret and the new one is shown only once; "
+                                     "rerun with --yes --show-secret")
+                fres = engine.generate_feed_secret(args.feed_id, confirm_rotation=args.yes)
+        except (ValueError, OSError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(2)
+        show_secret = getattr(args, "show_secret", False)
+        if args.json:
+            from dataclasses import asdict
+
+            frow = asdict(fres)
+            print(json_mod.dumps(frow, indent=2, default=str))
+            return
+        print(f"\n[{fres.action.upper()}] feed {fres.feed_id} ({fres.display_name or '-'})")
+        print(f"     Source/Log : {fres.feed_source_type or '-'} / {fres.log_type or '-'}")
+        print(f"     State      : {fres.previous_state or '-'} -> {fres.state or '-'}")
+        if fres.update_mask:
+            print(f"     Mask       : {fres.update_mask}")
+        if fres.secret and show_secret:
+            print(f"     Secret     : {fres.secret}")
+        for warning in fres.warnings:
+            print(f"     Note       : {warning}")
+        print()
 
     elif args.feed_action == "timestamp-audit":
         days = args.days

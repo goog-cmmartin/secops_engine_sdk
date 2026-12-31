@@ -32,6 +32,47 @@ class IngestionApi(AdapterTransport):
         path = f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}/feeds/{clean_id}"
         return self._request("GET", path)
 
+    # Feed lifecycle writes (verified live 2026-12-31 on a temporary HTTPS_PUSH_WEBHOOK feed)
+
+    def _feeds_path(self) -> str:
+        return (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/feeds")
+
+    def create_feed(self, feed: Dict[str, Any]) -> Dict[str, Any]:
+        """Creates a feed (returned ACTIVE immediately; not a long-running operation)."""
+        return self._expect_dict(self._request("POST", self._feeds_path(), body=feed), "create_feed")
+
+    def update_feed(self, feed_id: str, feed: Dict[str, Any], update_mask: str) -> Dict[str, Any]:
+        """Patches a feed. ``update_mask`` is required: without it the server treats the
+        request as a full replace (400 when logType is missing); ``state`` is not maskable."""
+        if not update_mask or not str(update_mask).strip():
+            raise ValueError("update_mask is required for update_feed.")
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        res = self._request("PATCH", f"{self._feeds_path()}/{clean_id}", params={"updateMask": update_mask}, body=feed)
+        return self._expect_dict(res, "update_feed")
+
+    def delete_feed(self, feed_id: str) -> Dict[str, Any]:
+        """Deletes a feed permanently (404 afterwards)."""
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        res = self._request("DELETE", f"{self._feeds_path()}/{clean_id}")
+        return res if isinstance(res, dict) else {}
+
+    def enable_feed(self, feed_id: str) -> Dict[str, Any]:
+        """``:enable`` (idempotent; returns the feed)."""
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        return self._expect_dict(self._request("POST", f"{self._feeds_path()}/{clean_id}:enable", body={}), "enable_feed")
+
+    def disable_feed(self, feed_id: str) -> Dict[str, Any]:
+        """``:disable`` (idempotent; returns the feed)."""
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        return self._expect_dict(self._request("POST", f"{self._feeds_path()}/{clean_id}:disable", body={}), "disable_feed")
+
+    def generate_feed_secret(self, feed_id: str) -> Dict[str, Any]:
+        """``:generateSecret``: returns ``{"secret": ...}`` and replaces any existing secret."""
+        clean_id = self._encode_segment(feed_id, "feed_id")
+        res = self._request("POST", f"{self._feeds_path()}/{clean_id}:generateSecret", body={})
+        return self._expect_dict(res, "generate_feed_secret")
+
     def list_log_processing_pipelines(
         self,
         page_size: int = 1000,

@@ -2229,6 +2229,116 @@
     "dashboard.execute_query"
    ]
   },
+  "feed.create": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.create",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Creates an ingestion feed (ACTIVE immediately) from a source type, log type and settings checked against the feed schema (required fields, settings key); credentials are redacted in results.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/create",
+   "filter_params": null,
+   "handler_signature": "(display_name: builtins.str, log_type: builtins.str, source_type: builtins.str, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, details: Union[Dict[builtins.str, typing.Any], None] = None, validate_schema: builtins.bool = True) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "create_feed",
+   "name": "Create Feed",
+   "output_schema": null,
+   "side_effects": [
+    "create_feed"
+   ],
+   "uses": []
+  },
+  "feed.delete": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.delete",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Permanently deletes a feed and stops its ingestion; requires confirm=True and returns the deleted configuration (credentials redacted).",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/delete",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "delete_feed",
+   "name": "Delete Feed",
+   "output_schema": null,
+   "side_effects": [
+    "delete_feed"
+   ],
+   "uses": []
+  },
+  "feed.disable": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.disable",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Disables (pauses) a feed; no-op when already INACTIVE.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/disable",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "disable_feed",
+   "name": "Disable Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_state"
+   ],
+   "uses": []
+  },
+  "feed.enable": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.enable",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Enables (resumes) a feed; no-op when already ACTIVE.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/enable",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "enable_feed",
+   "name": "Enable Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_state"
+   ],
+   "uses": []
+  },
+  "feed.generate_secret": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.generate_secret",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Generates (rotates) the secret of an HTTPS push feed; requires confirm_rotation=True because the previous secret stops working. The secret is returned once.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/generate_secret",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str, confirm_rotation: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "generate_feed_secret",
+   "name": "Generate Feed Secret",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_secret"
+   ],
+   "uses": []
+  },
   "feed.get": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -2312,6 +2422,28 @@
    "uses": [
     "dashboard.execute_query"
    ]
+  },
+  "feed.update": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.update",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Updates a feed's display name, settings, namespace or labels with a derived update mask (or feed_patch + update_mask); state changes go through enable/disable.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/update",
+   "filter_params": null,
+   "handler_signature": "(feed_id: builtins.str, display_name: Union[None, builtins.str] = None, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, feed_patch: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "update_feed",
+   "name": "Update Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed"
+   ],
+   "uses": []
   },
   "feed_schema.list_log_types": {
    "agent": {
@@ -7845,6 +7977,121 @@
     "dashboard.execute_query"
    ]
   },
+  "feed.create": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.create",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Creates an ingestion feed (ACTIVE immediately) from a source type, log type and settings checked against the feed schema (required fields, settings key); credentials are redacted in results.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/create",
+   "filter_params": null,
+   "handler_name": "create_feed",
+   "handler_signature": "(display_name: builtins.str, log_type: builtins.str, source_type: builtins.str, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, details: Union[Dict[builtins.str, typing.Any], None] = None, validate_schema: builtins.bool = True) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "create_feed",
+   "name": "Create Feed",
+   "output_schema": null,
+   "side_effects": [
+    "create_feed"
+   ],
+   "uses": []
+  },
+  "feed.delete": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.delete",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Permanently deletes a feed and stops its ingestion; requires confirm=True and returns the deleted configuration (credentials redacted).",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/delete",
+   "filter_params": null,
+   "handler_name": "delete_feed",
+   "handler_signature": "(feed_id: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "delete_feed",
+   "name": "Delete Feed",
+   "output_schema": null,
+   "side_effects": [
+    "delete_feed"
+   ],
+   "uses": []
+  },
+  "feed.disable": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.disable",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Disables (pauses) a feed; no-op when already INACTIVE.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/disable",
+   "filter_params": null,
+   "handler_name": "disable_feed",
+   "handler_signature": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "disable_feed",
+   "name": "Disable Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_state"
+   ],
+   "uses": []
+  },
+  "feed.enable": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.enable",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Enables (resumes) a feed; no-op when already ACTIVE.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/enable",
+   "filter_params": null,
+   "handler_name": "enable_feed",
+   "handler_signature": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "enable_feed",
+   "name": "Enable Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_state"
+   ],
+   "uses": []
+  },
+  "feed.generate_secret": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.generate_secret",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Generates (rotates) the secret of an HTTPS push feed; requires confirm_rotation=True because the previous secret stops working. The secret is returned once.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/generate_secret",
+   "filter_params": null,
+   "handler_name": "generate_feed_secret",
+   "handler_signature": "(feed_id: builtins.str, confirm_rotation: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "generate_feed_secret",
+   "name": "Generate Feed Secret",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed_secret"
+   ],
+   "uses": []
+  },
   "feed.get": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -7932,6 +8179,29 @@
    "uses": [
     "dashboard.execute_query"
    ]
+  },
+  "feed.update": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "feed.update",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Updates a feed's display name, settings, namespace or labels with a derived update mask (or feed_patch + update_mask); state changes go through enable/disable.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/update",
+   "filter_params": null,
+   "handler_name": "update_feed",
+   "handler_signature": "(feed_id: builtins.str, display_name: Union[None, builtins.str] = None, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, feed_patch: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "update_feed",
+   "name": "Update Feed",
+   "output_schema": null,
+   "side_effects": [
+    "write_feed"
+   ],
+   "uses": []
   },
   "feed_schema.list_log_types": {
    "agent": {
@@ -11325,6 +11595,7 @@
   "create_case_alert_recommendation": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str) -> secops_engine_sdk.engine.domain.CaseAlertRecommendationJob",
   "create_dashboard": "(display_name: builtins.str, description: Union[None, builtins.str] = None, dashboard_type: builtins.str = 'CUSTOM', filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, charts: Union[List[Dict[builtins.str, typing.Any]], None] = None) -> secops_engine_sdk.engine.domain.DashboardSummary",
   "create_data_table": "(table_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, column_info: Union[List[Dict[builtins.str, typing.Any]], None] = None, row_time_to_live: Union[None, builtins.str] = None, scope_info: Union[Dict[builtins.str, typing.Any], None] = None) -> secops_engine_sdk.engine.domain.DataTable",
+  "create_feed": "(display_name: builtins.str, log_type: builtins.str, source_type: builtins.str, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, details: Union[Dict[builtins.str, typing.Any], None] = None, validate_schema: builtins.bool = True) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "create_findings_refinement": "(display_name: builtins.str, query: builtins.str, curated_rule_ids: Union[List[builtins.str], None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FindingsRefinementSummary",
   "create_integration_instance": "(integration_id: builtins.str, environment: builtins.str, display_name: builtins.str, description: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.IntegrationInstanceWriteResult",
   "create_job_instance": "(integration: builtins.str, job_id: builtins.str, instance_payload: Dict[builtins.str, typing.Any]) -> Dict[builtins.str, typing.Any]",
@@ -11336,6 +11607,7 @@
   "delete_dashboard": "(dashboard_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "delete_data_table": "(table_name_or_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "delete_data_table_row": "(table_name_or_id: builtins.str, row_id: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "delete_feed": "(feed_id: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "delete_findings_refinement": "(refinement_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "delete_integration_instance": "(integration_id: builtins.str, instance_id: builtins.str, force: builtins.bool = False) -> secops_engine_sdk.engine.domain.IntegrationInstanceDeleteResult",
   "delete_parser": "(log_type: builtins.str, parser_id: builtins.str, force: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
@@ -11345,7 +11617,9 @@
   "detach_case_evidence": "(case_id: Union[builtins.int, builtins.str], evidence_items: List[Union[Dict[builtins.str, typing.Any], builtins.str]], default_evidence_type: builtins.str = 'EVIDENCE_TYPE_DETECTION') -> secops_engine_sdk.engine.domain.CaseEvidenceBatchResult",
   "detect_entity": "(value: builtins.str, hint: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.entity_detector.DetectedEntity",
   "diagnose_unparsed_logs": "(log_type: builtins.str, lookback_hours: builtins.int = 168, limit: builtins.int = 5) -> secops_engine_sdk.engine.domain.UnparsedLogsDiagnosticBatch",
+  "disable_feed": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "duplicate_dashboard": "(dashboard_id: builtins.str, display_name: builtins.str, description: Union[None, builtins.str] = None, dashboard_type: builtins.str = 'CUSTOM') -> secops_engine_sdk.engine.domain.DashboardSummary",
+  "enable_feed": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "execute": "(capability_id: builtins.str, *args: typing.Any, kw:enforce_agent_policy: builtins.bool = True, **kwargs: typing.Any) -> typing.Any",
   "execute_dashboard_query": "(query_name_or_id: Union[None, builtins.str] = None, query_text: Union[None, builtins.str] = None, filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, use_previous_time_range: builtins.bool = False, query_source: builtins.str = 'DASHBOARD', time_unit: builtins.str = 'DAY', time_value: builtins.str = '1', dialect: builtins.str = 'YL2', start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, clear_cache: Union[None, builtins.bool] = None) -> secops_engine_sdk.engine.domain.DashboardQueryResult",
   "export_attested_computation_markdown": "(profile: secops_engine_sdk.engine.domain.TenantTelemetryProfile, output_path: Union[None, builtins.str] = None) -> builtins.str",
@@ -11356,6 +11630,7 @@
   "find_similar_rules": "(rule_id: builtins.str, limit: builtins.int = 6, auto_embed: builtins.bool = True, persist: builtins.bool = True) -> List[Dict[builtins.str, typing.Any]]",
   "find_top_noisy_rules": "(lookback_days: builtins.int = 7, alert_state: builtins.str = 'ALL', limit: builtins.int = 20) -> secops_engine_sdk.engine.domain.NoisyRulesBatch",
   "find_udm_field_values": "(query: builtins.str, page_size: builtins.int = 20, page_token: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.UdmFieldValueMatches",
+  "generate_feed_secret": "(feed_id: builtins.str, confirm_rotation: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "generate_identity_governance_report": "(project_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.IdentityGovernanceReport",
   "generate_mitre_report": "(assessment: Union[None, secops_engine_sdk.engine.domain.MitreCoverageAssessment] = None, profile_id: builtins.str = 'global_baseline') -> Dict[builtins.str, typing.Any]",
   "generate_posture_snapshot": "() -> secops_engine_sdk.engine.domain.KnowledgeSnapshot",
@@ -11558,6 +11833,7 @@
   "update_case_alert": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
   "update_dashboard": "(dashboard_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, charts: Union[List[Dict[builtins.str, typing.Any]], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.DashboardSummary",
   "update_dashboard_chart": "(chart_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, visualization: Union[Dict[builtins.str, typing.Any], None] = None, data_sources: Union[List[builtins.str], None] = None, drill_down_config: Union[Dict[builtins.str, typing.Any], None] = None, query_id: Union[None, builtins.str] = None, query: Union[None, builtins.str] = None, time_unit: Union[None, builtins.str] = None, time_value: Union[None, builtins.str] = None, start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
+  "update_feed": "(feed_id: builtins.str, display_name: Union[None, builtins.str] = None, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, feed_patch: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "update_integration_instance": "(integration_id: builtins.str, instance_id: builtins.str, parameter_values: Dict[builtins.str, typing.Any]) -> secops_engine_sdk.engine.domain.IntegrationInstanceWriteResult",
   "update_job": "(integration: builtins.str, job_id: builtins.str, script: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, enabled: Union[None, builtins.bool] = None, parameters: Union[List[Dict[builtins.str, typing.Any]], None] = None, update_mask: Union[None, builtins.str] = None, sync_instances: builtins.bool = True) -> Dict[builtins.str, typing.Any]",
   "update_job_instance": "(integration: builtins.str, job_id: builtins.str, instance_id: builtins.str, script: Union[None, builtins.str] = None, enabled: Union[None, builtins.bool] = None, interval_seconds: Union[None, builtins.int] = None, parameters: Union[List[Dict[builtins.str, typing.Any]], None] = None, advanced_config: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
@@ -11617,6 +11893,7 @@
   "_diagnose_unparsed_wf",
   "_duplicate_dashboard_wf",
   "_execute_dashboard_query_wf",
+  "_feed_lifecycle_wf",
   "_fetch_case_alert_recommendation_wf",
   "_find_similar_rules_wf",
   "_find_top_noisy_rules_wf",

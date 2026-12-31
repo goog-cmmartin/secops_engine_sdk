@@ -39,6 +39,8 @@ from secops_engine_sdk.engine.workflows.parser import (
 )
 from secops_engine_sdk.engine.workflows.parser_health import AuditParserHealthWorkflow
 from secops_engine_sdk.engine.workflows.parser_lifecycle import ParserLifecycleWorkflow
+from secops_engine_sdk.engine.workflows.feed_lifecycle import FeedLifecycleWorkflow
+from secops_engine_sdk.engine.domain import FeedWriteResult
 from secops_engine_sdk.engine.workflows.parser_extension_lifecycle import ParserExtensionLifecycleWorkflow
 from secops_engine_sdk.engine.domain import ParserExtensionWriteResult, ParserWriteResult
 from secops_engine_sdk.engine.workflows.timestamp_integrity import TimestampIntegrityWorkflow
@@ -75,6 +77,7 @@ class IngestionMixin:
         "_get_parser_wf": lambda e: GetParserDetailWorkflow(e.adapter),
         "_run_parser_wf": lambda e: RunParserWorkflow(e.adapter),
         "_parser_lifecycle_wf": lambda e: ParserLifecycleWorkflow(e.adapter, run_parser_workflow=e._run_parser_wf),
+        "_feed_lifecycle_wf": lambda e: FeedLifecycleWorkflow(e.adapter),
         "_parser_extension_lifecycle_wf": lambda e: ParserExtensionLifecycleWorkflow(e.adapter),
         "_diagnose_unparsed_wf": lambda e: FindUnparsedLogsAndDiagnoseWorkflow(e.adapter),
         "_search_parser_extensions_wf": lambda e: SearchParserExtensionsWorkflow(e.adapter),
@@ -175,6 +178,126 @@ class IngestionMixin:
     def get_feed(self, identifier_or_title: str) -> FeedDetail:
         """Retrieves complete configuration details for a specific ingestion feed."""
         return self._get_feed_wf.execute(identifier_or_title)
+
+    @capability(
+        capability_id="feed.create",
+        name="Create Feed",
+        description=(
+            "Creates an ingestion feed (ACTIVE immediately) from a source type, log type and settings checked against the feed schema (required fields, settings key); credentials are redacted in results."
+        ),
+        category="feed",
+        mcp_tool_name="create_feed",
+        composed=False,
+        side_effects=["create_feed"],
+        evidence_path="evidence/feed/create",
+    )
+    def create_feed(
+        self,
+        display_name: str,
+        log_type: str,
+        source_type: str,
+        settings: Optional[Dict[str, Any]] = None,
+        namespace: Optional[str] = None,
+        labels: Optional[Dict[str, str]] = None,
+        details: Optional[Dict[str, Any]] = None,
+        validate_schema: bool = True,
+    ) -> FeedWriteResult:
+        """Creates a feed. ``settings`` are the source type's settings fields (snake or camel case);
+        ``details`` is a raw escape hatch that skips schema checks. The feed starts ACTIVE."""
+        return self._feed_lifecycle_wf.create(display_name=display_name, log_type=log_type, source_type=source_type,
+                                              settings=settings, namespace=namespace, labels=labels, details=details,
+                                              validate_schema=validate_schema)
+
+    @capability(
+        capability_id="feed.update",
+        name="Update Feed",
+        description=(
+            "Updates a feed's display name, settings, namespace or labels with a derived update mask (or feed_patch + update_mask); state changes go through enable/disable."
+        ),
+        category="feed",
+        mcp_tool_name="update_feed",
+        composed=False,
+        side_effects=["write_feed"],
+        evidence_path="evidence/feed/update",
+    )
+    def update_feed(
+        self,
+        feed_id: str,
+        display_name: Optional[str] = None,
+        settings: Optional[Dict[str, Any]] = None,
+        namespace: Optional[str] = None,
+        labels: Optional[Dict[str, str]] = None,
+        feed_patch: Optional[Dict[str, Any]] = None,
+        update_mask: Optional[str] = None,
+    ) -> FeedWriteResult:
+        """Updates a feed; ``previous_feed`` holds the configuration before (credentials redacted)."""
+        return self._feed_lifecycle_wf.update(feed_id=feed_id, display_name=display_name, settings=settings,
+                                              namespace=namespace, labels=labels, feed_patch=feed_patch,
+                                              update_mask=update_mask)
+
+    @capability(
+        capability_id="feed.delete",
+        name="Delete Feed",
+        description=(
+            "Permanently deletes a feed and stops its ingestion; requires confirm=True and returns the deleted configuration (credentials redacted)."
+        ),
+        category="feed",
+        mcp_tool_name="delete_feed",
+        composed=False,
+        side_effects=["delete_feed"],
+        evidence_path="evidence/feed/delete",
+    )
+    def delete_feed(self, feed_id: str, confirm: bool = False) -> FeedWriteResult:
+        """Deletes a feed (permanent); needs ``confirm=True``."""
+        return self._feed_lifecycle_wf.delete(feed_id=feed_id, confirm=confirm)
+
+    @capability(
+        capability_id="feed.enable",
+        name="Enable Feed",
+        description=(
+            "Enables (resumes) a feed; no-op when already ACTIVE."
+        ),
+        category="feed",
+        mcp_tool_name="enable_feed",
+        composed=False,
+        side_effects=["write_feed_state"],
+        evidence_path="evidence/feed/enable",
+    )
+    def enable_feed(self, feed_id: str) -> FeedWriteResult:
+        """Enables a feed; reports ``previous_state``."""
+        return self._feed_lifecycle_wf.enable(feed_id=feed_id)
+
+    @capability(
+        capability_id="feed.disable",
+        name="Disable Feed",
+        description=(
+            "Disables (pauses) a feed; no-op when already INACTIVE."
+        ),
+        category="feed",
+        mcp_tool_name="disable_feed",
+        composed=False,
+        side_effects=["write_feed_state"],
+        evidence_path="evidence/feed/disable",
+    )
+    def disable_feed(self, feed_id: str) -> FeedWriteResult:
+        """Disables a feed; reports ``previous_state``."""
+        return self._feed_lifecycle_wf.disable(feed_id=feed_id)
+
+    @capability(
+        capability_id="feed.generate_secret",
+        name="Generate Feed Secret",
+        description=(
+            "Generates (rotates) the secret of an HTTPS push feed; requires confirm_rotation=True because the previous secret stops working. The secret is returned once."
+        ),
+        category="feed",
+        mcp_tool_name="generate_feed_secret",
+        composed=False,
+        side_effects=["write_feed_secret"],
+        evidence_path="evidence/feed/generate_secret",
+    )
+    def generate_feed_secret(self, feed_id: str, confirm_rotation: bool = False) -> FeedWriteResult:
+        """Rotates an HTTPS push feed secret; the new value is in ``result.secret`` only."""
+        return self._feed_lifecycle_wf.generate_secret(feed_id=feed_id, confirm_rotation=confirm_rotation)
 
     @capability(
         capability_id="feed.audit_health",

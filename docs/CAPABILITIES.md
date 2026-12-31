@@ -5,7 +5,7 @@
 
 _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**274 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**279 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 47 |
-| primitive | 63 |
-| query | 164 |
-| **total** | **274** |
+| primitive | 64 |
+| query | 168 |
+| **total** | **279** |
 
 | cardinality | count |
 | :--- | ----: |
-| single | 64 |
-| bounded | 43 |
+| single | 65 |
+| bounded | 46 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 110 |
+| (n/a — workflows/primitive) | 111 |
 
 ## Workflows
 
@@ -424,7 +424,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `preview_feature.get` | query | `single` | `get_preview_feature` | Retrieves specific preview feature configuration, documentation, and retirement dates. |
 | `preview_feature.list` | query | `unbounded` | `list_preview_features` | Discovers customer preview feature flags, enablement states, retirement schedules, and docs. |
 
-### rule  (22: workflow=5, primitive=5, query=12)
+### rule  (27: workflow=5, primitive=6, query=16)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -433,11 +433,16 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `rule.conflict.audit` | workflow | — | `audit_rule_conflicts` | Performs semantic dual-rule YARA-L logic comparison, identifies REDUNDANCY, OVERLAP, CONTRADICTION, or SCOPE GAPS, and computes Conflict Overlap Score (COS: 0-100). |
 | `rule.conflict.batch_audit` | workflow | — | `batch_audit_rule_conflicts` | Discovers and ranks semantic rule conflicts across tenant active rules with batch chunking and Evidence Fabric persistence. |
 | `rule.decay.audit` | workflow | — | `audit_rule_decay` | Audits detection rules for compilation breakage, silence, staleness, and unpopulated UDM fields with DPS scoring. |
+| `detection.coverage.evaluate` | primitive | — | `evaluate_rule_coverage_long_running` | Evaluates which tenant rules match one TDO's synthetic events (long-running; polls to completion). Ingests the events into the tenant for evaluation. |
 | `rule.create` | primitive | — | `create_rule` | Creates a new YARA-L detection rule in Chronicle SIEM. |
 | `rule.delete` | primitive | — | `delete_rule` | Deletes a custom detection rule from Chronicle SIEM. |
 | `rule.deployment.update` | primitive | — | `update_rule_deployment` | Updates deployment properties (enabled, alerting, frequency) of a rule. |
 | `rule.embeddings.sync` | primitive | — | `sync_rule_embeddings` | Batch computes and stores text-embedding-004 vector embeddings for all active tenant rules. |
 | `rule.patch` | primitive | — | `patch_rule` | Updates the YARA-L logic of an existing detection rule. |
+| `detection.coverage.get` | query | `single` | `get_rule_coverage` | Reads a rule coverage evaluation operation and returns its matches when done. |
+| `detection.rules.generate` | query | `bounded` | `generate_rules` | Generates YARA-L rule drafts for one Threat Detection Opportunity and compiles each with rule verification. Nothing is created in the tenant. |
+| `detection.synthetic_events.generate` | query | `bounded` | `generate_synthetic_events` | Generates synthetic raw logs and UDM events that simulate one Threat Detection Opportunity. Generation only; nothing is ingested. |
+| `detection.tdo.generate` | query | `bounded` | `generate_threat_detection_opportunity` | Turns curated threat text into Threat Detection Opportunities (MITRE mapping, procedures, observables, log types), flagging log types the tenant has not ingested recently. Generation only; refuses oversized input by default. |
 | `rule.case_environments` | query | `bounded` | `get_rule_case_environments` | Counts distinct SOAR cases per (detection rule_id, case.environment) over a lookback window in one dashboard query. |
 | `rule.decay.telemetry` | query | `bounded` | `get_rule_detection_counts` | Queries 90-day detection count aggregations using authoritative native detection schema. |
 | `rule.deployment.get` | query | `single` | `get_rule_deployment` | Retrieves deployment, frequency, and alerting status of a rule. |

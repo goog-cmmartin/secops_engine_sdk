@@ -1307,3 +1307,120 @@ def run_rule_cli(args):
         except Exception as e:
             print(f"Error synchronizing rule embeddings: {e}", file=sys.stderr)
             sys.exit(1)
+
+
+def add_detect_parser(subparsers):
+    det = subparsers.add_parser("detect", help="Detection Engineering stages: TDO -> synthetic events -> coverage -> rule drafts")
+    sub = det.add_subparsers(dest="detect_action", required=True)
+    tdo = sub.add_parser("tdo", help="Generate Threat Detection Opportunities from curated threat text")
+    tdo.add_argument("threat", help="Threat text, or @file to read it from a file")
+    tdo.add_argument("--max-chars", type=int, default=4000, help="Refuse longer input unless raised (default: 4000)")
+    tdo.add_argument("--no-ingestion-check", action="store_true", help="Skip the tenant log-type ingestion check")
+    tdo.add_argument("--out", help="Write the TDOs as JSON to this file")
+    ev = sub.add_parser("events", help="Generate synthetic events for one TDO")
+    ev.add_argument("tdo_file", help="JSON from 'detect tdo --out'")
+    ev.add_argument("--tdo-id", help="Which TDO (default: the only one)")
+    ev.add_argument("--out", help="Write the events as JSON to this file")
+    cov = sub.add_parser("coverage", help="Evaluate rule coverage for synthetic events (ingests them into the tenant)")
+    cov.add_argument("events_file", help="JSON from 'detect events --out'")
+    cov.add_argument("--exclude-composite", action="store_true", help="Skip composite rules (faster)")
+    cov.add_argument("--no-wait", action="store_true", help="Return the operation name without waiting")
+    cov.add_argument("--timeout", type=float, default=3600.0, help="Seconds to wait (default: 3600)")
+    cov.add_argument("--yes", action="store_true", help="Confirm: the synthetic events are ingested and evaluated by rules")
+    cov.add_argument("--operation", help="Check an existing coverage operation instead of starting one")
+    rules = sub.add_parser("rules", help="Generate YARA-L rule drafts for one TDO (nothing is created)")
+    rules.add_argument("tdo_file", help="JSON from 'detect tdo --out'")
+    rules.add_argument("--tdo-id", help="Which TDO (default: the only one)")
+    rules.add_argument("--no-verify", action="store_true", help="Skip compiling the drafts")
+    rules.add_argument("--out-dir", help="Write each draft to <rule_name>.yaral in this directory")
+    for p in (tdo, ev, cov, rules):
+        p.add_argument("--json", action="store_true", help="Print the result as JSON")
+
+
+def _pick_tdo(path, tdo_id):
+    data = json.load(open(path, encoding="utf-8"))
+    tdos = data.get("tdos", data) if isinstance(data, dict) else data
+    raws = [t.get("raw", t) for t in tdos]
+    if tdo_id:
+        match = [t for t in raws if t.get("id") == tdo_id]
+        if not match:
+            raise ValueError(f"TDO {tdo_id!r} not in {path}; ids: {[t.get('id') for t in raws]}")
+        return match[0]
+    if len(raws) != 1:
+        raise ValueError(f"{path} has {len(raws)} TDOs; pick one with --tdo-id ({[t.get('id') for t in raws]}).")
+    return raws[0]
+
+
+def run_detect_cli(args):
+    import os
+    from dataclasses import asdict
+
+    engine = make_engine()
+    try:
+        if args.detect_action == "tdo":
+            threat = open(args.threat[1:], encoding="utf-8").read() if args.threat.startswith("@") else args.threat
+            res = engine.generate_threat_detection_opportunities(threat, max_chars=args.max_chars,
+                                                                 check_ingestion=not args.no_ingestion_check)
+            if args.out:
+                json.dump(asdict(res), open(args.out, "w", encoding="utf-8"), indent=2, default=str)
+            if args.json:
+                print(json.dumps(asdict(res), indent=2, default=str))
+            else:
+                print(f"{len(res.tdos)} TDO(s) from {res.threat_chars} characters in {res.seconds}s")
+                for t in res.tdos:
+                    ing = ""
+                    if t.log_type_ingestion is not None:
+                        ing = f" | ingested: {', '.join(t.ingested_log_types) or 'none'}"
+                    print(f"  [{t.id}] {t.summary}")
+                    print(f"       {', '.join(t.techniques) or '-'} | log types: {', '.join(t.log_types) or '-'}{ing}")
+            warnings = res.warnings
+        elif args.detect_action == "events":
+            res = engine.generate_synthetic_events(_pick_tdo(args.tdo_file, args.tdo_id))
+            if args.out:
+                json.dump(asdict(res), open(args.out, "w", encoding="utf-8"), indent=2, default=str)
+            if args.json:
+                print(json.dumps(asdict(res), indent=2, default=str))
+            else:
+                print(f"{len(res.events)} synthetic events for TDO {res.tdo_id} in {res.seconds}s")
+                for i, ev in enumerate(res.events, 1):
+                    print(f"  {i:>2} {ev.event_timestamp or '-'} {ev.event_type or '-'} {ev.log_type or '-'}")
+            warnings = res.warnings
+        elif args.detect_action == "coverage":
+            if args.operation:
+                res = engine.get_rule_coverage(args.operation)
+            else:
+                data = json.load(open(args.events_file, encoding="utf-8"))
+                udms = [ev["udm_json"] for ev in data.get("events", [])]
+                res = engine.evaluate_rule_coverage(data.get("tdo_id", ""), udms, confirm=args.yes,
+                                                    exclude_composite=args.exclude_composite, wait=not args.no_wait,
+                                                    timeout_s=args.timeout)
+            if args.json:
+                print(json.dumps(asdict(res), indent=2, default=str))
+            else:
+                state = "covered" if res.covered else ("not covered" if res.covered is False else "pending")
+                print(f"TDO {res.tdo_id}: {state} | operation {res.operation or '-'} | {res.seconds or '-'}s")
+                for m in res.matches:
+                    print(f"  matched {m.rule_id} {m.rule_name or ''}".rstrip())
+            warnings = res.warnings
+        else:
+            res = engine.generate_rule_drafts(_pick_tdo(args.tdo_file, args.tdo_id), verify=not args.no_verify)
+            if args.out_dir:
+                os.makedirs(args.out_dir, exist_ok=True)
+                for i, r in enumerate(res.rules):
+                    name = r.rule_name or f"rule_{i}"
+                    with open(os.path.join(args.out_dir, f"{name}.yaral"), "w", encoding="utf-8") as fh:
+                        fh.write(r.rule_text)
+            if args.json:
+                print(json.dumps(asdict(res), indent=2, default=str))
+            else:
+                print(f"{len(res.rules)} rule draft(s) for TDO {res.tdo_id} in {res.seconds}s (not created)")
+                for r in res.rules:
+                    ok = {True: "compiles", False: "does not compile", None: "not verified"}[r.compiles]
+                    print(f"  {r.rule_name or '-'} | {ok} | {r.meta.get('technique', '-')} | {r.meta.get('description', '')[:90]}")
+            warnings = res.warnings
+    except (ValueError, RuntimeError) as ex:  # RuntimeError includes SecOpsApiError (for example a 503)
+        print(f"Error: {ex}", file=sys.stderr)
+        sys.exit(1)
+    for w in warnings:
+        print(f"Warning: {w}", file=sys.stderr)
+

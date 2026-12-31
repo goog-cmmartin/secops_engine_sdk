@@ -9,6 +9,7 @@
   "curated": "run_curated_cli",
   "dashboard": "run_dashboard_cli",
   "data-table": "run_data_table_cli",
+  "detect": "run_detect_cli",
   "detection": "run_detection_cli",
   "domain": "run_domain_cli",
   "enrichment": "run_enrichment_cli",
@@ -188,6 +189,11 @@
        "help": "Analyze detection noise, profile entity cardinality, and deploy findings refinements",
        "metavar": "detection",
        "name": "detection"
+      },
+      {
+       "help": "Detection Engineering stages: TDO -> synthetic events -> coverage -> rule drafts",
+       "metavar": "detect",
+       "name": "detect"
       },
       {
        "help": "Search Content Hub Marketplace Response Integrations, compare version diffs, and inspect affected playbooks",
@@ -7141,6 +7147,437 @@
      "default": "False",
      "dest": "json",
      "help": "Output raw JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops detect": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "aliases": {},
+     "const": "None",
+     "default": "None",
+     "dest": "detect_action",
+     "help": null,
+     "kind": "_SubParsersAction",
+     "metavar": null,
+     "nargs": "A...",
+     "option_strings": [],
+     "required": true,
+     "subcommands": [
+      {
+       "help": "Generate Threat Detection Opportunities from curated threat text",
+       "metavar": "tdo",
+       "name": "tdo"
+      },
+      {
+       "help": "Generate synthetic events for one TDO",
+       "metavar": "events",
+       "name": "events"
+      },
+      {
+       "help": "Evaluate rule coverage for synthetic events (ingests them into the tenant)",
+       "metavar": "coverage",
+       "name": "coverage"
+      },
+      {
+       "help": "Generate YARA-L rule drafts for one TDO (nothing is created)",
+       "metavar": "rules",
+       "name": "rules"
+      }
+     ],
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops detect coverage": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "events_file",
+     "help": "JSON from 'detect events --out'",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "exclude_composite",
+     "help": "Skip composite rules (faster)",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--exclude-composite"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "no_wait",
+     "help": "Return the operation name without waiting",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--no-wait"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "3600.0",
+     "dest": "timeout",
+     "help": "Seconds to wait (default: 3600)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--timeout"
+     ],
+     "required": false,
+     "type": "float"
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "yes",
+     "help": "Confirm: the synthetic events are ingested and evaluated by rules",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--yes"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "operation",
+     "help": "Check an existing coverage operation instead of starting one",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--operation"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print the result as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops detect events": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "tdo_file",
+     "help": "JSON from 'detect tdo --out'",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "tdo_id",
+     "help": "Which TDO (default: the only one)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--tdo-id"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "out",
+     "help": "Write the events as JSON to this file",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--out"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print the result as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops detect rules": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "tdo_file",
+     "help": "JSON from 'detect tdo --out'",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "tdo_id",
+     "help": "Which TDO (default: the only one)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--tdo-id"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "no_verify",
+     "help": "Skip compiling the drafts",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--no-verify"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "out_dir",
+     "help": "Write each draft to <rule_name>.yaral in this directory",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--out-dir"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print the result as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops detect tdo": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "threat",
+     "help": "Threat text, or @file to read it from a file",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "4000",
+     "dest": "max_chars",
+     "help": "Refuse longer input unless raised (default: 4000)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--max-chars"
+     ],
+     "required": false,
+     "type": "int"
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "no_ingestion_check",
+     "help": "Skip the tenant log-type ingestion check",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--no-ingestion-check"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "out",
+     "help": "Write the TDOs as JSON to this file",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--out"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print the result as JSON",
      "kind": "_StoreTrueAction",
      "metavar": null,
      "nargs": 0,

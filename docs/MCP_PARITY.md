@@ -42,3 +42,9 @@ checked against a live tenant.
   change or delete forwarders, and `log.import` never creates one; the `forwarder` field of
   `logs:import` is optional (it sets the ingestion collector ID), so labels and namespaces are
   the longer-lived way to attribute imported data.
+- Detection Engineering (checked live 2026-12-31): the synchronous `evaluateRuleCoverage` is
+  deprecated by the platform (400 "use EvaluateRuleCoverageLongRunning instead"), so
+  `detection.coverage.evaluate` uses only the long-running call. That call ingests the synthetic
+  events into the tenant (documented `simulationId` ingestion label), so it is a confirmed write.
+  On gus-sdl it returned 503 after about 60 s for 1, 2 and 10 events, and nothing was ingested;
+  the coverage stage is therefore built from the documented shapes and tested offline.

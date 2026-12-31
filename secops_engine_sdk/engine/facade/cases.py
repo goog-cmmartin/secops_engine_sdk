@@ -25,6 +25,9 @@ from secops_engine_sdk.engine.domain import (
     CaseAlertUpdateResult,
     CaseClosureResult,
     EnrichmentCatalog,
+    RemediationActionExecution,
+    RemediationExecuteResult,
+    RemediationPlanGenerateResult,
     EnrichmentRunResult,
     CaseAlertRecommendationJob,
     CaseAlertRecommendation,
@@ -55,6 +58,12 @@ from secops_engine_sdk.engine.workflows.case_actions import (
     SetCaseStageWorkflow,
     UpdateCaseAlertWorkflow,
     UpdateCaseWorkflow,
+)
+from secops_engine_sdk.engine.workflows.remediation_execution import (
+    AddRemediationActionsWorkflow,
+    ExecuteRemediationPlanWorkflow,
+    GenerateRemediationPlanWorkflow,
+    ListRemediationActionExecutionsWorkflow,
 )
 from secops_engine_sdk.engine.workflows.remediation_plan import (
     GetAgenticResponsePlanWorkflow,
@@ -138,6 +147,10 @@ class CasesMixin:
         "_trigger_tina_investigation_wf": lambda e: TriggerTinaInvestigationWorkflow(e.adapter),
         "_list_enrichment_actions_wf": lambda e: ListEnrichmentActionsWorkflow(e.adapter),
         "_run_enrichment_actions_wf": lambda e: RunEnrichmentActionsWorkflow(e.adapter),
+        "_generate_remediation_plan_wf": lambda e: GenerateRemediationPlanWorkflow(e.adapter),
+        "_execute_remediation_plan_wf": lambda e: ExecuteRemediationPlanWorkflow(e.adapter),
+        "_add_remediation_actions_wf": lambda e: AddRemediationActionsWorkflow(e.adapter),
+        "_list_remediation_action_executions_wf": lambda e: ListRemediationActionExecutionsWorkflow(e.adapter),
         "_investigate_alert_wf": lambda e: InvestigateAlertWorkflow(e.adapter),
         "_search_cases_wf": lambda e: SearchCasesWorkflow(e.adapter),
         "_list_cases_wf": lambda e: ListCasesWorkflow(e.adapter),
@@ -662,7 +675,7 @@ class CasesMixin:
     @capability(
         capability_id="case.remediation_plan.list",
         name="List Case Remediation Plans",
-        description="Lists AI-generated agentic response / remediation plans for cases and alerts.",
+        description="Lists AI-generated agentic response / remediation plans for cases and alerts. Unfiltered lists return the oldest plans first (warned); filter by case or SIEM alert.",
         category="case",
         mcp_tool_name="list_remediation_plans",
         composed=False,
@@ -682,6 +695,94 @@ class CasesMixin:
             page_size=page_size,
             page_token=page_token,
         )
+
+    @capability(
+        capability_id="alert.remediation_plan.generate",
+        name="Generate Remediation Plan",
+        description="Asks the Remediation Agent (REMa) for a remediation plan for a SIEM alert; returns the existing active plan if there is one, and can wait until the plan is suggested. Runs no actions.",
+        category="alert",
+        mcp_tool_name="generate_remediation_plan",
+        composed=False,
+        side_effects=["generate_remediation_plan"],
+        evidence_path="evidence/alert/remediation_plan_generate",
+    )
+    def generate_remediation_plan(self, alert: Any, wait: bool = False,
+                                  timeout_s: float = 900.0) -> RemediationPlanGenerateResult:
+        """Requests a REMa plan for one alert (``remediationPlans:generate``).
+
+        ``alert`` is a ``de_`` ID, a SOAR case alert identifier or a ``CaseAlertSummary``.
+        Refused while the alert's Triage Agent investigation is pending or running. If
+        the alert already has an active plan, the platform returns it (``started_new``
+        is False). A new plan starts INITIALIZED; with ``wait=True`` this polls every
+        15 s until it is SUGGESTED or ERROR (about 5 minutes observed). Creates a plan
+        record; executes nothing.
+        """
+        return self._generate_remediation_plan_wf.execute(alert=alert, wait=wait, timeout_s=timeout_s)
+
+    @capability(
+        capability_id="case.remediation_plan.execute",
+        name="Execute Remediation Plan Actions",
+        description="Runs selected actions of a suggested REMa plan against their integrations, after checking they belong to the plan; never runs a whole plan implicitly. Returns the run summary and each action's execution record.",
+        category="case",
+        mcp_tool_name="execute_remediation_plan",
+        composed=False,
+        side_effects=["run_remediation_action"],
+        evidence_path="evidence/case/remediation_plan_execute",
+    )
+    def execute_remediation_plan(self, plan_id: Union[str, int], action_ids: List[Union[str, int]],
+                                 confirm: bool = False, allow_rerun: bool = False) -> RemediationExecuteResult:
+        """Runs chosen actions of a REMa plan (``remediationPlans/{id}:execute``).
+
+        The plan must be SUGGESTED, every ID must be an action of the plan, IDs must be
+        unique, and ``confirm=True`` is required. A plan that already ran needs
+        ``allow_rerun=True`` (running again repeats the actions). The SDK always sends an
+        explicit list of action names: the platform runs every action of the plan when
+        none are listed. Synchronous; actions change external systems and cannot be
+        undone. Failures are reported per action in ``action_executions`` and ``warnings``.
+        """
+        return self._execute_remediation_plan_wf.execute(plan_id=plan_id, action_ids=action_ids,
+                                                         confirm=confirm, allow_rerun=allow_rerun)
+
+    @capability(
+        capability_id="case.remediation_plan.actions.add",
+        name="Add and Run Remediation Plan Actions",
+        description="Adds analyst-chosen actions to a suggested REMa plan and runs them in the same call (the platform has no add-without-run); the integration must have a configured instance, and added actions cannot be removed.",
+        category="case",
+        mcp_tool_name="add_remediation_plan_actions",
+        composed=False,
+        side_effects=["add_remediation_action", "run_remediation_action"],
+        evidence_path="evidence/case/remediation_plan_actions_add",
+    )
+    def add_remediation_actions(self, plan_id: Union[str, int], actions: List[Dict[str, Any]],
+                                confirm: bool = False) -> RemediationExecuteResult:
+        """Adds analyst actions to a REMa plan and runs them.
+
+        Each item is ``{"integration", "action", "entities": [...], "parameters": {...},
+        "instance": optional, "reasoning": optional}``. The integration must have one
+        configured instance, or ``instance`` must name a configured one. The platform
+        refuses actions that are not remediation actions. A configured instance is not a
+        guarantee: live, instances reported as configured still failed with "Integration
+        ... is not configured for the environment"; the result reports such failures. Added actions run immediately,
+        are recorded as analyst actions (``ACTION_INSTANCE_CREATOR_USER``) and cannot be
+        deleted. ``confirm=True`` is required.
+        """
+        return self._add_remediation_actions_wf.execute(plan_id=plan_id, actions=actions, confirm=confirm)
+
+    @capability(
+        capability_id="case.remediation_plan.executions.list",
+        name="List Remediation Action Executions",
+        description="Lists execution records of a REMa plan's actions (state, result message, plan run), latest per action or the full history.",
+        category="case",
+        mcp_tool_name="list_remediation_action_executions",
+        cardinality="bounded",
+        evidence_path="evidence/case/remediation_plan_executions",
+    )
+    def list_remediation_action_executions(self, plan_id: Union[str, int],
+                                           action_id: Optional[Union[str, int]] = None,
+                                           include_all_executions: bool = False) -> List[RemediationActionExecution]:
+        """Execution records of one action, or of every action of the plan, ordered by plan run."""
+        return self._list_remediation_action_executions_wf.execute(
+            plan_id=plan_id, action_id=action_id, include_all_executions=include_all_executions)
 
     @capability(
         capability_id="case.remediation_plan.get",

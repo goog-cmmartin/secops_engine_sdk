@@ -825,10 +825,65 @@ class RemediationPlan:
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     raw: Dict[str, Any] = field(default_factory=dict)
+    latest_execution: Optional["RemediationPlanExecution"] = None
 
     @property
     def id(self) -> str:
         return self.plan_id
+
+
+@dataclass
+class RemediationPlanExecution:
+    """Summary of one run of a remediation plan (``latestExecution``)."""
+    state: Optional[str] = None
+    actions_count: Optional[int] = None
+    pending_action_count: Optional[int] = None
+    success_actions_count: Optional[int] = None
+    failure_actions_count: Optional[int] = None
+    summary: Optional[str] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class RemediationActionExecution:
+    """One execution record of a remediation plan action."""
+    name: str
+    execution_id: str
+    action_id: str
+    plan_execution_id: Optional[str] = None
+    state: Optional[str] = None
+    message: Optional[str] = None
+    result_status: Optional[int] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class RemediationPlanGenerateResult:
+    """Outcome of asking the Remediation Agent for a plan.
+
+    ``started_new`` is False when the platform returned the alert's existing active plan.
+    """
+    alert_id: str
+    plan: RemediationPlan
+    started_new: bool
+    waited: bool = False
+    timed_out: bool = False
+    warnings: List[str] = field(default_factory=list)
+
+
+@dataclass
+class RemediationExecuteResult:
+    """Outcome of running (or adding and running) remediation plan actions."""
+    plan_id: str
+    action_ids: List[str] = field(default_factory=list)
+    added_actions: List[RemediationAction] = field(default_factory=list)
+    execution: Optional[RemediationPlanExecution] = None
+    action_executions: List[RemediationActionExecution] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -839,6 +894,7 @@ class RemediationPlanBatch:
     next_page_token: Optional[str] = None
     case_id: Optional[int] = None
     retrieved_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    warnings: List[str] = field(default_factory=list)
 
     def __iter__(self):
         return iter(self.plans)

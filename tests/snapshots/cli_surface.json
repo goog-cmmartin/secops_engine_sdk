@@ -1301,6 +1301,26 @@
        "name": "summary"
       },
       {
+       "help": "Ask the Remediation Agent for a plan for an alert",
+       "metavar": "remediation-generate",
+       "name": "remediation-generate"
+      },
+      {
+       "help": "Run selected actions of a remediation plan",
+       "metavar": "remediation-execute",
+       "name": "remediation-execute"
+      },
+      {
+       "help": "Add an analyst action to a plan and run it (cannot be removed)",
+       "metavar": "remediation-add",
+       "name": "remediation-add"
+      },
+      {
+       "help": "Execution records of a plan's actions",
+       "metavar": "remediation-executions",
+       "name": "remediation-executions"
+      },
+      {
        "help": "List AI-generated agentic response / remediation plans",
        "metavar": "remediation-plans",
        "name": "remediation-plans"
@@ -2958,6 +2978,392 @@
      "nargs": 0,
      "option_strings": [
       "--show-secrets"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops case remediation-add": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "plan_id",
+     "help": "Plan ID",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "integration",
+     "help": "Integration identifier",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--integration"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "action",
+     "help": "Action name",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--action"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "[]",
+     "dest": "entity",
+     "help": "Target entity identifier (repeatable)",
+     "kind": "_AppendAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--entity"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "[]",
+     "dest": "param",
+     "help": "Parameter as NAME=VALUE (repeatable)",
+     "kind": "_AppendAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--param"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "instance",
+     "help": "Integration instance ID (needed if several are configured)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--instance"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "reason",
+     "help": "Why the action is added",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--reason"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "yes",
+     "help": "Confirm adding and running the action",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--yes"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops case remediation-execute": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "plan_id",
+     "help": "Plan ID",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "action_ids",
+     "help": "Action IDs from the plan",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": "+",
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "yes",
+     "help": "Confirm running the actions",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--yes"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "allow_rerun",
+     "help": "Allow running a plan that already ran",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--allow-rerun"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops case remediation-executions": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "plan_id",
+     "help": "Plan ID",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "action_id",
+     "help": "Only this action",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--action"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "all",
+     "help": "Full history, not just the latest per action",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--all"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops case remediation-generate": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "alert_id",
+     "help": "SIEM alert ID (de_<uuid>) or SOAR case alert identifier",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "wait",
+     "help": "Poll until the plan is suggested or fails",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--wait"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "900.0",
+     "dest": "timeout",
+     "help": "Seconds to wait with --wait (default: 900)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--timeout"
+     ],
+     "required": false,
+     "type": "float"
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
      ],
      "required": false,
      "type": null

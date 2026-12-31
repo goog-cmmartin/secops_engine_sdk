@@ -365,6 +365,57 @@ class CasesApi(AdapterTransport):
             raise RuntimeError(f"Failed to list remediation actions for plan {plan_id}: invalid response {type(res)}.")
         return res
 
+    def generate_remediation_plan(self, siem_alert_id: str) -> Dict[str, Any]:
+        """Asks the Remediation Agent for a plan (``remediationPlans:generate``).
+
+        Verified live 2026-12-31: returns the alert's existing active plan unchanged, or a
+        new plan in REMEDIATION_PLAN_STATE_INITIALIZED (trigger MANUAL) that REMa fills in
+        the background (about 5 minutes to SUGGESTED). Nothing is executed.
+        """
+        clean = self._validate_segment(siem_alert_id, "siem_alert_id")
+        proj = self.project_number or self.project_id
+        path = f"/v1alpha/projects/{proj}/locations/{self.location}/instances/{self.customer_id}/remediationPlans:generate"
+        return self._expect_dict(self._request("POST", path, body={"siemAlertId": clean}), "generate_remediation_plan")
+
+    def execute_remediation_plan(self, plan_id: str, actions: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Runs remediation actions of a plan (``remediationPlans/{id}:execute``).
+
+        ``actions`` are RemediationAction objects. One with a ``name`` runs that plan
+        action; one without a ``name`` is added to the plan as an analyst action and run.
+        Verified live 2026-12-31: the body is ``{"actions": [{"action": {...}}]}``, and a
+        request without ``actions`` runs EVERY action in the plan, so an empty list is
+        refused here.
+        """
+        if not actions:
+            raise ValueError("execute_remediation_plan needs at least one action; without one the platform "
+                             "runs every action in the plan.")
+        pid = self._validate_segment(plan_id, "plan_id")
+        proj = self.project_number or self.project_id
+        path = f"/v1alpha/projects/{proj}/locations/{self.location}/instances/{self.customer_id}/remediationPlans/{pid}:execute"
+        body = {"actions": [{"action": dict(a)} for a in actions]}
+        return self._expect_dict(self._request("POST", path, body=body), "execute_remediation_plan")
+
+    def list_remediation_action_executions(
+        self,
+        plan_id: str,
+        action_id: Optional[str] = None,
+        include_all_executions: bool = False,
+        page_size: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Execution records of a plan's actions (``.../remediationActionExecutions``); ``-`` means every action."""
+        pid = self._validate_segment(plan_id, "plan_id")
+        aid = self._validate_segment(action_id, "action_id") if action_id else "-"
+        proj = self.project_number or self.project_id
+        path = (f"/v1alpha/projects/{proj}/locations/{self.location}/instances/{self.customer_id}"
+                f"/remediationPlans/{pid}/remediationActions/{aid}/remediationActionExecutions")
+        params: Dict[str, Any] = {}
+        if include_all_executions:
+            params["includeAllExecutions"] = True
+        if page_size:
+            params["pageSize"] = int(page_size)
+        return self._expect_dict(self._request("GET", path, params=params or None),
+                                 "list_remediation_action_executions")
+
     def get_remediation_action(self, plan_id: str, action_id: str) -> Dict[str, Any]:
         """Fetches an individual remediation action from a remediation plan.
 

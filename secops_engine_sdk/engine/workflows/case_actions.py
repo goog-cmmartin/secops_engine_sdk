@@ -13,6 +13,15 @@ from secops_engine_sdk.engine.domain import (
     CaseUpdateResult,
 )
 from secops_engine_sdk.engine.parsing import parse_timestamp
+from secops_engine_sdk.engine.workflows.case_closure import resolve_close_definition
+
+# Case alert statuses are OPEN and CLOSE (verified live: "CLOSED" is rejected as an invalid value).
+_ALERT_STATUS_ALIASES = {"CLOSED": "CLOSE", "CLOSE": "CLOSE", "OPENED": "OPEN", "OPEN": "OPEN"}
+
+
+def _normalize_alert_status(status: str) -> str:
+    value = status.strip().upper()
+    return _ALERT_STATUS_ALIASES.get(value, value)
 
 
 def _clean_id(raw_id: str) -> str:
@@ -267,6 +276,9 @@ class UpdateCaseAlertWorkflow:
         status: Optional[str] = None,
         updates: Optional[Dict[str, Any]] = None,
         update_mask: Optional[str] = None,
+        close_reason: Optional[str] = None,
+        root_cause: Optional[str] = None,
+        comment: Optional[str] = None,
     ) -> CaseAlertUpdateResult:
         if not case_id or not str(case_id).strip():
             raise ValueError("case_id must be a non-empty string.")
@@ -282,21 +294,43 @@ class UpdateCaseAlertWorkflow:
             payload["priority"] = _normalize_alert_priority(priority)
             masks.append("priority")
 
+        closing = False
         if status is not None:
-            payload["status"] = status.strip().upper()
+            payload["status"] = _normalize_alert_status(status)
             masks.append("status")
+            closing = payload["status"] == "CLOSE"
+
+        if closing:
+            # Verified live 2026-12-31: CLOSE without closureDetails is rejected (400
+            # "Closure details cannot be empty when closing alert").
+            clean_reason, clean_root = resolve_close_definition(self.adapter, close_reason or "", root_cause or "")
+            if comment is None or not str(comment).strip():
+                raise ValueError("comment is required when closing an alert.")
+            payload["closureDetails"] = {"reason": clean_reason, "rootCause": clean_root,
+                                         "comment": str(comment).strip()}
+            masks.append("closure_details")
+        elif close_reason or root_cause or comment:
+            raise ValueError("close_reason, root_cause and comment apply only when status is CLOSE.")
 
         if not payload:
             raise ValueError("No update fields provided for case alert update.")
 
         effective_mask = update_mask or (",".join(masks) if masks else None)
 
-        raw = self.adapter.update_case_alert(
-            case_id=clean_case_id,
-            alert_id=clean_alert_id,
-            updates=payload,
-            update_mask=effective_mask,
-        )
+        try:
+            raw = self.adapter.update_case_alert(
+                case_id=clean_case_id,
+                alert_id=clean_alert_id,
+                updates=payload,
+                update_mask=effective_mask,
+            )
+        except Exception as ex:
+            if closing and "last alert" in str(ex).lower():
+                raise ValueError(
+                    f"Alert {clean_alert_id} is the last open alert in case {clean_case_id}; the platform "
+                    f"does not close it on its own. Close the case instead: close_case({clean_case_id!r}, ...)."
+                ) from ex
+            raise
 
         return CaseAlertUpdateResult(
             alert_name=raw.get("name")

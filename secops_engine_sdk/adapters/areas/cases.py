@@ -46,6 +46,30 @@ class CasesApi(AdapterTransport):
             raise RuntimeError(f"Failed to update case {case_id}: invalid provider response.")
         return res
 
+    def bulk_close_cases(
+        self,
+        case_ids: List[int],
+        close_reason: str,
+        root_cause: Optional[str] = None,
+        close_comment: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Closes cases (``cases:executeBulkClose``); also closes their open alerts."""
+        body: Dict[str, Any] = {"casesIds": [int(c) for c in case_ids], "closeReason": close_reason}
+        if root_cause:
+            body["rootCause"] = root_cause
+        if close_comment:
+            body["closeComment"] = close_comment
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/cases:executeBulkClose"
+        res = self._request("POST", path, body=body)
+        return res if isinstance(res, dict) else {}
+
+    def bulk_reopen_cases(self, case_ids: List[int], reopen_comment: str) -> Dict[str, Any]:
+        """Reopens closed cases (``cases:executeBulkReopen``)."""
+        body = {"casesIds": [int(c) for c in case_ids], "reopenComment": reopen_comment}
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/cases:executeBulkReopen"
+        res = self._request("POST", path, body=body)
+        return res if isinstance(res, dict) else {}
+
     def list_case_alerts(
         self,
         case_id: str,
@@ -572,6 +596,46 @@ class CasesApi(AdapterTransport):
         path = (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
                 f"/instances/{self.customer_id}/investigations:trigger")
         return self._expect_dict(self._request("POST", path, body={"alertId": clean}), "trigger_investigation")
+
+    def fetch_enrichment_actions(self, siem_alert_id: str, view: Optional[str] = None) -> Dict[str, Any]:
+        """Enrichment actions available for a SIEM alert (``enrichmentAgent:fetchActions``).
+
+        Verified live 2026-12-31: returns ``integrations`` (integration, integrationInstance,
+        displayName, description, actions[displayName, description, parameters, entityTypes]),
+        limited to enrichment actions configured in the alert's environment.
+        """
+        clean = self._validate_segment(siem_alert_id, "siem_alert_id")
+        path = (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/enrichmentAgent:fetchActions")
+        params: Dict[str, Any] = {"siemAlertId": clean}
+        if view:
+            params["view"] = view
+        return self._expect_dict(self._request("GET", path, params=params), "fetch_enrichment_actions")
+
+    def fetch_enrichment_alert_data(self, siem_alert_id: str) -> Dict[str, Any]:
+        """Alert context used by the enrichment agent (``enrichmentAgent:fetchAlertData``).
+
+        Verified live 2026-12-31: returns caseAlert, entities (entityType, entityId, ...),
+        events, comments and alertStatus.
+        """
+        clean = self._validate_segment(siem_alert_id, "siem_alert_id")
+        path = (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/enrichmentAgent:fetchAlertData")
+        return self._expect_dict(self._request("GET", path, params={"siemAlertId": clean}),
+                                 "fetch_enrichment_alert_data")
+
+    def execute_enrichment_actions(self, siem_alert_id: str, actions: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Runs enrichment actions on a SIEM alert (``enrichmentAgent:executeActions``).
+
+        Verified live 2026-12-31: synchronous; returns ``results`` with status COMPLETED or
+        FAULTED, message, resultValue, resultJson (a string, cut at 100,000 characters),
+        resultEntitiesDelta and actionResultId.
+        """
+        clean = self._validate_segment(siem_alert_id, "siem_alert_id")
+        path = (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/enrichmentAgent:executeActions")
+        return self._expect_dict(self._request("POST", path, body={"siemAlertId": clean, "actions": actions}),
+                                 "execute_enrichment_actions")
 
     def get_siem_alert(self, alert_id: str) -> Dict[str, Any]:
         """Fetches a SIEM alert by ``de_`` ID (``legacy:legacyGetAlert``); returns the ``alert`` object.

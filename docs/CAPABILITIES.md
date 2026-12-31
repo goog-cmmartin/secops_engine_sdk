@@ -5,7 +5,7 @@
 
 _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**262 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**266 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 47 |
-| primitive | 55 |
-| query | 160 |
-| **total** | **262** |
+| primitive | 58 |
+| query | 161 |
+| **total** | **266** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 63 |
-| bounded | 40 |
+| bounded | 41 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 102 |
+| (n/a — workflows/primitive) | 105 |
 
 ## Workflows
 
@@ -84,13 +84,15 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 
 ## All capabilities by domain
 
-### alert  (1: workflow=1)
+### alert  (3: workflow=1, primitive=1, query=1)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `alert.investigate` | workflow | — | `investigate_alert` | Retrieves a SOAR case alert with its involved entities and, by default, the detection's enriched UDM events from the linked SIEM alert. |
+| `alert.enrich` | primitive | — | `execute_actions` | Runs SOAR enrichment actions on a SIEM alert's entities after checking each against the alert's enrichment catalog, entity types and parameters; returns a status and result per action. |
+| `alert.enrichment_actions.list` | query | `bounded` | `fetch_enrichment_actions` | Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types. |
 
-### case  (29: workflow=10, primitive=11, query=8)
+### case  (31: workflow=10, primitive=13, query=8)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -105,16 +107,18 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `case.triage` | workflow | — | `triage_case` | End-to-end single case triage: deep investigation, Gemini AI summary, title and entity precedent correlation, novelty assessment, and stage transitions. |
 | `case_alert.get_recommendation` | workflow | — | `get_case_alert_recommendation` | End-to-end workflow to trigger Gemini AI recommendation generation and poll until completion or failure. |
 | `case.assign` | primitive | — | `assign_case` | Assigns a SOAR case to a SOC role (@Role) or user GUID. |
+| `case.close` | primitive | — | `execute_bulk_close_case` | Closes one or more cases with a close reason, a root cause configured for that reason, and a comment; closes their open alerts. Skips cases already closed and reads back each case's status. |
 | `case.comment` | primitive | — | `add_case_comment` | Adds structured analyst investigation comments to a SOAR case. |
 | `case.evidence.attach` | primitive | — | `attach_case_evidence` | Batch attaches evidence items (detections, events, alerts) to a Google SecOps case. |
 | `case.evidence.detach` | primitive | — | `detach_case_evidence` | Batch detaches evidence items from a Google SecOps case. |
 | `case.get_or_create_summary` | primitive | — | `get_or_create_case_summary` | Gets or initiates generation of a Gemini AI-driven overview, reasons, and next steps for a SOAR case. |
+| `case.reopen` | primitive | — | `reopen_cases` | Reopens closed cases with a comment; skips cases that are not closed and reads back each case's status. |
 | `case.set_incident` | primitive | — | `set_case_incident` | Marks or unmarks a SOAR case as an incident. |
 | `case.set_stage` | primitive | — | `set_case_stage` | Updates the lifecycle stage of a SOAR case. |
 | `case.update` | primitive | — | `update_case` | Mutates case attributes such as assignee, stage, incident flag, or priority. |
 | `case_alert.create_recommendation` | primitive | — | `create_case_alert_recommendation` | Initiates asynchronous generation of a Gemini AI recommendation for a case alert. |
 | `case_alert.set_priority` | primitive | — | `set_case_alert_priority` | Updates the priority level of a specific case alert. |
-| `case_alert.update` | primitive | — | `update_case_alert` | Mutates case alert attributes such as priority or status. |
+| `case_alert.update` | primitive | — | `update_case_alert` | Mutates case alert attributes such as priority, or closes an alert with a reason, root cause and comment (not the last open alert of a case). |
 | `case.get_wall` | query | `unbounded` | `get_case_wall` | Retrieves the complete SOAR case activity stream including status changes, tag updates, and playbook execution steps. |
 | `case.list` | query | `unbounded` | `list_cases` | Lists SOAR cases from the native cases collection with exact open/closed status, environment, priority, stage, assignee, important and incident filters, no time window, paginated up to a caller bound. |
 | `case.list_comments` | query | `unbounded` | `list_case_comments` | Lists all analyst comments and AI assessment notes for a SOAR case. |

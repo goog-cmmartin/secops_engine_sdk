@@ -162,6 +162,30 @@ def add_case_parser(subparsers):
     case_incident_cmd.add_argument("--incident", action="store_true", default=True, help="Mark as incident (default)")
     case_incident_cmd.add_argument("--no-incident", action="store_false", dest="incident", help="Unmark as incident")
 
+    case_close_cmd = case_sub.add_parser("close", help="Close cases (also closes their open alerts)")
+    case_close_cmd.add_argument("case_ids", nargs="+", help="One or more case IDs")
+    case_close_cmd.add_argument("--reason", required=True,
+                                help="MALICIOUS, NOT_MALICIOUS, MAINTENANCE, INCONCLUSIVE or UNKNOWN")
+    case_close_cmd.add_argument("--root-cause", required=True,
+                                help="Root cause configured for the reason (see: secops case-config close-reasons)")
+    case_close_cmd.add_argument("--comment", required=True, help="Closing comment")
+    case_close_cmd.add_argument("--yes", action="store_true", help="Confirm closing more than 10 cases")
+    case_close_cmd.add_argument("--json", action="store_true", help="Print the result as JSON")
+
+    case_reopen_cmd = case_sub.add_parser("reopen", help="Reopen closed cases")
+    case_reopen_cmd.add_argument("case_ids", nargs="+", help="One or more case IDs")
+    case_reopen_cmd.add_argument("--comment", required=True, help="Reopen comment")
+    case_reopen_cmd.add_argument("--yes", action="store_true", help="Confirm reopening more than 10 cases")
+    case_reopen_cmd.add_argument("--json", action="store_true", help="Print the result as JSON")
+
+    case_alert_close_cmd = case_sub.add_parser(
+        "alert-close", help="Close one alert in a case (not the last open alert; close the case for that)")
+    case_alert_close_cmd.add_argument("case_id", help="Case ID")
+    case_alert_close_cmd.add_argument("alert_id", help="Numeric case alert ID or resource name")
+    case_alert_close_cmd.add_argument("--reason", required=True, help="Close reason")
+    case_alert_close_cmd.add_argument("--root-cause", required=True, help="Root cause configured for the reason")
+    case_alert_close_cmd.add_argument("--comment", required=True, help="Closing comment")
+
     case_alert_prio_cmd = case_sub.add_parser("alert-priority", help="Update priority level of a specific case alert")
     case_alert_prio_cmd.add_argument("case_id", help="Case ID (e.g. 104185)")
     case_alert_prio_cmd.add_argument("alert_id", help="Alert ID or resource name")
@@ -244,6 +268,17 @@ def add_alert_parser(subparsers):
     alert_triage.add_argument("--timeout", type=float, default=900.0,
                               help="Seconds to wait with --wait (default: 900)")
     alert_triage.add_argument("--json", action="store_true", help="Print the result as JSON")
+    alert_enrich_list = alert_sub.add_parser("enrichment-actions", help="List enrichment actions available for an alert")
+    alert_enrich_list.add_argument("alert_id", help="SIEM alert ID (de_<uuid>) or SOAR case alert identifier")
+    alert_enrich_list.add_argument("--json", action="store_true", help="Print the catalog as JSON")
+    alert_enrich = alert_sub.add_parser("enrich", help="Run one enrichment action on an alert's entities")
+    alert_enrich.add_argument("alert_id", help="SIEM alert ID (de_<uuid>) or SOAR case alert identifier")
+    alert_enrich.add_argument("--integration", required=True, help="Integration identifier, e.g. Enrichment")
+    alert_enrich.add_argument("--action", required=True, help="Action display name, e.g. Whois")
+    alert_enrich.add_argument("--entity", action="append", default=[], help="Target entity identifier (repeatable)")
+    alert_enrich.add_argument("--param", action="append", default=[], help="Parameter as NAME=VALUE (repeatable)")
+    alert_enrich.add_argument("--yes", action="store_true", help="Confirm running the action")
+    alert_enrich.add_argument("--json", action="store_true", help="Print the result as JSON, including result JSON")
 
 
 def add_tina_parser(subparsers):
@@ -802,6 +837,42 @@ def run_case_cli(args):
         print(f"     Case ID : {res.case_id}")
         print(f"     Incident: {res.incident}")
 
+    elif args.case_action in ("close", "reopen"):
+        import json as json_mod
+        try:
+            if args.case_action == "close":
+                res = engine.close_cases(args.case_ids, reason=args.reason, root_cause=args.root_cause,
+                                         comment=args.comment, confirm=args.yes)
+            else:
+                res = engine.reopen_cases(args.case_ids, comment=args.comment, confirm=args.yes)
+        except ValueError as ex:
+            print(f"Error: {ex}", file=sys.stderr)
+            sys.exit(1)
+        if args.json:
+            print(json_mod.dumps(res.to_dict(), indent=2))
+            return
+        verb = "Closed" if res.action == "close" else "Reopened"
+        print(f"{verb}: {', '.join(res.changed_case_ids) or 'none'}")
+        if res.action == "close":
+            print(f"Reason: {res.close_reason} | Root cause: {res.root_cause}")
+        for cid, why in res.skipped.items():
+            print(f"Skipped {cid}: {why}")
+        for c in res.cases:
+            alerts = ", ".join(f"{k}={v}" for k, v in sorted(c.alert_status_counts.items())) or "no alerts"
+            print(f"  case {c.case_id}: {c.status} | assignee {c.assignee or '-'} | alerts {alerts}")
+        for w in res.warnings:
+            print(f"Warning: {w}", file=sys.stderr)
+
+    elif args.case_action == "alert-close":
+        try:
+            res = engine.update_case_alert(case_id=args.case_id, alert_id=args.alert_id, status="CLOSE",
+                                           close_reason=args.reason, root_cause=args.root_cause,
+                                           comment=args.comment)
+        except ValueError as ex:
+            print(f"Error: {ex}", file=sys.stderr)
+            sys.exit(1)
+        print(f"Alert {res.alert_id} in case {res.case_id}: {res.status}")
+
     elif args.case_action == "alert-priority":
         print(f"\n[CLI] Updating Alert {args.alert_id} priority in Case {args.case_id} to '{args.priority}'...")
         res = engine.set_case_alert_priority(case_id=args.case_id, alert_id=args.alert_id, priority=args.priority)
@@ -1111,6 +1182,50 @@ def run_alert_cli(args):
                 target = (ev.get("target") or {}).get("hostname") or ((ev.get("target") or {}).get("resource") or {}).get("name") or ""
                 print(f" [{idx}] {md.get('eventTimestamp', '')} {md.get('eventType', '')} {md.get('logType', '')} "
                       f"label={item.get('label')} principal={principal or '-'} target={target or '-'}")
+    elif args.alert_action == "enrichment-actions":
+        import json as json_mod
+        from dataclasses import asdict
+        try:
+            cat = engine.list_enrichment_actions(args.alert_id)
+        except ValueError as ex:
+            print(f"Error: {ex}", file=sys.stderr)
+            sys.exit(1)
+        if args.json:
+            print(json_mod.dumps(asdict(cat), indent=2))
+            return
+        print(f"Enrichment actions for {cat.alert_id}: {len(cat.actions)}")
+        for a in cat.actions:
+            types = ", ".join(a.entity_types) if a.entity_types else "no entities"
+            if a.entity_types and len(a.entity_types) > 6:
+                types = f"{len(a.entity_types)} entity types"
+            params = ", ".join(f"{p.name}{'*' if p.mandatory else ''}" for p in a.parameters) or "-"
+            print(f"  {a.integration} / {a.display_name} | {types} | params: {params}")
+    elif args.alert_action == "enrich":
+        import json as json_mod
+        params = {}
+        for item in args.param:
+            if "=" not in item:
+                print(f"Error: --param must be NAME=VALUE, got {item!r}", file=sys.stderr)
+                sys.exit(2)
+            k, v = item.split("=", 1)
+            params[k.strip()] = v
+        try:
+            res = engine.enrich_alert(args.alert_id, [{"integration": args.integration, "action": args.action,
+                                                       "entities": args.entity, "parameters": params}],
+                                      confirm=args.yes)
+        except ValueError as ex:
+            print(f"Error: {ex}", file=sys.stderr)
+            sys.exit(1)
+        if args.json:
+            print(json_mod.dumps(res.to_dict(include_result_json=True), indent=2, default=str))
+            return
+        for r in res.results:
+            target = f" on {r.entity_id}" if r.entity_id else ""
+            print(f"{r.integration} / {r.action}{target}: {r.status} | {r.message}")
+        for w in res.warnings:
+            print(f"Warning: {w}", file=sys.stderr)
+        if res.faulted:
+            sys.exit(1)
     elif args.alert_action == "triage":
         import json as json_mod
         try:

@@ -650,6 +650,48 @@ class CaseUpdateResult:
 
 
 @dataclass
+class CaseStatusSnapshot:
+    """A case's state read back after a close or reopen."""
+    case_id: str
+    status: Optional[str] = None
+    stage: Optional[str] = None
+    assignee: Optional[str] = None
+    workflow_status: Optional[str] = None
+    alert_status_counts: Dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class CaseClosureResult:
+    """Outcome of closing or reopening cases.
+
+    ``changed_case_ids`` were sent to the API; ``skipped`` maps case IDs that were
+    already in the target state to the reason. ``cases`` holds each requested case's
+    state read back afterwards.
+    """
+    action: str
+    requested_case_ids: List[str]
+    changed_case_ids: List[str] = field(default_factory=list)
+    skipped: Dict[str, str] = field(default_factory=dict)
+    close_reason: Optional[str] = None
+    root_cause: Optional[str] = None
+    comment: Optional[str] = None
+    cases: List[CaseStatusSnapshot] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """JSON-safe form."""
+        return {
+            "action": self.action, "requested_case_ids": list(self.requested_case_ids),
+            "changed_case_ids": list(self.changed_case_ids), "skipped": dict(self.skipped),
+            "close_reason": self.close_reason, "root_cause": self.root_cause, "comment": self.comment,
+            "cases": [{"case_id": c.case_id, "status": c.status, "stage": c.stage, "assignee": c.assignee,
+                       "workflow_status": c.workflow_status, "alert_status_counts": dict(c.alert_status_counts)}
+                      for c in self.cases],
+            "warnings": list(self.warnings),
+        }
+
+
+@dataclass
 class CaseAlertUpdateResult:
     """Result of updating a Google SecOps case alert."""
     alert_name: str
@@ -952,6 +994,99 @@ class TinaTriggerResult:
             "timed_out": self.timed_out,
             "warnings": list(self.warnings),
         }
+
+
+@dataclass
+class EnrichmentActionParameter:
+    """A parameter of an enrichment action."""
+    name: str
+    type: Optional[str] = None
+    description: Optional[str] = None
+    mandatory: bool = False
+    default_value: Optional[str] = None
+    optional_values: Optional[str] = None
+
+
+@dataclass
+class EnrichmentAction:
+    """An enrichment action available for a SIEM alert.
+
+    ``entity_types`` is ``None`` for actions that take no target entities.
+    """
+    integration: str
+    integration_instance: str
+    display_name: str
+    integration_display_name: Optional[str] = None
+    short_description: Optional[str] = None
+    description: Optional[str] = None
+    entity_types: Optional[List[str]] = None
+    parameters: List[EnrichmentActionParameter] = field(default_factory=list)
+
+
+@dataclass
+class EnrichmentCatalog:
+    """Enrichment actions configured for a SIEM alert's environment."""
+    alert_id: str
+    actions: List[EnrichmentAction] = field(default_factory=list)
+
+    def find(self, integration: str, action: str) -> Optional[EnrichmentAction]:
+        """Returns the action matching integration and display name (case-insensitive)."""
+        for a in self.actions:
+            if a.integration.lower() == integration.strip().lower() and \
+                    a.display_name.lower() == action.strip().lower():
+                return a
+        return None
+
+
+@dataclass
+class EnrichmentActionResult:
+    """Result of one enrichment action run.
+
+    ``result_json`` is the parsed result when it is valid JSON. The platform cuts
+    ``resultJson`` at 100,000 characters; then ``result_json`` is ``None``,
+    ``result_json_truncated`` is ``True`` and the text stays in ``result_json_raw``.
+    """
+    integration: str
+    action: str
+    status: Optional[str] = None
+    entity_id: Optional[str] = None
+    message: Optional[str] = None
+    result_value: Optional[str] = None
+    result_json: Optional[Any] = None
+    result_json_raw: Optional[str] = None
+    result_json_truncated: bool = False
+    entities_delta: Optional[Any] = None
+    action_result_id: Optional[str] = None
+    execution_time_seconds: Optional[float] = None
+
+
+@dataclass
+class EnrichmentRunResult:
+    """Outcome of running enrichment actions on a SIEM alert."""
+    alert_id: str
+    results: List[EnrichmentActionResult] = field(default_factory=list)
+    execution_time_seconds: Optional[float] = None
+    warnings: List[str] = field(default_factory=list)
+
+    @property
+    def faulted(self) -> List[EnrichmentActionResult]:
+        """Results whose status is not COMPLETED."""
+        return [r for r in self.results if r.status != "COMPLETED"]
+
+    def to_dict(self, include_result_json: bool = False) -> Dict[str, Any]:
+        """JSON-safe summary; result JSON is left out unless asked for."""
+        rows = []
+        for r in self.results:
+            row: Dict[str, Any] = {"integration": r.integration, "action": r.action, "status": r.status,
+                                   "entity_id": r.entity_id, "message": r.message, "result_value": r.result_value,
+                                   "result_json_truncated": r.result_json_truncated,
+                                   "action_result_id": r.action_result_id,
+                                   "execution_time_seconds": r.execution_time_seconds}
+            if include_result_json:
+                row["result_json"] = r.result_json if r.result_json is not None else r.result_json_raw
+            rows.append(row)
+        return {"alert_id": self.alert_id, "execution_time_seconds": self.execution_time_seconds,
+                "results": rows, "warnings": list(self.warnings)}
 
 
 @dataclass

@@ -1,5 +1,49 @@
 {
  "catalog_capabilities": {
+  "alert.enrich": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "alert.enrich",
+   "cardinality": null,
+   "category": "alert",
+   "composed": false,
+   "description": "Runs SOAR enrichment actions on a SIEM alert's entities after checking each against the alert's enrichment catalog, entity types and parameters; returns a status and result per action.",
+   "domain": "alert",
+   "evidence_path": "evidence/alert/enrich",
+   "filter_params": null,
+   "handler_signature": "(alert: typing.Any, actions: List[Dict[builtins.str, typing.Any]], confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.EnrichmentRunResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "execute_actions",
+   "name": "Run Alert Enrichment Actions",
+   "output_schema": null,
+   "side_effects": [
+    "run_integration_action"
+   ],
+   "uses": []
+  },
+  "alert.enrichment_actions.list": {
+   "agent": {
+    "tenant_read_only": true
+   },
+   "api_status": "VERIFIED",
+   "capability_id": "alert.enrichment_actions.list",
+   "cardinality": "bounded",
+   "category": "alert",
+   "composed": false,
+   "description": "Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types.",
+   "domain": "alert",
+   "evidence_path": "evidence/alert/enrichment_actions/list",
+   "filter_params": null,
+   "handler_signature": "(alert: typing.Any) -> secops_engine_sdk.engine.domain.EnrichmentCatalog",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "fetch_enrichment_actions",
+   "name": "List Alert Enrichment Actions",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
   "alert.investigate": {
    "agent": {
     "tenant_read_only": true
@@ -112,6 +156,28 @@
    "output_schema": null,
    "side_effects": [
     "write_case"
+   ],
+   "uses": []
+  },
+  "case.close": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.close",
+   "cardinality": null,
+   "category": "case",
+   "composed": false,
+   "description": "Closes one or more cases with a close reason, a root cause configured for that reason, and a comment; closes their open alerts. Skips cases already closed and reads back each case's status.",
+   "domain": "case",
+   "evidence_path": "evidence/case/close",
+   "filter_params": null,
+   "handler_signature": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], reason: builtins.str, root_cause: builtins.str, comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "execute_bulk_close_case",
+   "name": "Close SOAR Cases",
+   "output_schema": null,
+   "side_effects": [
+    "close_case"
    ],
    "uses": []
   },
@@ -457,6 +523,28 @@
    "side_effects": [],
    "uses": []
   },
+  "case.reopen": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.reopen",
+   "cardinality": null,
+   "category": "case",
+   "composed": false,
+   "description": "Reopens closed cases with a comment; skips cases that are not closed and reads back each case's status.",
+   "domain": "case",
+   "evidence_path": "evidence/case/reopen",
+   "filter_params": null,
+   "handler_signature": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "reopen_cases",
+   "name": "Reopen SOAR Cases",
+   "output_schema": null,
+   "side_effects": [
+    "reopen_case"
+   ],
+   "uses": []
+  },
   "case.search": {
    "agent": {
     "require_filter_for_unbounded_query": true
@@ -691,11 +779,11 @@
    "cardinality": null,
    "category": "case",
    "composed": false,
-   "description": "Mutates case alert attributes such as priority or status.",
+   "description": "Mutates case alert attributes such as priority, or closes an alert with a reason, root cause and comment (not the last open alert of a case).",
    "domain": "case",
    "evidence_path": "evidence/case/alert_update",
    "filter_params": null,
-   "handler_signature": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
+   "handler_signature": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None, close_reason: Union[None, builtins.str] = None, root_cause: Union[None, builtins.str] = None, comment: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
    "input_schema": null,
    "kind": "primitive",
    "mcp_tool_name": "update_case_alert",
@@ -5668,6 +5756,52 @@
   }
  },
  "instance_capabilities": {
+  "alert.enrich": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "alert.enrich",
+   "cardinality": null,
+   "category": "alert",
+   "composed": false,
+   "description": "Runs SOAR enrichment actions on a SIEM alert's entities after checking each against the alert's enrichment catalog, entity types and parameters; returns a status and result per action.",
+   "domain": "alert",
+   "evidence_path": "evidence/alert/enrich",
+   "filter_params": null,
+   "handler_name": "enrich_alert",
+   "handler_signature": "(alert: typing.Any, actions: List[Dict[builtins.str, typing.Any]], confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.EnrichmentRunResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "execute_actions",
+   "name": "Run Alert Enrichment Actions",
+   "output_schema": null,
+   "side_effects": [
+    "run_integration_action"
+   ],
+   "uses": []
+  },
+  "alert.enrichment_actions.list": {
+   "agent": {
+    "tenant_read_only": true
+   },
+   "api_status": "VERIFIED",
+   "capability_id": "alert.enrichment_actions.list",
+   "cardinality": "bounded",
+   "category": "alert",
+   "composed": false,
+   "description": "Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types.",
+   "domain": "alert",
+   "evidence_path": "evidence/alert/enrichment_actions/list",
+   "filter_params": null,
+   "handler_name": "list_enrichment_actions",
+   "handler_signature": "(alert: typing.Any) -> secops_engine_sdk.engine.domain.EnrichmentCatalog",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "fetch_enrichment_actions",
+   "name": "List Alert Enrichment Actions",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
   "alert.investigate": {
    "agent": {
     "tenant_read_only": true
@@ -5785,6 +5919,29 @@
    "output_schema": null,
    "side_effects": [
     "write_case"
+   ],
+   "uses": []
+  },
+  "case.close": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.close",
+   "cardinality": null,
+   "category": "case",
+   "composed": false,
+   "description": "Closes one or more cases with a close reason, a root cause configured for that reason, and a comment; closes their open alerts. Skips cases already closed and reads back each case's status.",
+   "domain": "case",
+   "evidence_path": "evidence/case/close",
+   "filter_params": null,
+   "handler_name": "close_cases",
+   "handler_signature": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], reason: builtins.str, root_cause: builtins.str, comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "execute_bulk_close_case",
+   "name": "Close SOAR Cases",
+   "output_schema": null,
+   "side_effects": [
+    "close_case"
    ],
    "uses": []
   },
@@ -6145,6 +6302,29 @@
    "side_effects": [],
    "uses": []
   },
+  "case.reopen": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.reopen",
+   "cardinality": null,
+   "category": "case",
+   "composed": false,
+   "description": "Reopens closed cases with a comment; skips cases that are not closed and reads back each case's status.",
+   "domain": "case",
+   "evidence_path": "evidence/case/reopen",
+   "filter_params": null,
+   "handler_name": "reopen_cases",
+   "handler_signature": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "reopen_cases",
+   "name": "Reopen SOAR Cases",
+   "output_schema": null,
+   "side_effects": [
+    "reopen_case"
+   ],
+   "uses": []
+  },
   "case.search": {
    "agent": {
     "require_filter_for_unbounded_query": true
@@ -6389,12 +6569,12 @@
    "cardinality": null,
    "category": "case",
    "composed": false,
-   "description": "Mutates case alert attributes such as priority or status.",
+   "description": "Mutates case alert attributes such as priority, or closes an alert with a reason, root cause and comment (not the last open alert of a case).",
    "domain": "case",
    "evidence_path": "evidence/case/alert_update",
    "filter_params": null,
    "handler_name": "update_case_alert",
-   "handler_signature": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
+   "handler_signature": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None, close_reason: Union[None, builtins.str] = None, root_cause: Union[None, builtins.str] = None, comment: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
    "input_schema": null,
    "kind": "primitive",
    "mcp_tool_name": "update_case_alert",
@@ -11634,6 +11814,8 @@
   "audit_timestamp_integrity": "(days: builtins.int = 7, clear_cache: builtins.bool = True, project_id: Union[None, builtins.str] = None, persist: builtins.bool = True) -> secops_engine_sdk.engine.domain.TimestampIntegrityReport",
   "audit_udm_field_population": "(field_paths: List[builtins.str], vendor_product: Union[None, builtins.str] = None, lookback_days: builtins.int = 30, schema_cache: Union[None, typing.Any] = None) -> Dict[builtins.str, Dict[builtins.str, typing.Any]]",
   "batch_audit_rule_conflicts": "(limit: builtins.int = 50, batch_size: builtins.int = 10, min_cos: builtins.float = 45.0) -> secops_engine_sdk.engine.domain.BatchRuleConflictAuditResult",
+  "close_case": "(case_id: Union[builtins.int, builtins.str], reason: builtins.str, root_cause: builtins.str, comment: builtins.str) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+  "close_cases": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], reason: builtins.str, root_cause: builtins.str, comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
   "copy_parser": "(log_type: builtins.str, parser_id: builtins.str, confirm_activation: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
   "correlate_cloud_incident": "(incident_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "correlate_silent_detections": "(case_id: Union[builtins.int, builtins.str], lookback_hours: builtins.int = 24, attach_to_case: builtins.bool = False, attach_entities: builtins.bool = True, post_wall_comment: builtins.bool = True, entity_filter: Union[List[builtins.str], None] = None, max_events: builtins.int = 1000) -> secops_engine_sdk.engine.domain.CaseDetectionCorrelationResult",
@@ -11665,6 +11847,7 @@
   "disable_feed": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
   "duplicate_dashboard": "(dashboard_id: builtins.str, display_name: builtins.str, description: Union[None, builtins.str] = None, dashboard_type: builtins.str = 'CUSTOM') -> secops_engine_sdk.engine.domain.DashboardSummary",
   "enable_feed": "(feed_id: builtins.str) -> secops_engine_sdk.engine.domain.FeedWriteResult",
+  "enrich_alert": "(alert: typing.Any, actions: List[Dict[builtins.str, typing.Any]], confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.EnrichmentRunResult",
   "execute": "(capability_id: builtins.str, *args: typing.Any, kw:enforce_agent_policy: builtins.bool = True, **kwargs: typing.Any) -> typing.Any",
   "execute_dashboard_query": "(query_name_or_id: Union[None, builtins.str] = None, query_text: Union[None, builtins.str] = None, filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, use_previous_time_range: builtins.bool = False, query_source: builtins.str = 'DASHBOARD', time_unit: builtins.str = 'DAY', time_value: builtins.str = '1', dialect: builtins.str = 'YL2', start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, clear_cache: Union[None, builtins.bool] = None) -> secops_engine_sdk.engine.domain.DashboardQueryResult",
   "export_attested_computation_markdown": "(profile: secops_engine_sdk.engine.domain.TenantTelemetryProfile, output_path: Union[None, builtins.str] = None) -> builtins.str",
@@ -11782,6 +11965,7 @@
   "list_curated_rulesets": "(page_size: builtins.int = 1000, page_token: Union[None, builtins.str] = None, all_pages: builtins.bool = False, max_results: Union[None, builtins.int] = None, category_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CuratedRuleSetListResult",
   "list_data_table_rows": "(table_name_or_id: builtins.str, page_size: builtins.int = 50, page_token: Union[None, builtins.str] = None, filter_expr: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.DataTableRowListResult",
   "list_data_tables": "(page_size: builtins.int = 100, page_token: Union[None, builtins.str] = None, order_by: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.DataTableListResult",
+  "list_enrichment_actions": "(alert: typing.Any) -> secops_engine_sdk.engine.domain.EnrichmentCatalog",
   "list_enrichment_combinations": "(enrichment_type: builtins.str = 'ALL', target_log_type: builtins.str = '', limit: builtins.int = 100) -> secops_engine_sdk.engine.domain.EnrichmentCombinationBatch",
   "list_feed_log_type_schemas": "(feed_source_type: builtins.str, limit: builtins.int = 100, include_field_schemas: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedLogTypeBatch",
   "list_feed_source_type_schemas": "(limit: builtins.int = 100) -> secops_engine_sdk.engine.domain.FeedSourceTypeBatch",
@@ -11815,6 +11999,7 @@
   "query_secops_errors": "(hours: builtins.int = 24, component: Union[None, builtins.str] = None, page_size: builtins.int = 50) -> secops_engine_sdk.engine.domain.GcpLogQueryResult",
   "refine_search": "(base: Union[builtins.str, secops_engine_sdk.engine.domain.SearchSession], filters: Union[Dict[builtins.str, typing.Any], List[Union[Dict[builtins.str, typing.Any], Tuple[typing.Any, Ellipsis], secops_engine_sdk.engine.domain.FieldFilter]], Tuple[typing.Any, Ellipsis], secops_engine_sdk.engine.domain.FieldFilter], start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, receive_limit: builtins.int = 10000, batch_size: builtins.int = 2000, parent_event_id: Union[None, builtins.str] = None, on_batch: Union[Callable[[secops_engine_sdk.engine.domain.SearchBatchResult, secops_engine_sdk.engine.domain.SearchSession], None], None] = None, on_state_change: Union[Callable[[secops_engine_sdk.engine.domain.SearchSession], None], None] = None, cancel_token: Union[Callable[[], builtins.bool], None] = None) -> secops_engine_sdk.engine.domain.SearchSession",
   "remove_dashboard_chart": "(dashboard_id: builtins.str, chart_id: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "reopen_cases": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
   "run_dashboard_health_check": "(dashboard_name: builtins.str) -> secops_engine_sdk.engine.domain.DashboardHealthCheckResult",
   "run_parser": "(log_type: builtins.str, raw_log_text: builtins.str, parser_cbn: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.ParserRunResult",
   "sample_detection_events": "(rule_id: builtins.str, lookback_days: builtins.int = 14, limit: builtins.int = 20) -> secops_engine_sdk.engine.domain.CorrelatedSamplingBatch",
@@ -11876,7 +12061,7 @@
   "trigger_investigation": "(alert: typing.Any, wait: builtins.bool = False, timeout_s: builtins.float = 900.0) -> secops_engine_sdk.engine.domain.TinaTriggerResult",
   "tune_detection": "(rule_id: builtins.str, lookback_days: builtins.int = 7) -> secops_engine_sdk.engine.domain.DetectionTuningReport",
   "update_case": "(case_id: Union[builtins.int, builtins.str], assignee: Union[None, builtins.str] = None, stage: Union[None, builtins.str] = None, incident: Union[None, builtins.bool] = None, priority: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseUpdateResult",
-  "update_case_alert": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
+  "update_case_alert": "(case_id: Union[builtins.int, builtins.str], alert_id: builtins.str, priority: Union[None, builtins.str] = None, status: Union[None, builtins.str] = None, updates: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None, close_reason: Union[None, builtins.str] = None, root_cause: Union[None, builtins.str] = None, comment: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseAlertUpdateResult",
   "update_dashboard": "(dashboard_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, charts: Union[List[Dict[builtins.str, typing.Any]], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.DashboardSummary",
   "update_dashboard_chart": "(chart_id: builtins.str, display_name: Union[None, builtins.str] = None, description: Union[None, builtins.str] = None, visualization: Union[Dict[builtins.str, typing.Any], None] = None, data_sources: Union[List[builtins.str], None] = None, drill_down_config: Union[Dict[builtins.str, typing.Any], None] = None, query_id: Union[None, builtins.str] = None, query: Union[None, builtins.str] = None, time_unit: Union[None, builtins.str] = None, time_value: Union[None, builtins.str] = None, start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "update_feed": "(feed_id: builtins.str, display_name: Union[None, builtins.str] = None, settings: Union[Dict[builtins.str, typing.Any], None] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, feed_patch: Union[Dict[builtins.str, typing.Any], None] = None, update_mask: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FeedWriteResult",
@@ -11919,6 +12104,7 @@
   "_audit_udm_population_wf",
   "_batch_audit_rule_conflicts_wf",
   "_case_ai_investigate_wf",
+  "_case_closure_wf",
   "_case_triage_wf",
   "_correlate_silent_detections_wf",
   "_create_case_alert_recommendation_wf",
@@ -12023,6 +12209,7 @@
   "_list_curated_rulesets_wf",
   "_list_data_table_rows_wf",
   "_list_data_tables_wf",
+  "_list_enrichment_actions_wf",
   "_list_enrichment_combinations_wf",
   "_list_feed_log_types_wf",
   "_list_feed_source_types_wf",
@@ -12057,6 +12244,7 @@
   "_related_cases_by_entity_wf",
   "_remove_dashboard_chart_wf",
   "_rule_case_environments_wf",
+  "_run_enrichment_actions_wf",
   "_run_parser_wf",
   "_sample_detection_events_wf",
   "_save_playbook_wf",

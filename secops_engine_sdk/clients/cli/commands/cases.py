@@ -1092,7 +1092,7 @@ def run_alert_cli(args):
         print(f" ALERT: {inv.display_name}")
         print(f" Case ID: {inv.case_id} | Priority: {inv.priority} | Status: {inv.status}")
         print(f" Detection Time: {inv.detection_time} | Risk Score: {inv.risk_score}")
-        print(f" Rule Name: {inv.rule_name}")
+        print(f" Rule Name: {inv.rule_name} | Rule ID: {inv.rule_id or 'N/A'}")
         print(f"=======================================================")
 
         print(f"\n--- INVOLVED ENTITIES ({len(inv.entities)}) ---")

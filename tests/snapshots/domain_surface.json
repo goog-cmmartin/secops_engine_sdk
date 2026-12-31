@@ -1177,11 +1177,18 @@
     "name": "raw",
     "repr": true,
     "type": "Dict[str, Any]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "rule_id",
+    "repr": true,
+    "type": "Optional[str]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, name: str, identifier: str, display_name: str, priority: str, status: str, product: Optional[str] = None, vendor: Optional[str] = None, event_count: int = 0, start_time: Optional[datetime] = None, end_time: Optional[datetime] = None, rule_name: Optional[str] = None, attached_playbook_name: Optional[str] = None, playbook_status: Optional[str] = None, playbook_run_count: int = 0, alert_group_identifier: Optional[str] = None, raw: Dict[str, Any] = <factory>) -> None",
+   "__init__": "(self, name: str, identifier: str, display_name: str, priority: str, status: str, product: Optional[str] = None, vendor: Optional[str] = None, event_count: int = 0, start_time: Optional[datetime] = None, end_time: Optional[datetime] = None, rule_name: Optional[str] = None, attached_playbook_name: Optional[str] = None, playbook_status: Optional[str] = None, playbook_run_count: int = 0, alert_group_identifier: Optional[str] = None, raw: Dict[str, Any] = <factory>, rule_id: Optional[str] = None) -> None",
    "__repr__": "(self)",
    "_name_segment_after": "(self, collection: str) -> Optional[str]",
    "alert_id": "property",

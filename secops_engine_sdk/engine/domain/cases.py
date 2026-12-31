@@ -104,6 +104,9 @@ class CaseAlertSummary:
     playbook_run_count: int = 0
     alert_group_identifier: Optional[str] = None
     raw: Dict[str, Any] = field(default_factory=dict)
+    # Rule ID (``ur_``/``ru_``) from ``sourceRuleIdentifier``; ``rule_name`` is the rule's
+    # display name (``ruleGenerator``). Appended last to keep positional construction stable.
+    rule_id: Optional[str] = None
 
     @property
     def alert_id(self) -> str:

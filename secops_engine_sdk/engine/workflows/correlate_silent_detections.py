@@ -704,9 +704,9 @@ class CorrelateSilentDetectionsWorkflow:
                     )
 
             existing_alert_rule_ids = {
-                (a.raw.get("sourceRuleIdentifier") or a.rule_name or "").strip()
+                (a.raw.get("sourceRuleIdentifier") or getattr(a, "rule_id", None) or "").strip()
                 for a in target_alerts
-                if a.raw.get("sourceRuleIdentifier") or a.rule_name
+                if a.raw.get("sourceRuleIdentifier") or getattr(a, "rule_id", None)
             }
             existing_alert_ticket_ids: Set[str] = {
                 (a.raw.get("ticketId") or "").strip().lower()

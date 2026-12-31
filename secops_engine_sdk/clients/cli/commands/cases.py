@@ -235,6 +235,8 @@ def add_alert_parser(subparsers):
     alert_sub = alert_parser.add_subparsers(dest="alert_action", required=True)
     alert_show = alert_sub.add_parser("show", help="Show alert deep-dive details")
     alert_show.add_argument("alert_name", help="Alert resource name or identifier")
+    alert_show.add_argument("--no-events", action="store_true",
+                            help="Skip the detection's UDM events (one fewer API call)")
     alert_triage = alert_sub.add_parser(
         "triage", help="Start a Gemini Triage Agent investigation on an alert (cannot be cancelled)")
     alert_triage.add_argument("alert_id", help="SIEM alert ID (de_<uuid>) or SOAR case alert identifier")
@@ -1085,18 +1087,30 @@ def run_alert_cli(args):
     engine = make_engine()
     if args.alert_action == "show":
         print(f"\n[CLI] Investigating Alert: {args.alert_name}...")
-        inv = engine.investigate_alert(args.alert_name)
+        inv = engine.investigate_alert(args.alert_name, include_events=not args.no_events)
         print(f"\n=======================================================")
         print(f" ALERT: {inv.display_name}")
         print(f" Case ID: {inv.case_id} | Priority: {inv.priority} | Status: {inv.status}")
         print(f" Detection Time: {inv.detection_time} | Risk Score: {inv.risk_score}")
-        print(f" Rule Name: {inv.rule_name}")
+        print(f" Rule Name: {inv.rule_name} | Rule ID: {inv.rule_id or 'N/A'}")
         print(f"=======================================================")
 
         print(f"\n--- INVOLVED ENTITIES ({len(inv.entities)}) ---")
         for idx, e in enumerate(inv.entities, 1):
             susp_flag = " [SUSPICIOUS]" if e.is_suspicious else ""
             print(f" [{idx}] ({e.entity_type or 'ENTITY'}) {e.identifier}{susp_flag}")
+
+        if not args.no_events:
+            print(f"\n--- UDM EVENTS ({len(inv.associated_events)}) | SIEM alert: {inv.siem_alert_id or 'N/A'} ---")
+            if inv.events_error:
+                print(f"Warning: {inv.events_error}", file=sys.stderr)
+            for idx, item in enumerate(inv.associated_events, 1):
+                ev = item.get("event") or {}
+                md = ev.get("metadata") or {}
+                principal = (ev.get("principal") or {}).get("hostname") or (ev.get("principal") or {}).get("ip") or ""
+                target = (ev.get("target") or {}).get("hostname") or ((ev.get("target") or {}).get("resource") or {}).get("name") or ""
+                print(f" [{idx}] {md.get('eventTimestamp', '')} {md.get('eventType', '')} {md.get('logType', '')} "
+                      f"label={item.get('label')} principal={principal or '-'} target={target or '-'}")
     elif args.alert_action == "triage":
         import json as json_mod
         try:

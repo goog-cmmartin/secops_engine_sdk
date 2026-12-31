@@ -104,6 +104,9 @@ class CaseAlertSummary:
     playbook_run_count: int = 0
     alert_group_identifier: Optional[str] = None
     raw: Dict[str, Any] = field(default_factory=dict)
+    # Rule ID (``ur_``/``ru_``) from ``sourceRuleIdentifier``; ``rule_name`` is the rule's
+    # display name (``ruleGenerator``). Appended last to keep positional construction stable.
+    rule_id: Optional[str] = None
 
     @property
     def alert_id(self) -> str:
@@ -340,6 +343,8 @@ class AlertInvestigation:
     associated_events: List[Dict[str, Any]] = field(default_factory=list)
     provenance: Dict[str, Any] = field(default_factory=dict)
     raw_alert: Dict[str, Any] = field(default_factory=dict)
+    siem_alert_id: Optional[str] = None
+    events_error: Optional[str] = None
 
     @property
     def alert_id(self) -> str:

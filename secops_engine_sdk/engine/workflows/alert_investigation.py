@@ -1,12 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from secops_engine_sdk.engine.domain import (
     AlertInvestigation,
     InvolvedEntitySummary,
 )
 from secops_engine_sdk.engine.parsing import parse_timestamp, parse_timestamp as _parse_timestamp
+from secops_engine_sdk.engine.workflows.tina_investigation import resolve_siem_alert_id
 
 
 class InvestigateAlertWorkflow:
@@ -18,7 +19,31 @@ class InvestigateAlertWorkflow:
             adapter = GoogleSecOpsAdapter()
         self.adapter = adapter
 
-    def execute(self, alert_name: str) -> AlertInvestigation:
+    def _fetch_events(self, raw_alert: Dict[str, Any]) -> Tuple[Optional[str], List[Dict[str, Any]], Optional[str]]:
+        """Returns ``(siem_alert_id, events, error)`` from the linked SIEM alert's collectionElements.
+
+        Each event is ``{"label", "id", "event"}`` where ``event`` is the enriched UDM
+        event. Failures are returned as ``error``, never hidden.
+        """
+        identifier = raw_alert.get("identifier") or ""
+        try:
+            siem_id = resolve_siem_alert_id(identifier)
+        except ValueError:
+            return None, [], (f"Alert identifier {identifier!r} has no SIEM detection ID (de_<uuid>); "
+                              "events are only available for SIEM detection alerts.")
+        try:
+            siem_alert = self.adapter.get_siem_alert(siem_id)
+        except Exception as ex:  # noqa: BLE001 - reported on the result, alert data still returned
+            return siem_id, [], f"Fetching SIEM alert {siem_id} failed: {ex}"
+        events: List[Dict[str, Any]] = []
+        for element in siem_alert.get("collectionElements") or []:
+            for ref in element.get("references") or []:
+                udm = ref.get("event")
+                if isinstance(udm, dict):
+                    events.append({"label": element.get("label"), "id": ref.get("id"), "event": udm})
+        return siem_id, events, None
+
+    def execute(self, alert_name: str, include_events: bool = True) -> AlertInvestigation:
         if not alert_name or not str(alert_name).strip():
             raise ValueError("alert_name must be a non-empty string.")
 
@@ -67,11 +92,20 @@ class InvestigateAlertWorkflow:
                 except Exception:
                     pass
 
+        siem_id: Optional[str] = None
+        events: List[Dict[str, Any]] = []
+        events_error: Optional[str] = None
+        if include_events:
+            siem_id, events, events_error = self._fetch_events(raw_alert)
+
         provenance = {
             "retrieved_at": datetime.now(timezone.utc).isoformat(),
             "alert_resource_name": raw_alert.get("name", clean_name),
             "entity_count": len(entities),
         }
+        if include_events:
+            provenance["events_source"] = "legacy:legacyGetAlert collectionElements"
+            provenance["event_count_fetched"] = len(events)
 
         return AlertInvestigation(
             alert_name=raw_alert.get("name", clean_name),
@@ -79,15 +113,17 @@ class InvestigateAlertWorkflow:
             display_name=raw_alert.get("displayName") or raw_alert.get("ruleGenerator") or "Alert",
             priority=raw_alert.get("priority", "UNKNOWN"),
             status=raw_alert.get("status", "UNKNOWN"),
-            rule_name=raw_alert.get("sourceRuleIdentifier") or raw_alert.get("displayName"),
-            rule_id=raw_alert.get("ruleGenerator") or raw_alert.get("sourceRuleIdentifier"),
+            rule_name=raw_alert.get("ruleGenerator") or raw_alert.get("displayName"),
+            rule_id=raw_alert.get("sourceRuleIdentifier") or None,
             risk_score=risk_score,
             detection_time=_parse_timestamp(raw_alert.get("startTime")),
             product=raw_alert.get("product"),
             vendor=raw_alert.get("vendor"),
             event_count=int(raw_alert.get("eventCount", 0) or 0),
             entities=entities,
-            associated_events=[],
+            associated_events=events,
             provenance=provenance,
             raw_alert=raw_alert,
+            siem_alert_id=siem_id,
+            events_error=events_error,
         )

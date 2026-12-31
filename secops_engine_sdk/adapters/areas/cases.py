@@ -573,6 +573,21 @@ class CasesApi(AdapterTransport):
                 f"/instances/{self.customer_id}/investigations:trigger")
         return self._expect_dict(self._request("POST", path, body={"alertId": clean}), "trigger_investigation")
 
+    def get_siem_alert(self, alert_id: str) -> Dict[str, Any]:
+        """Fetches a SIEM alert by ``de_`` ID (``legacy:legacyGetAlert``); returns the ``alert`` object.
+
+        Used for the detection's UDM events (``collectionElements``). Verified live
+        2026-12-31: full enriched UDM events for curated (``ur_``) and custom (``ru_``) rules.
+        """
+        clean = self._validate_segment(alert_id, "alert_id")
+        path = (f"/v1alpha/projects/{self.project_number}/locations/{self.location}"
+                f"/instances/{self.customer_id}/legacy:legacyGetAlert")
+        res = self._expect_dict(self._request("GET", path, params={"alertId": clean}), "get_siem_alert")
+        alert = res.get("alert")
+        if not isinstance(alert, dict):
+            raise ValueError(f"legacyGetAlert returned no alert object for {clean}")
+        return alert
+
     def get_alert_latest_investigation(self, alert_id: str) -> Optional[Dict[str, Any]]:
         """Retrieves the latest Gemini TINA investigation associated with a specific alert ID."""
         clean_alert_id = self._escape_filter_literal(

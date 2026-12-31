@@ -34,7 +34,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 
 | capability_id | domain | description |
 | :--- | :--- | :--- |
-| `alert.investigate` | alert | Retrieves security alert details with root-cause entities and raw log attachments. |
+| `alert.investigate` | alert | Retrieves a SOAR case alert with its involved entities and, by default, the detection's enriched UDM events from the linked SIEM alert. |
 | `case.agentic_response_plan.get` | case | Resolves an AI-driven agentic response plan by either case ID or plan ID. |
 | `case.ai_investigate` | case | Executes deep AI-driven case investigation: fetches AI summary, extracts network and user indicators, runs automated UDM searches across Chronicle event logs, and assesses enterprise impact. |
 | `case.detection.correlate` | case | Pivots across all entities involved in a case, searches UDM for non-alerting detections or matching events, and attaches them as case evidence. |
@@ -88,7 +88,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
-| `alert.investigate` | workflow | — | `investigate_alert` | Retrieves security alert details with root-cause entities and raw log attachments. |
+| `alert.investigate` | workflow | — | `investigate_alert` | Retrieves a SOAR case alert with its involved entities and, by default, the detection's enriched UDM events from the linked SIEM alert. |
 
 ### case  (29: workflow=10, primitive=11, query=8)
 

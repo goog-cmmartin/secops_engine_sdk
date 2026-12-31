@@ -43,6 +43,7 @@ from secops_engine_sdk.agents.core.governance import (
 from secops_engine_sdk.engine.agent_tools import failed_search_result
 from secops_engine_sdk.engine.facade import SecOpsEngine
 from secops_engine_sdk.engine.registry import WorkflowCapability
+from secops_engine_sdk.engine.sanitizer import redact_for_agent
 from secops_engine_sdk._resources import package_path
 
 logger = logging.getLogger(__name__)
@@ -179,6 +180,7 @@ def _serialize_for_llm(obj: Any) -> Any:
 
 def _sanitize_tool_payload(payload: Any, max_bytes: int = MAX_TOOL_OUTPUT_BYTES) -> Any:
     """Enforces context-window budget guardrails on tool outputs returned to Gemini AFC."""
+    payload = redact_for_agent(payload)
     try:
         dumped = json.dumps(payload, default=str)
     except Exception:

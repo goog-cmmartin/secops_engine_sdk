@@ -6,24 +6,13 @@ import sys
 
 
 from secops_engine_sdk.clients.cli._common import make_engine
-
-
-# Matched against the end of the normalized name, so "change Password At Next Login" stays visible.
-_SECRET_PARAM_SUFFIXES = (
-    "password", "passwd", "secret", "token", "apikey", "privatekey", "credential", "credentials",
-)
+from secops_engine_sdk.engine.sanitizer import redact_secret_params
 
 
 def _mask_secret_params(params):
     """Masks parameter values whose name looks like a credential (display only)."""
-    if not isinstance(params, dict):
-        return params
-    masked = {}
-    for key, value in params.items():
-        norm = str(key).lower().replace(" ", "").replace("_", "").replace("-", "")
-        hit = norm.endswith(_SECRET_PARAM_SUFFIXES)
-        masked[key] = "[MASKED]" if hit and value not in (None, "") else value
-    return masked
+    return redact_secret_params(params)
+
 
 def add_case_parser(subparsers):
     # Case Investigate command
@@ -248,6 +237,8 @@ def add_case_parser(subparsers):
     case_plan_actions_cmd.add_argument("plan_id", help="Remediation Plan ID (e.g. 1000)")
     case_plan_actions_cmd.add_argument("--no-instance-status", action="store_false", dest="instance_status",
                                        help="Skip the integration-instance lookup")
+    case_plan_actions_cmd.add_argument("--no-last-run", action="store_false", dest="last_run",
+                                       help="Skip the latest-execution lookup")
     case_plan_actions_cmd.add_argument("--json", action="store_true", help="Output raw JSON")
     case_plan_actions_cmd.add_argument("--show-secrets", action="store_true",
                                        help="Print password/secret/token parameter values instead of masking them")
@@ -1023,7 +1014,8 @@ def run_case_cli(args):
                     print(f"       Reasoning   : {act.action_reasoning}")
 
     elif args.case_action == "remediation-actions":
-        batch = engine.list_remediation_plan_actions(args.plan_id, include_instance_status=args.instance_status)
+        batch = engine.list_remediation_plan_actions(args.plan_id, include_instance_status=args.instance_status,
+                                                     include_last_execution=args.last_run)
 
         def _params(params):
             # REMa can propose credentials as parameters (e.g. a new user password).
@@ -1061,7 +1053,7 @@ def run_case_cli(args):
             elif not act.instance_configured:
                 inst = "[UNCONFIGURED]"
             else:
-                inst = f"[READY env={act.instance_environment}]"
+                inst = f"[CONFIGURED env={act.instance_environment}]"
             print(f"\n [{a_idx}] {act.display_name} ({act.integration_id}) {origin}{kind} {inst}".rstrip())
             print(f"       ID: {act.action_id} | status: {act.status or '-'} | risk: {act.final_risk_score or '-'}")
             targets = act.target_entity_details or act.target_entities
@@ -1072,6 +1064,9 @@ def run_case_cli(args):
                     for t in targets
                 ]
                 print(f"       Targets: {', '.join(names)}")
+            if act.last_execution_state:
+                state = act.last_execution_state.replace("REMEDIATION_ACTION_EXECUTION_STATE_", "")
+                print(f"       Last run: {state}{' - ' + act.last_execution_message if act.last_execution_message else ''}")
             if act.parameters:
                 print(f"       Params : {_params(act.parameters)}")
             if act.action_reasoning:

@@ -20,6 +20,7 @@ import inspect
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Set
 
 from secops_engine_sdk.engine.registry import WorkflowCapability, WorkflowRegistry
+from secops_engine_sdk.engine.sanitizer import redact_for_agent
 from secops_engine_sdk.engine.taxonomy import is_tenant_read_only_capability
 
 if TYPE_CHECKING:
@@ -116,7 +117,7 @@ def build_capability_tool(
             failure = failed_search_result(result)
             if failure is not None:
                 return failure
-            return serialize_tool_output(result)
+            return redact_for_agent(serialize_tool_output(result))
         return result
 
     _tool_wrapper.__name__ = tool_name

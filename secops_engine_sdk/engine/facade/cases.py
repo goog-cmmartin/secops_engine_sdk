@@ -836,8 +836,9 @@ class CasesMixin:
         description=(
             "Lists every action in one Remediation Agent (REMa) plan (AI-suggested or analyst-added) "
             "with target entities, parameters, reasoning, status and risk score, plus the plan's "
-            "case/alert context and, by default, whether each action's integration instance still "
-            "exists and is configured. Not the actions available in the environment."
+            "case/alert context and, by default, whether each action's integration instance exists "
+            "and is reported configured, and each action's latest execution result. Not the actions "
+            "available in the environment."
         ),
         category="case",
         mcp_tool_name="list_remediation_plan_actions",
@@ -851,6 +852,7 @@ class CasesMixin:
         self,
         plan_id: Union[str, int],
         include_instance_status: bool = True,
+        include_last_execution: bool = True,
     ) -> RemediationPlanActionBatch:
         """Lists the actions of one remediation plan.
 
@@ -862,11 +864,18 @@ class CasesMixin:
             plan_id: positive integer plan ID or plan resource name.
             include_instance_status: annotate each action with ``instance_found``,
                 ``instance_configured``, ``instance_environment`` and ``runnable``
-                (instance exists and is configured). Costs one instances call.
+                (instance exists and the instances API reports it configured). Costs one
+                instances call. ``runnable`` is not a guarantee: live, actions on instances
+                reported configured still failed with "Integration ... is not configured
+                for the environment".
+            include_last_execution: annotate each action with ``last_execution_state`` and
+                ``last_execution_message`` from its latest execution, the real outcome.
+                Costs one executions call.
         """
         return self._list_remediation_plan_actions_wf.execute(
             plan_id=plan_id,
             include_instance_status=include_instance_status,
+            include_last_execution=include_last_execution,
         )
 
     def list_remediation_actions(

@@ -2955,6 +2955,20 @@
      "type": null
     },
     {
+     "const": "False",
+     "default": "True",
+     "dest": "last_run",
+     "help": "Skip the latest-execution lookup",
+     "kind": "_StoreFalseAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--no-last-run"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
      "const": "True",
      "default": "False",
      "dest": "json",

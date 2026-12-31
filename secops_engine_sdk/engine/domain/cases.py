@@ -781,7 +781,15 @@ class RemediationAction:
     instance_configured: Optional[bool] = None
     instance_environment: Optional[str] = None
     instance_display_name: Optional[str] = None
+    # True when the referenced instance exists and the instances API reports it configured.
+    # Not a guarantee the action runs: live (2026-12-31), instances reported configured for
+    # the case's environment still failed with "Integration ... is not configured for the
+    # environment". Check last_execution_state / last_execution_message for real outcomes.
     runnable: Optional[bool] = None
+    # Latest execution of this action (set by list_remediation_plan_actions; None when not
+    # requested or never run).
+    last_execution_state: Optional[str] = None
+    last_execution_message: Optional[str] = None
 
     @property
     def status(self) -> Optional[str]:

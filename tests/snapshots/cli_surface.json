@@ -18,6 +18,8 @@
   "feed-schema": "run_feed_schema_cli",
   "field-values": "run_field_values_cli",
   "fleet": "run_fleet_cli",
+  "forwarder": "run_forwarder_cli",
+  "import": "run_import_cli",
   "ingestion-hygiene": "run_ingestion_hygiene_cli",
   "integration": "run_integration_cli",
   "investigate": "run_investigate_cli",
@@ -221,6 +223,16 @@
        "help": "Explore SIEM parsers, log types catalog, parser extensions, and settings",
        "metavar": "parser",
        "name": "parser"
+      },
+      {
+       "help": "List forwarders (read-only; forwarders reach end of life Jan 2027)",
+       "metavar": "forwarder",
+       "name": "forwarder"
+      },
+      {
+       "help": "Import raw logs or UDM events (permanent; evaluated by detection rules)",
+       "metavar": "import",
+       "name": "import"
       },
       {
        "help": "Discover customer preview features and enablement states",
@@ -9610,6 +9622,418 @@
      ],
      "required": false,
      "type": "float"
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops forwarder": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "aliases": {},
+     "const": "None",
+     "default": "None",
+     "dest": "forwarder_action",
+     "help": null,
+     "kind": "_SubParsersAction",
+     "metavar": null,
+     "nargs": "A...",
+     "option_strings": [],
+     "required": true,
+     "subcommands": [
+      {
+       "help": "List forwarders",
+       "metavar": "list",
+       "name": "list"
+      },
+      {
+       "help": "Show one forwarder",
+       "metavar": "get",
+       "name": "get"
+      }
+     ],
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops forwarder get": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "forwarder_id",
+     "help": "Forwarder ID or resource name",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops forwarder list": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops import": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "aliases": {},
+     "const": "None",
+     "default": "None",
+     "dest": "import_action",
+     "help": null,
+     "kind": "_SubParsersAction",
+     "metavar": null,
+     "nargs": "A...",
+     "option_strings": [],
+     "required": true,
+     "subcommands": [
+      {
+       "help": "Import raw log lines for one log type",
+       "metavar": "logs",
+       "name": "logs"
+      },
+      {
+       "help": "Import UDM events from a JSON file (a list of events)",
+       "metavar": "udm",
+       "name": "udm"
+      }
+     ],
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops import logs": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "log_type",
+     "help": "Log type, e.g. BRO_JSON",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "file",
+     "help": "File with one log entry per line, or - for stdin",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "forwarder",
+     "help": "Existing forwarder ID or display name (optional; never created)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--forwarder"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "namespace",
+     "help": "Environment namespace",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--namespace"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "[]",
+     "dest": "label",
+     "help": "Label as KEY=VALUE (repeatable)",
+     "kind": "_AppendAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--label"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "verify_marker",
+     "help": "String present in every line; poll raw log search until found",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--verify-marker"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "600.0",
+     "dest": "verify_timeout",
+     "help": "Seconds to wait when verifying",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--verify-timeout"
+     ],
+     "required": false,
+     "type": "float"
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "yes",
+     "help": "Confirm the import",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--yes"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print the result as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "description": null,
+   "epilog": null,
+   "formatter_class": "HelpFormatter"
+  },
+  "secops import udm": {
+   "actions": [
+    {
+     "const": "None",
+     "default": "'==SUPPRESS=='",
+     "dest": "help",
+     "help": "show this help message and exit",
+     "kind": "_HelpAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "-h",
+      "--help"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "file",
+     "help": "JSON file containing a list of UDM events, or - for stdin",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "verify_query",
+     "help": "UDM search that matches exactly these events",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--verify-query"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "600.0",
+     "dest": "verify_timeout",
+     "help": "Seconds to wait when verifying",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--verify-timeout"
+     ],
+     "required": false,
+     "type": "float"
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "yes",
+     "help": "Confirm the import",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--yes"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "json",
+     "help": "Print the result as JSON",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--json"
+     ],
+     "required": false,
+     "type": null
     }
    ],
    "description": null,

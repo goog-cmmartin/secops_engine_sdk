@@ -309,6 +309,39 @@ class LogTypeSummary:
 
 
 @dataclass
+class ForwarderSummary:
+    """A forwarder (the forwarder component is deprecated; end of life January 2027)."""
+    forwarder_id: str
+    name: str
+    display_name: Optional[str] = None
+    state: Optional[str] = None
+    create_time: Optional[str] = None
+    update_time: Optional[str] = None
+    config: Dict[str, Any] = field(default_factory=dict)
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class DataImportResult:
+    """Outcome of importing raw logs or UDM events.
+
+    ``verified`` is None when verification was not requested; otherwise True when at
+    least ``expected`` records were found by search before the timeout.
+    """
+    kind: str
+    count: int
+    batches: int
+    log_type: Optional[str] = None
+    forwarder: Optional[str] = None
+    namespace: Optional[str] = None
+    labels: Dict[str, str] = field(default_factory=dict)
+    verified: Optional[bool] = None
+    found: Optional[int] = None
+    verify_seconds: Optional[float] = None
+    warnings: List[str] = field(default_factory=list)
+
+
+@dataclass
 class LogTypeBatch(UniversalBatchMixin):
     """Container for log type catalog results."""
     log_types: List[LogTypeSummary]

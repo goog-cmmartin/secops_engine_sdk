@@ -5,7 +5,7 @@
 
 _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**270 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**274 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 47 |
-| primitive | 61 |
-| query | 162 |
-| **total** | **270** |
+| primitive | 63 |
+| query | 164 |
+| **total** | **274** |
 
 | cardinality | count |
 | :--- | ----: |
-| single | 63 |
-| bounded | 42 |
+| single | 64 |
+| bounded | 43 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 108 |
+| (n/a — workflows/primitive) | 110 |
 
 ## Workflows
 
@@ -253,23 +253,27 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | :--- | :--- | :--- | :--- | :--- |
 | `event.investigate` | workflow | — | `investigate_event` | Retrieves canonical UDM fields and raw log payload with complete provenance. |
 
-### feed  (13: workflow=2, primitive=6, query=5)
+### feed  (17: workflow=2, primitive=8, query=7)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `feed.audit_health` | workflow | — | `audit_feed_health` | Audits and correlates ingestion feed states, Health Hub telemetry, and transport latency. |
 | `feed.timestamp_integrity_audit` | workflow | — | `audit_timestamp_integrity` | Audits log sources for ingestion latency bottlenecks (Δt ≫ 0) and NTP clock skews (Δt < 0), classifies state progression, and synthesizes executive brief. |
+| `event.import_udm` | primitive | — | `import_udm_events` | Imports UDM events directly (no parser); every event needs metadata.eventTimestamp and eventType, and one invalid event rejects the request. Can verify arrival via a UDM query. Imported events are permanent and are evaluated by detection rules. |
 | `feed.create` | primitive | — | `create_feed` | Creates an ingestion feed (ACTIVE immediately) from a source type, log type and settings checked against the feed schema (required fields, settings key); credentials are redacted in results. |
 | `feed.delete` | primitive | — | `delete_feed` | Permanently deletes a feed and stops its ingestion; requires confirm=True and returns the deleted configuration (credentials redacted). |
 | `feed.disable` | primitive | — | `disable_feed` | Disables (pauses) a feed; no-op when already INACTIVE. |
 | `feed.enable` | primitive | — | `enable_feed` | Enables (resumes) a feed; no-op when already ACTIVE. |
 | `feed.generate_secret` | primitive | — | `generate_feed_secret` | Generates (rotates) the secret of an HTTPS push feed; requires confirm_rotation=True because the previous secret stops working. The secret is returned once. |
 | `feed.update` | primitive | — | `update_feed` | Updates a feed's display name, settings, namespace or labels with a derived update mask (or feed_patch + update_mask); state changes go through enable/disable. |
+| `log.import` | primitive | — | `import_logs` | Imports raw log lines for one log type (parsed by its parser), with optional forwarder, namespace and labels; can verify arrival via raw log search. Imported data is permanent and is evaluated by detection rules. |
 | `feed.get` | query | `single` | `get_feed` | Retrieves full configuration details and source parameters for an ingestion feed. |
 | `feed.get_timestamp_integrity` | query | `single` | `get_latest_timestamp_integrity` | Retrieves latest stored timestamp integrity baseline and progression metrics from Evidence Fabric. |
 | `feed.search` | query | `unbounded` | `search_feeds` | Searches, lists, and filters push/pull ingestion feeds across source types and log types. |
 | `feed_schema.list_log_types` | query | `unbounded` | `list_feed_log_type_schemas` | Lists log types supported by a specific feed source with lean payload handling. |
 | `feed_schema.list_sources` | query | `bounded` | `list_feed_source_type_schemas` | Lists all supported feed source types and collection mechanisms. |
+| `forwarder.get` | query | `single` | `get_forwarder` | Gets one forwarder by ID or resource name (read-only). |
+| `forwarder.list` | query | `bounded` | `list_forwarders` | Lists forwarders (read-only; the forwarder component is deprecated, end of life January 2027), for attributing imported logs. |
 
 ### gcp_logging  (1: query=1)
 

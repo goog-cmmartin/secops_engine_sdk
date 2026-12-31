@@ -2359,6 +2359,28 @@
    "side_effects": [],
    "uses": []
   },
+  "event.import_udm": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "event.import_udm",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Imports UDM events directly (no parser); every event needs metadata.eventTimestamp and eventType, and one invalid event rejects the request. Can verify arrival via a UDM query. Imported events are permanent and are evaluated by detection rules.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/udm_import",
+   "filter_params": null,
+   "handler_signature": "(events: List[Dict[builtins.str, typing.Any]], confirm: builtins.bool = False, verify_query: Union[None, builtins.str] = None, verify_timeout_s: builtins.float = 600.0) -> secops_engine_sdk.engine.domain.DataImportResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "import_udm_events",
+   "name": "Import UDM Events",
+   "output_schema": null,
+   "side_effects": [
+    "import_udm_events"
+   ],
+   "uses": []
+  },
   "event.investigate": {
    "agent": {
     "tenant_read_only": true
@@ -2658,6 +2680,46 @@
    "kind": "query",
    "mcp_tool_name": "list_feed_source_type_schemas",
    "name": "List Feed Source Type Schemas",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
+  "forwarder.get": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "forwarder.get",
+   "cardinality": "single",
+   "category": "feed",
+   "composed": false,
+   "description": "Gets one forwarder by ID or resource name (read-only).",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/forwarder",
+   "filter_params": null,
+   "handler_signature": "(forwarder_id: builtins.str) -> secops_engine_sdk.engine.domain.ForwarderSummary",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "get_forwarder",
+   "name": "Get Forwarder",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
+  "forwarder.list": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "forwarder.list",
+   "cardinality": "bounded",
+   "category": "feed",
+   "composed": false,
+   "description": "Lists forwarders (read-only; the forwarder component is deprecated, end of life January 2027), for attributing imported logs.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/forwarders",
+   "filter_params": null,
+   "handler_signature": "() -> List[secops_engine_sdk.engine.domain.ForwarderSummary]",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "list_forwarders",
+   "name": "List Forwarders",
    "output_schema": null,
    "side_effects": [],
    "uses": []
@@ -3316,6 +3378,28 @@
    "output_schema": null,
    "side_effects": [
     "write_job"
+   ],
+   "uses": []
+  },
+  "log.import": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "log.import",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Imports raw log lines for one log type (parsed by its parser), with optional forwarder, namespace and labels; can verify arrival via raw log search. Imported data is permanent and is evaluated by detection rules.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/log_import",
+   "filter_params": null,
+   "handler_signature": "(log_type: builtins.str, logs: Union[List[builtins.str], builtins.str], forwarder: Union[None, builtins.str] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, log_entry_time: Union[None, builtins.str, datetime.datetime] = None, collection_time: Union[None, builtins.str, datetime.datetime] = None, source_filename: Union[None, builtins.str] = None, confirm: builtins.bool = False, verify_marker: Union[None, builtins.str] = None, verify_timeout_s: builtins.float = 600.0) -> secops_engine_sdk.engine.domain.DataImportResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "import_logs",
+   "name": "Import Raw Logs",
+   "output_schema": null,
+   "side_effects": [
+    "import_logs"
    ],
    "uses": []
   },
@@ -8310,6 +8394,29 @@
    "side_effects": [],
    "uses": []
   },
+  "event.import_udm": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "event.import_udm",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Imports UDM events directly (no parser); every event needs metadata.eventTimestamp and eventType, and one invalid event rejects the request. Can verify arrival via a UDM query. Imported events are permanent and are evaluated by detection rules.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/udm_import",
+   "filter_params": null,
+   "handler_name": "import_udm_events",
+   "handler_signature": "(events: List[Dict[builtins.str, typing.Any]], confirm: builtins.bool = False, verify_query: Union[None, builtins.str] = None, verify_timeout_s: builtins.float = 600.0) -> secops_engine_sdk.engine.domain.DataImportResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "import_udm_events",
+   "name": "Import UDM Events",
+   "output_schema": null,
+   "side_effects": [
+    "import_udm_events"
+   ],
+   "uses": []
+  },
   "event.investigate": {
    "agent": {
     "tenant_read_only": true
@@ -8623,6 +8730,48 @@
    "kind": "query",
    "mcp_tool_name": "list_feed_source_type_schemas",
    "name": "List Feed Source Type Schemas",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
+  "forwarder.get": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "forwarder.get",
+   "cardinality": "single",
+   "category": "feed",
+   "composed": false,
+   "description": "Gets one forwarder by ID or resource name (read-only).",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/forwarder",
+   "filter_params": null,
+   "handler_name": "get_forwarder",
+   "handler_signature": "(forwarder_id: builtins.str) -> secops_engine_sdk.engine.domain.ForwarderSummary",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "get_forwarder",
+   "name": "Get Forwarder",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": []
+  },
+  "forwarder.list": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "forwarder.list",
+   "cardinality": "bounded",
+   "category": "feed",
+   "composed": false,
+   "description": "Lists forwarders (read-only; the forwarder component is deprecated, end of life January 2027), for attributing imported logs.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/forwarders",
+   "filter_params": null,
+   "handler_name": "list_forwarders",
+   "handler_signature": "() -> List[secops_engine_sdk.engine.domain.ForwarderSummary]",
+   "input_schema": null,
+   "kind": "query",
+   "mcp_tool_name": "list_forwarders",
+   "name": "List Forwarders",
    "output_schema": null,
    "side_effects": [],
    "uses": []
@@ -9312,6 +9461,29 @@
    "output_schema": null,
    "side_effects": [
     "write_job"
+   ],
+   "uses": []
+  },
+  "log.import": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "log.import",
+   "cardinality": null,
+   "category": "feed",
+   "composed": false,
+   "description": "Imports raw log lines for one log type (parsed by its parser), with optional forwarder, namespace and labels; can verify arrival via raw log search. Imported data is permanent and is evaluated by detection rules.",
+   "domain": "feed",
+   "evidence_path": "evidence/feed/log_import",
+   "filter_params": null,
+   "handler_name": "import_logs",
+   "handler_signature": "(log_type: builtins.str, logs: Union[List[builtins.str], builtins.str], forwarder: Union[None, builtins.str] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, log_entry_time: Union[None, builtins.str, datetime.datetime] = None, collection_time: Union[None, builtins.str, datetime.datetime] = None, source_filename: Union[None, builtins.str] = None, confirm: builtins.bool = False, verify_marker: Union[None, builtins.str] = None, verify_timeout_s: builtins.float = 600.0) -> secops_engine_sdk.engine.domain.DataImportResult",
+   "input_schema": null,
+   "kind": "primitive",
+   "mcp_tool_name": "import_logs",
+   "name": "Import Raw Logs",
+   "output_schema": null,
+   "side_effects": [
+    "import_logs"
    ],
    "uses": []
   },
@@ -12088,6 +12260,7 @@
   "get_entity_risk_config": "() -> secops_engine_sdk.engine.domain.EntityRiskConfig",
   "get_environment": "(env_id: builtins.str) -> secops_engine_sdk.engine.domain.EnvironmentDetail",
   "get_feed": "(identifier_or_title: builtins.str) -> secops_engine_sdk.engine.domain.FeedDetail",
+  "get_forwarder": "(forwarder_id: builtins.str) -> secops_engine_sdk.engine.domain.ForwarderSummary",
   "get_identity_fidelity": "(days: builtins.int = 7, limit: builtins.int = 50) -> List[secops_engine_sdk.engine.domain.IdentityFidelityMetric]",
   "get_integration": "(identifier: builtins.str) -> secops_engine_sdk.engine.domain.IntegrationDetail",
   "get_integration_instance_affected_items": "(integration_id: builtins.str, instance_id: builtins.str) -> secops_engine_sdk.engine.domain.IntegrationInstanceAffectedItems",
@@ -12128,7 +12301,9 @@
   "get_technique_rules": "(technique_id: builtins.str) -> List[Dict[builtins.str, typing.Any]]",
   "get_tenant_instance": "() -> secops_engine_sdk.engine.domain.TenantInstanceDetails",
   "get_tina_investigation": "(investigation_id: Union[builtins.int, builtins.str]) -> secops_engine_sdk.engine.domain.TinaInvestigation",
+  "import_logs": "(log_type: builtins.str, logs: Union[List[builtins.str], builtins.str], forwarder: Union[None, builtins.str] = None, namespace: Union[None, builtins.str] = None, labels: Union[Dict[builtins.str, builtins.str], None] = None, log_entry_time: Union[None, builtins.str, datetime.datetime] = None, collection_time: Union[None, builtins.str, datetime.datetime] = None, source_filename: Union[None, builtins.str] = None, confirm: builtins.bool = False, verify_marker: Union[None, builtins.str] = None, verify_timeout_s: builtins.float = 600.0) -> secops_engine_sdk.engine.domain.DataImportResult",
   "import_playbooks": "(blob_base64: builtins.str, import_as_duplicates: builtins.bool = False, environments_map: Union[Dict[builtins.str, builtins.str], None] = None) -> Dict[builtins.str, typing.Any]",
+  "import_udm_events": "(events: List[Dict[builtins.str, typing.Any]], confirm: builtins.bool = False, verify_query: Union[None, builtins.str] = None, verify_timeout_s: builtins.float = 600.0) -> secops_engine_sdk.engine.domain.DataImportResult",
   "install_marketplace_integration": "(identifier: builtins.str, version: Union[None, builtins.str] = None, staging: builtins.bool = False, override_mapping: builtins.bool = False) -> secops_engine_sdk.engine.domain.MarketplaceIntegrationInstallResult",
   "investigate_alert": "(alert_name: Union[None, builtins.str] = None, case_id: Union[None, builtins.int, builtins.str] = None, alert_id: Union[None, builtins.int, builtins.str] = None, include_events: builtins.bool = True) -> secops_engine_sdk.engine.domain.AlertInvestigation",
   "investigate_case": "(case_id: Union[builtins.int, builtins.str]) -> secops_engine_sdk.engine.domain.CaseInvestigation",
@@ -12151,6 +12326,7 @@
   "list_feed_log_type_schemas": "(feed_source_type: builtins.str, limit: builtins.int = 100, include_field_schemas: builtins.bool = False) -> secops_engine_sdk.engine.domain.FeedLogTypeBatch",
   "list_feed_source_type_schemas": "(limit: builtins.int = 100) -> secops_engine_sdk.engine.domain.FeedSourceTypeBatch",
   "list_findings_refinements": "(page_size: builtins.int = 100, page_token: Union[None, builtins.str] = None, all_pages: builtins.bool = False, max_results: Union[None, builtins.int] = None) -> secops_engine_sdk.engine.domain.FindingsRefinementBatch",
+  "list_forwarders": "() -> List[secops_engine_sdk.engine.domain.ForwarderSummary]",
   "list_integration_actions": "(integration_id: builtins.str = '-', custom: Union[None, builtins.bool] = None, enabled: Union[None, builtins.bool] = None, display_name: Union[None, builtins.str] = None, filter: Union[None, builtins.str] = None, order_by: Union[None, builtins.str] = None, include_instance_status: builtins.bool = True, runnable_only: builtins.bool = False, environment: Union[None, builtins.str] = None, include_script: builtins.bool = False, include_ai_description: builtins.bool = False, max_results: builtins.int = 1000, page_size: builtins.int = 1000) -> secops_engine_sdk.engine.domain.IntegrationActionBatch",
   "list_integration_instances": "(integration_id: Union[None, builtins.str] = None, environment: Union[None, builtins.str] = None) -> List[secops_engine_sdk.engine.domain.IntegrationInstance]",
   "list_job_instances": "(integration: Union[None, builtins.str] = None, job_id: Union[None, builtins.str] = None) -> List[secops_engine_sdk.engine.domain.JobInstance]",
@@ -12297,6 +12473,7 @@
   "_create_job_instance_wf",
   "_create_rule_wf",
   "_cross_reference_rule_cases_wf",
+  "_data_import_wf",
   "_delete_dashboard_wf",
   "_delete_data_table_row_wf",
   "_delete_data_table_wf",
@@ -12314,6 +12491,7 @@
   "_find_similar_rules_wf",
   "_find_top_noisy_rules_wf",
   "_find_udm_field_values_wf",
+  "_forwarder_wf",
   "_generate_mitre_report_wf",
   "_generate_remediation_plan_wf",
   "_get_agent_settings_wf",

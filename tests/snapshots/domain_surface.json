@@ -24866,6 +24866,78 @@
    "__repr__": "(self)"
   }
  },
+ "TinaTriggerResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "alert_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "investigation",
+    "repr": true,
+    "type": "TinaInvestigation"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "previous_investigation_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "previous_verdict",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "previous_end_time",
+    "repr": true,
+    "type": "Optional[datetime]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "waited",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "timed_out",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, alert_id: str, investigation: TinaInvestigation, previous_investigation_id: Optional[str] = None, previous_verdict: Optional[str] = None, previous_end_time: Optional[datetime] = None, waited: bool = False, timed_out: bool = False, warnings: List[str] = <factory>) -> None",
+   "__repr__": "(self)",
+   "to_dict": "(self) -> Dict[str, Any]"
+  }
+ },
  "TinaVerdict": {
   "bases": [
    "str",

@@ -68,6 +68,7 @@ from secops_engine_sdk.engine.domain.cases import (
     TinaNextStep,
     TinaInvestigation,
     TinaInvestigationBatch,
+    TinaTriggerResult,
 )
 from secops_engine_sdk.engine.domain.search import (
     UDMEvent,
@@ -817,6 +818,7 @@ __all__ = [
     "TinaInvestigationStep",
     "TinaNextStep",
     "TinaStepSourceMetadata",
+    "TinaTriggerResult",
     "TinaVerdict",
     "TriageVerdict",
     "UDMEvent",

@@ -910,6 +910,46 @@ class TinaInvestigation:
 
 
 @dataclass
+class TinaTriggerResult:
+    """Outcome of triggering a Triage Agent investigation.
+
+    ``investigation`` is the new investigation (final state when waited for).
+    ``previous_*`` describe the alert's latest investigation before the trigger.
+    """
+    alert_id: str
+    investigation: TinaInvestigation
+    previous_investigation_id: Optional[str] = None
+    previous_verdict: Optional[str] = None
+    previous_end_time: Optional[datetime] = None
+    waited: bool = False
+    timed_out: bool = False
+    warnings: List[str] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """JSON-safe summary (the investigation's raw payload and steps are omitted)."""
+        inv = self.investigation
+
+        def _ts(value: Optional[datetime]) -> Optional[str]:
+            return value.isoformat() if value else None
+
+        return {
+            "alert_id": self.alert_id,
+            "investigation": {
+                "id": inv.id, "name": inv.name, "status": inv.status, "verdict": inv.verdict,
+                "confidence": inv.confidence, "trigger_type": inv.trigger_type,
+                "start_time": _ts(inv.start_time), "end_time": _ts(inv.end_time),
+                "summary": inv.summary,
+            },
+            "previous_investigation_id": self.previous_investigation_id,
+            "previous_verdict": self.previous_verdict,
+            "previous_end_time": _ts(self.previous_end_time),
+            "waited": self.waited,
+            "timed_out": self.timed_out,
+            "warnings": list(self.warnings),
+        }
+
+
+@dataclass
 class TinaInvestigationBatch:
     """Paginated collection of Gemini TINA investigations."""
     investigations: List[TinaInvestigation] = field(default_factory=list)

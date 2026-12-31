@@ -5,7 +5,7 @@
 
 _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**261 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**262 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 47 |
-| primitive | 54 |
+| primitive | 55 |
 | query | 160 |
-| **total** | **261** |
+| **total** | **262** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 63 |
 | bounded | 40 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 101 |
+| (n/a — workflows/primitive) | 102 |
 
 ## Workflows
 
@@ -313,10 +313,11 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `integration.remote_agents` | query | `unbounded` | `list_remote_agents` | Lists remote proxy execution agents and their supported environments. |
 | `integration.search` | query | `unbounded` | `search_integrations` | Searches, lists, and filters SOAR integrations across environments, status, and certification. |
 
-### investigation  (3: query=3)
+### investigation  (4: primitive=1, query=3)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
+| `investigation.trigger` | primitive | — | `trigger_investigation` | Starts a manual Gemini Triage Agent investigation on a SIEM alert (de_ ID, SOAR case alert identifier, or CaseAlertSummary); refuses while one is running, optionally waits for the verdict. Writes the investigation ID back to the alert's feedback. |
 | `alert.tina.latest` | query | `single` | `get_alert_latest_tina_investigation` | Retrieves the most recent Gemini TINA investigation associated with a specific alert ID. |
 | `investigation.tina.get` | query | `single` | `get_tina_investigation` | Retrieves a complete Gemini TINA investigation report including verdict, summary, confidence, and all executed reasoning and search steps. |
 | `investigation.tina.list` | query | `unbounded` | `list_tina_investigations` | Lists and paginates autonomous Gemini Triage & Investigation Agent (TINA) investigations with verdicts and metadata. |

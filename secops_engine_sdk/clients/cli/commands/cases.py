@@ -235,6 +235,13 @@ def add_alert_parser(subparsers):
     alert_sub = alert_parser.add_subparsers(dest="alert_action", required=True)
     alert_show = alert_sub.add_parser("show", help="Show alert deep-dive details")
     alert_show.add_argument("alert_name", help="Alert resource name or identifier")
+    alert_triage = alert_sub.add_parser(
+        "triage", help="Start a Gemini Triage Agent investigation on an alert (cannot be cancelled)")
+    alert_triage.add_argument("alert_id", help="SIEM alert ID (de_<uuid>) or SOAR case alert identifier")
+    alert_triage.add_argument("--wait", action="store_true", help="Poll until the investigation finishes")
+    alert_triage.add_argument("--timeout", type=float, default=900.0,
+                              help="Seconds to wait with --wait (default: 900)")
+    alert_triage.add_argument("--json", action="store_true", help="Print the result as JSON")
 
 
 def add_tina_parser(subparsers):
@@ -1090,6 +1097,28 @@ def run_alert_cli(args):
         for idx, e in enumerate(inv.entities, 1):
             susp_flag = " [SUSPICIOUS]" if e.is_suspicious else ""
             print(f" [{idx}] ({e.entity_type or 'ENTITY'}) {e.identifier}{susp_flag}")
+    elif args.alert_action == "triage":
+        import json as json_mod
+        try:
+            res = engine.trigger_investigation(args.alert_id, wait=args.wait, timeout_s=args.timeout)
+        except (ValueError, RuntimeError) as ex:
+            print(f"Error: {ex}", file=sys.stderr)
+            sys.exit(1)
+        if args.json:
+            print(json_mod.dumps(res.to_dict(), indent=2))
+            return
+        inv = res.investigation
+        print(f"Alert         : {res.alert_id}")
+        print(f"Investigation : {inv.id}")
+        print(f"Status        : {inv.status or 'N/A'}{' (timed out waiting)' if res.timed_out else ''}")
+        if res.waited:
+            print(f"Verdict       : {inv.verdict or 'N/A'} ({inv.confidence or 'N/A'})")
+        if res.previous_investigation_id:
+            print(f"Previous      : {res.previous_investigation_id} ({res.previous_verdict or 'no verdict'})")
+        for w in res.warnings:
+            print(f"Warning: {w}", file=sys.stderr)
+        if not res.waited:
+            print(f"Check progress with: secops tina get {inv.id}")
 
 
 def run_tina_cli(args):

@@ -32,6 +32,7 @@ from secops_engine_sdk.engine.domain import (
     RemediationPlanBatch,
     TinaInvestigation,
     TinaInvestigationBatch,
+    TinaTriggerResult,
     coerce_case_priority,
 )
 from secops_engine_sdk.engine.workflows.alert_investigation import InvestigateAlertWorkflow
@@ -59,6 +60,7 @@ from secops_engine_sdk.engine.workflows.tina_investigation import (
     GetAlertLatestTinaInvestigationWorkflow,
     GetTinaInvestigationWorkflow,
     ListTinaInvestigationsWorkflow,
+    TriggerTinaInvestigationWorkflow,
 )
 from secops_engine_sdk.engine.workflows.case_investigation import (
     AddCaseCommentWorkflow,
@@ -124,6 +126,7 @@ class CasesMixin:
         "_list_tina_investigations_wf": lambda e: ListTinaInvestigationsWorkflow(e.adapter),
         "_get_tina_investigation_wf": lambda e: GetTinaInvestigationWorkflow(e.adapter),
         "_get_alert_latest_tina_investigation_wf": lambda e: GetAlertLatestTinaInvestigationWorkflow(e.adapter),
+        "_trigger_tina_investigation_wf": lambda e: TriggerTinaInvestigationWorkflow(e.adapter),
         "_investigate_alert_wf": lambda e: InvestigateAlertWorkflow(e.adapter),
         "_search_cases_wf": lambda e: SearchCasesWorkflow(e.adapter),
         "_list_cases_wf": lambda e: ListCasesWorkflow(e.adapter),
@@ -753,6 +756,43 @@ class CasesMixin:
     def get_alert_latest_tina_investigation(self, alert_id: str) -> Optional[TinaInvestigation]:
         """Retrieves the latest Gemini TINA investigation for a specific alert ID."""
         return self._get_alert_latest_tina_investigation_wf.execute(alert_id=alert_id)
+
+    @capability(
+        capability_id="investigation.trigger",
+        name="Trigger Triage Agent Investigation",
+        description=(
+            "Starts a manual Gemini Triage Agent investigation on a SIEM alert (de_ ID, SOAR case alert identifier, or CaseAlertSummary); refuses while one is running, optionally waits for the verdict. Writes the investigation ID back to the alert's feedback."
+        ),
+        category="investigation",
+        mcp_tool_name="trigger_investigation",
+        composed=False,
+        side_effects=["trigger_investigation"],
+        evidence_path="evidence/investigation/trigger",
+    )
+    def trigger_investigation(
+        self,
+        alert: Any,
+        wait: bool = False,
+        timeout_s: float = 900.0,
+    ) -> TinaTriggerResult:
+        """Starts a manual Triage Agent (TINA) investigation on one alert.
+
+        ``alert`` may be a SIEM alert ID (``de_<uuid>``), a SOAR case alert
+        identifier (it embeds ``_DE_<UUID>__``), or a ``CaseAlertSummary``.
+
+        Raises ``ValueError`` if the alert's latest investigation is still pending
+        or in progress. A completed earlier investigation does not block; it is
+        reported in ``warnings`` and the ``previous_*`` fields.
+
+        With ``wait=False`` (default) the result holds the new investigation in
+        ``STATUS_PENDING``. With ``wait=True`` it polls every 10 s until the
+        investigation finishes or ``timeout_s`` passes (``timed_out`` is then set).
+        Observed live: about 72 s to complete.
+
+        Side effect: the investigation cannot be cancelled, and the platform
+        records its ID in the SIEM alert's feedback summary and history.
+        """
+        return self._trigger_tina_investigation_wf.execute(alert=alert, wait=wait, timeout_s=timeout_s)
 
     @capability(
         capability_id="alert.investigate",

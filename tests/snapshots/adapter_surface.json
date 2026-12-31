@@ -237,6 +237,7 @@
   "test_findings_refinement": "(self, curated_rule_ids: List[builtins.str], query: builtins.str, start_time: builtins.str, end_time: builtins.str, refinement_type: builtins.str = 'DETECTION_EXCLUSION', timeout: Union[None, builtins.float] = 120.0) -> List[Dict[builtins.str, typing.Any]]",
   "test_integration_instance": "(self, integration: builtins.str, instance_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "translate_udm_query": "(self, text: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "trigger_investigation": "(self, alert_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "update_case": "(self, case_id: builtins.str, updates: Dict[builtins.str, typing.Any], update_mask: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "update_case_alert": "(self, case_id: builtins.str, alert_id: builtins.str, updates: Dict[builtins.str, typing.Any], update_mask: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "update_context_agent_settings": "(self, properties: List[Dict[builtins.str, builtins.str]]) -> Dict[builtins.str, typing.Any]",

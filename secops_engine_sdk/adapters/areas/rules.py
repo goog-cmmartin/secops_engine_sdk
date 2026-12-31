@@ -1,6 +1,6 @@
 """Google SecOps adapter: Detection rules, revisions, deployments, execution errors."""
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 
 from secops_engine_sdk.adapters._transport import (
@@ -206,3 +206,54 @@ class RulesApi(AdapterTransport):
         if page_token:
             params["pageToken"] = page_token
         return self._expect_dict(self._request("GET", path, params=params), "list_rule_detections")
+
+    # -------------------------------------------------------------------------
+    # Detection Engineering (generation calls are slow: verified live 2026-12-31,
+    # TDO about 20 s, synthetic events about 135 s, rules about 90 s)
+    # -------------------------------------------------------------------------
+
+    DE_TIMEOUT_S = 600.0
+
+    def _de_instance(self) -> str:
+        return f"/v1alpha/projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}"
+
+    def generate_threat_detection_opportunity(self, threat: str) -> Dict[str, Any]:
+        """``:generateThreatDetectionOpportunity`` -> ``threatDetectionOpportunities``."""
+        return self._expect_dict(self._request("POST", f"{self._de_instance()}:generateThreatDetectionOpportunity",
+                                               body={"threat": threat}, timeout=self.DE_TIMEOUT_S),
+                                 "generate_threat_detection_opportunity")
+
+    def generate_synthetic_events(self, tdo: Dict[str, Any]) -> Dict[str, Any]:
+        """``:generateSyntheticEvents`` -> ``syntheticEvents`` (rawLog base64, udm, udmJson)."""
+        return self._expect_dict(self._request("POST", f"{self._de_instance()}:generateSyntheticEvents",
+                                               body={"threatDetectionOpportunity": tdo}, timeout=self.DE_TIMEOUT_S),
+                                 "generate_synthetic_events")
+
+    def evaluate_rule_coverage_long_running(self, tdo_id: str, udms_json: List[str],
+                                            exclude_composite: bool = False) -> Dict[str, Any]:
+        """``:evaluateRuleCoverageLongRunning`` -> Operation. Ingests the events into the tenant for evaluation.
+
+        The synchronous ``:evaluateRuleCoverage`` is deprecated (live: 400 "use
+        EvaluateRuleCoverageLongRunning instead").
+        """
+        body: Dict[str, Any] = {"threatDetectionOpportunityEvents": [
+            {"threatDetectionOpportunityId": tdo_id, "udmsJson": list(udms_json)}]}
+        if exclude_composite:
+            body["excludeCompositeCoverage"] = True
+        return self._expect_dict(self._request("POST", f"{self._de_instance()}:evaluateRuleCoverageLongRunning",
+                                               body=body, timeout=self.DE_TIMEOUT_S),
+                                 "evaluate_rule_coverage_long_running")
+
+    def get_long_running_operation(self, name: str) -> Dict[str, Any]:
+        """Gets a long-running operation by its full resource name."""
+        clean = str(name or "").strip().lstrip("/")
+        if "/operations/" not in clean or ".." in clean:
+            raise ValueError(f"Not an operation resource name: {name!r}")
+        return self._expect_dict(self._request("GET", f"/v1alpha/{clean}", timeout=60.0), "get_long_running_operation")
+
+    def generate_rules(self, tdo: Dict[str, Any]) -> Dict[str, Any]:
+        """``:generateRules`` -> ``generatedRules`` (ruleText, feedbackId)."""
+        return self._expect_dict(self._request("POST", f"{self._de_instance()}:generateRules",
+                                               body={"threatDetectionOpportunity": tdo}, timeout=self.DE_TIMEOUT_S),
+                                 "generate_rules")
+

@@ -1,6 +1,7 @@
 {
  "class_constants": {
   "DEFAULT_MAX_CONCURRENT_REQUESTS": "24",
+  "DE_TIMEOUT_S": "600.0",
   "_IDEMPOTENT_POST_SUFFIXES": "(':cancel', ':searchRawLogs', ':getOrCreateCaseSummary', ':legacyCaseSearchEverything', ':legacyGetCasesFilterValues', ':legacyGetWorkflowMenuCardsWithEnvFilter', ':legacyGetPlaybookStatsMap', ':legacyGetWorkflowInstancesCards', ':legacyGetWorkflowInstance', ':legacyExportWorkflows', ':countAllCuratedRuleSetDetections', ':testFindingsRefinement', ':execute', ':executeQuery', ':runParser', ':translateUdmQuery', ':verifyRuleText', ':verifyRule', ':validateQuery', ':streamSearch', 'entries:list')",
   "_INTEGRATION_ACTION_FIELDS": "('actions.name', 'actions.id', 'actions.displayName', 'actions.description', 'actions.integration', 'actions.enabled', 'actions.custom', 'actions.actionType', 'actions.async', 'actions.timeoutSeconds', 'actions.asyncPollingIntervalSeconds', 'actions.asyncTotalTimeoutSeconds', 'actions.entityTypes', 'actions.aiCategories', 'actions.author', 'actions.aiGenerated', 'actions.scriptResultName', 'nextPageToken')",
   "_RETRYABLE_STATUS_CODES": "frozenset([429, 500, 502, 503, 504])"
@@ -8,6 +9,7 @@
  "methods": {
   "_build_pooled_session": "staticmethod(pool_maxsize: builtins.int = 32) -> requests.sessions.Session",
   "_compute_backoff": "(self, base_seconds: builtins.float, retry_after_header: Union[None, builtins.str] = None, kw:deterministic: builtins.bool = False) -> builtins.float",
+  "_de_instance": "(self) -> builtins.str",
   "_encode_segment": "classmethod(cls, value: typing.Any, field_name: builtins.str = 'id', kw:allow_wildcard: builtins.bool = False, kw:strip_resource_prefix: builtins.bool = True) -> builtins.str",
   "_escape_filter_literal": "staticmethod(value: typing.Any, field_name: builtins.str = 'filter_value', kw:quote: builtins.str = '\"') -> builtins.str",
   "_expect_dict": "staticmethod(res: typing.Any, method_name: builtins.str) -> Dict[builtins.str, typing.Any]",
@@ -67,6 +69,7 @@
   "disable_feed": "(self, feed_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "duplicate_native_dashboard": "(self, dashboard_id: builtins.str, display_name: builtins.str, description: Union[None, builtins.str] = None, dashboard_type: builtins.str = 'CUSTOM') -> Dict[builtins.str, typing.Any]",
   "enable_feed": "(self, feed_id: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "evaluate_rule_coverage_long_running": "(self, tdo_id: builtins.str, udms_json: List[builtins.str], exclude_composite: builtins.bool = False) -> Dict[builtins.str, typing.Any]",
   "execute_dashboard_query": "(self, query_name: Union[None, builtins.str] = None, query_text: Union[None, builtins.str] = None, filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, use_previous_time_range: builtins.bool = False, query_source: builtins.str = 'DASHBOARD', time_unit: builtins.str = 'DAY', time_value: builtins.str = '1', dialect: builtins.str = 'YL2', start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, clear_cache: Union[None, builtins.bool] = None) -> secops_engine_sdk.engine.domain.DashboardQueryResult",
   "execute_enrichment_actions": "(self, siem_alert_id: builtins.str, actions: List[Dict[builtins.str, typing.Any]]) -> Dict[builtins.str, typing.Any]",
   "execute_remediation_plan": "(self, plan_id: builtins.str, actions: List[Dict[builtins.str, typing.Any]]) -> Dict[builtins.str, typing.Any]",
@@ -78,6 +81,9 @@
   "find_udm_field_values": "(self, query: builtins.str, page_size: builtins.int = 20, page_token: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "generate_feed_secret": "(self, feed_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "generate_remediation_plan": "(self, siem_alert_id: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "generate_rules": "(self, tdo: Dict[builtins.str, typing.Any]) -> Dict[builtins.str, typing.Any]",
+  "generate_synthetic_events": "(self, tdo: Dict[builtins.str, typing.Any]) -> Dict[builtins.str, typing.Any]",
+  "generate_threat_detection_opportunity": "(self, threat: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_agent_settings": "(self) -> Dict[builtins.str, typing.Any]",
   "get_alert_grouping_rule": "(self, rule_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_alert_grouping_settings": "(self) -> Dict[builtins.str, typing.Any]",
@@ -120,6 +126,7 @@
   "get_job_instance_logs": "(self, instance_id: builtins.str, page_size: builtins.int = 20, order_by: builtins.str = 'endTime desc') -> Dict[builtins.str, typing.Any]",
   "get_log_processing_pipeline": "(self, pipeline_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_log_type_setting": "(self, log_type: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "get_long_running_operation": "(self, name: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_managed_domain_settings": "(self) -> Dict[builtins.str, typing.Any]",
   "get_marketplace_integration": "(self, identifier: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_marketplace_integration_diff": "(self, identifier: builtins.str) -> Dict[builtins.str, typing.Any]",

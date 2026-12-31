@@ -55,13 +55,55 @@ from secops_engine_sdk.engine.domain import (
 from secops_engine_sdk.engine.workflows.rule_audit import AuditRulesWorkflow
 from secops_engine_sdk.engine.workflows.rule_detections import ListRuleDetectionsWorkflow
 from secops_engine_sdk.engine.domain import RuleDetectionBatch
+from secops_engine_sdk.engine.domain import (
+    RuleCoverageResult,
+    RuleGenerateResult,
+    SyntheticEvent,
+    SyntheticEventsResult,
+    TdoGenerateResult,
+    ThreatDetectionOpportunity,
+)
+from secops_engine_sdk.engine.workflows.detection_engineering import (
+    DEFAULT_MAX_THREAT_CHARS,
+    EvaluateRuleCoverageWorkflow,
+    GenerateRulesWorkflow,
+    GenerateSyntheticEventsWorkflow,
+    GenerateTdoWorkflow,
+)
 from secops_engine_sdk.engine.facade._base import capability
+
+
+def _log_type_display_names(engine: Any) -> Dict[str, str]:
+    names: Dict[str, str] = {}
+    token: Optional[str] = None
+    while True:
+        page = engine.adapter.list_log_types(page_size=1000, page_token=token)
+        for lt in page.get("logTypes") or []:
+            names[str(lt.get("name", "")).rsplit("/", 1)[-1]] = lt.get("displayName") or ""
+        token = page.get("nextPageToken")
+        if not token:
+            return names
+
+
+def _rule_name(engine: Any, rule_id: str) -> Optional[str]:
+    ref = rule_id.rsplit("/", 1)[-1]
+    if ref.startswith("ur_"):
+        return engine.get_curated_rule(ref).rule.title
+    return engine.get_rule(ref).display_name
 
 
 class RulesMixin:
     """Detection rules, deployments, errors, health, decay, conflicts."""
 
     _WORKFLOWS = {
+        "_generate_tdo_wf": lambda e: GenerateTdoWorkflow(
+            e.adapter,
+            ingested_display_names=lambda hours: {s.product_source for s in e.query_product_source_stats(lookback_hours=hours).stats},
+            log_type_display_names=lambda: _log_type_display_names(e),
+        ),
+        "_generate_synthetic_events_wf": lambda e: GenerateSyntheticEventsWorkflow(e.adapter),
+        "_evaluate_rule_coverage_wf": lambda e: EvaluateRuleCoverageWorkflow(e.adapter, rule_name_lookup=lambda r: _rule_name(e, r)),
+        "_generate_rules_wf": lambda e: GenerateRulesWorkflow(e.adapter, verify=e.verify_rule),
         "_rule_case_environments_wf": lambda e: QueryRuleCaseEnvironmentsWorkflow(e.adapter),
         "_list_rules_wf": lambda e: ListRulesWorkflow(e.adapter),
         "_get_rule_wf": lambda e: GetRuleWorkflow(e.adapter),
@@ -572,6 +614,120 @@ class RulesMixin:
     ) -> BatchRuleConflictAuditResult:
         """Discovers and scores rule conflicts and overlaps across all tenant active rules."""
         return self._batch_audit_rule_conflicts_wf.execute(limit=limit, batch_size=batch_size, min_cos=min_cos)
+
+    @capability(
+        capability_id="detection.tdo.generate",
+        name="Generate Threat Detection Opportunities",
+        description="Turns curated threat text into Threat Detection Opportunities (MITRE mapping, procedures, observables, log types), flagging log types the tenant has not ingested recently. Generation only; refuses oversized input by default.",
+        category="rule",
+        mcp_tool_name="generate_threat_detection_opportunity",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/rule/de_tdo",
+    )
+    def generate_threat_detection_opportunities(self, threat: str, max_chars: int = DEFAULT_MAX_THREAT_CHARS,
+                                                check_ingestion: bool = True,
+                                                ingestion_lookback_days: int = 7) -> TdoGenerateResult:
+        """Stage 1: threat text -> TDOs (``:generateThreatDetectionOpportunity``).
+
+        Output quality follows input quality: describe concrete attacker behaviour.
+        Input longer than ``max_chars`` is refused (raise it deliberately); large
+        inputs produce many TDOs, and each later stage runs per TDO for minutes.
+        Live, a two-sentence threat gave 3 TDOs in about 20 s. With
+        ``check_ingestion`` each TDO's ``log_type_ingestion`` shows which of its log
+        types had ingestion in the last ``ingestion_lookback_days`` (product source
+        statistics), so TDOs for telemetry you do not collect stand out. TDOs are LLM
+        output: review them before the next stage.
+        """
+        return self._generate_tdo_wf.execute(threat=threat, max_chars=max_chars, check_ingestion=check_ingestion,
+                                             ingestion_lookback_days=ingestion_lookback_days)
+
+    @capability(
+        capability_id="detection.synthetic_events.generate",
+        name="Generate Synthetic Events for a TDO",
+        description="Generates synthetic raw logs and UDM events that simulate one Threat Detection Opportunity. Generation only; nothing is ingested.",
+        category="rule",
+        mcp_tool_name="generate_synthetic_events",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/rule/de_synthetic_events",
+    )
+    def generate_synthetic_events(self, tdo: Union[ThreatDetectionOpportunity, Dict[str, Any]]) -> SyntheticEventsResult:
+        """Stage 2: one TDO -> synthetic events (``:generateSyntheticEvents``).
+
+        Pass the TDO unchanged (a ``ThreatDetectionOpportunity`` or its ``raw`` dict);
+        it must have log types. Each event keeps the exact ``udm_json`` used for
+        coverage evaluation, plus the UDM object and the decoded raw log. Live: 10
+        events in about 135 s.
+        """
+        return self._generate_synthetic_events_wf.execute(tdo=tdo)
+
+    @capability(
+        capability_id="detection.coverage.evaluate",
+        name="Evaluate Rule Coverage for Synthetic Events",
+        description="Evaluates which tenant rules match one TDO's synthetic events (long-running; polls to completion). Ingests the events into the tenant for evaluation.",
+        category="rule",
+        mcp_tool_name="evaluate_rule_coverage_long_running",
+        composed=False,
+        side_effects=["ingest_synthetic_events"],
+        evidence_path="evidence/rule/de_coverage",
+    )
+    def evaluate_rule_coverage(self, tdo_id: str, events: List[Union[SyntheticEvent, str]], confirm: bool = False,
+                               exclude_composite: bool = False, wait: bool = True,
+                               timeout_s: float = 3600.0) -> RuleCoverageResult:
+        """Stage 3: synthetic events -> matching rules (``:evaluateRuleCoverageLongRunning``).
+
+        ``events`` are ``SyntheticEvent`` objects or their UDM JSON strings. Starts a
+        long-running operation and, with ``wait``, polls every 60 s until done or
+        ``timeout_s``; ``covered`` is True when any rule matched, and matches carry the
+        rule name where it can be looked up. Without ``wait``, check later with
+        ``get_rule_coverage``. The synchronous variant is deprecated by the platform.
+        ``confirm=True`` is required: the events are ingested into the tenant (labelled
+        with a simulation ID) and evaluated by rules, so they can create detections,
+        alerts and cases.
+        """
+        return self._evaluate_rule_coverage_wf.execute(tdo_id=tdo_id, events=events, confirm=confirm,
+                                                       exclude_composite=exclude_composite, wait=wait,
+                                                       timeout_s=timeout_s)
+
+    @capability(
+        capability_id="detection.coverage.get",
+        name="Get Rule Coverage Result",
+        description="Reads a rule coverage evaluation operation and returns its matches when done.",
+        category="rule",
+        mcp_tool_name="get_rule_coverage",
+        composed=False,
+        kind="query",
+        cardinality="single",
+        evidence_path="evidence/rule/de_coverage_get",
+    )
+    def get_rule_coverage(self, operation: str, tdo_id: str = "") -> RuleCoverageResult:
+        """Reads a coverage operation started with ``evaluate_rule_coverage(wait=False)``."""
+        return self._evaluate_rule_coverage_wf.check(operation=operation, tdo_id=tdo_id)
+
+    @capability(
+        capability_id="detection.rules.generate",
+        name="Generate Rule Drafts for a TDO",
+        description="Generates YARA-L rule drafts for one Threat Detection Opportunity and compiles each with rule verification. Nothing is created in the tenant.",
+        category="rule",
+        mcp_tool_name="generate_rules",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/rule/de_rules",
+    )
+    def generate_rule_drafts(self, tdo: Union[ThreatDetectionOpportunity, Dict[str, Any]],
+                             verify: bool = True) -> RuleGenerateResult:
+        """Stage 4: one TDO -> YARA-L drafts (``:generateRules``).
+
+        The API returns only rule text; name, description, severity, tactic and
+        technique come from the rule's ``meta`` block. With ``verify`` each draft is
+        compiled (``verify_rule``). Drafts are not created; review them and use
+        ``create_rule`` to deploy. Live: about 90 s.
+        """
+        return self._generate_rules_wf.execute(tdo=tdo, verify=verify)
 
     @capability(
         capability_id="rule.similarity.search",

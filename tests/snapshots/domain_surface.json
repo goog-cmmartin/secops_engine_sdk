@@ -5145,6 +5145,57 @@
    "items": "property"
   }
  },
+ "CoverageMatch": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "rule_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "rule_name",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "feedback_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "simulation_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "tdo_id",
+    "repr": true,
+    "type": "Optional[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, rule_id: str, rule_name: Optional[str] = None, feedback_id: Optional[str] = None, simulation_id: Optional[str] = None, tdo_id: Optional[str] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "CuratedDetectionHealthReport": {
   "bases": [
    "UniversalDictMixin"
@@ -11791,6 +11842,64 @@
   "members": {
    "__eq__": "(self, other)",
    "__init__": "(self, name: str, auto_investigation_enabled: bool, alert_filter: str, auto_investigation_delay: str, auto_quota_limit: str, manual_quota_limit: str, raw: Dict[str, Any] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "GeneratedRuleDraft": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "rule_text",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "rule_name",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "meta",
+    "repr": true,
+    "type": "Dict[str, str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "feedback_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "compiles",
+    "repr": true,
+    "type": "Optional[bool]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "compile_errors",
+    "repr": true,
+    "type": "List[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, rule_text: str, rule_name: Optional[str] = None, meta: Dict[str, str] = <factory>, feedback_id: Optional[str] = None, compiles: Optional[bool] = None, compile_errors: List[str] = <factory>) -> None",
    "__repr__": "(self)"
   }
  },
@@ -20645,6 +20754,91 @@
    "SCOPE_GAPS": "attr 'SCOPE GAPS'"
   }
  },
+ "RuleCoverageResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "tdo_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "init": true,
+    "name": "event_count",
+    "repr": true,
+    "type": "int"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "operation",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "done",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "timed_out",
+    "repr": true,
+    "type": "bool"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "covered",
+    "repr": true,
+    "type": "Optional[bool]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "matches",
+    "repr": true,
+    "type": "List[CoverageMatch]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "seconds",
+    "repr": true,
+    "type": "Optional[float]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, tdo_id: str, event_count: int, operation: Optional[str] = None, done: bool = False, timed_out: bool = False, covered: Optional[bool] = None, matches: List[CoverageMatch] = <factory>, seconds: Optional[float] = None, raw: Dict[str, Any] = <factory>, warnings: List[str] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "RuleDecayAssessment": {
   "bases": [
    "object"
@@ -21669,6 +21863,50 @@
    "__init__": "(self, errors: List[RuleExecutionError] = <factory>, next_page_token: Optional[str] = None, provenance: Dict[str, Any] = <factory>) -> None",
    "__repr__": "(self)",
    "items": "property"
+  }
+ },
+ "RuleGenerateResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "tdo_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "rules",
+    "repr": true,
+    "type": "List[GeneratedRuleDraft]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "seconds",
+    "repr": true,
+    "type": "Optional[float]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, tdo_id: str, rules: List[GeneratedRuleDraft] = <factory>, seconds: Optional[float] = None, warnings: List[str] = <factory>) -> None",
+   "__repr__": "(self)"
   }
  },
  "RuleHealthFinding": {
@@ -24799,6 +25037,153 @@
    "__repr__": "(self)"
   }
  },
+ "SyntheticEvent": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "udm",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "udm_json",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "raw_log",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "event_type",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "log_type",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "event_timestamp",
+    "repr": true,
+    "type": "Optional[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, udm: Dict[str, Any] = <factory>, udm_json: str = '', raw_log: Optional[str] = None, event_type: Optional[str] = None, log_type: Optional[str] = None, event_timestamp: Optional[str] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "SyntheticEventsResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "tdo_id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "events",
+    "repr": true,
+    "type": "List[SyntheticEvent]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "seconds",
+    "repr": true,
+    "type": "Optional[float]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, tdo_id: str, events: List[SyntheticEvent] = <factory>, seconds: Optional[float] = None, warnings: List[str] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "TdoGenerateResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "threat_chars",
+    "repr": true,
+    "type": "int"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "tdos",
+    "repr": true,
+    "type": "List[ThreatDetectionOpportunity]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "seconds",
+    "repr": true,
+    "type": "Optional[float]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, threat_chars: int, tdos: List[ThreatDetectionOpportunity] = <factory>, seconds: Optional[float] = None, warnings: List[str] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "TenantInstanceDetails": {
   "bases": [
    "object"
@@ -25040,6 +25425,108 @@
    "__repr__": "(self)",
    "from_dict": "classmethod(cls, data: Dict[str, Any]) -> TenantTelemetryProfile",
    "to_dict": "(self) -> Dict[str, Any]"
+  }
+ },
+ "ThreatDetectionOpportunity": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "id",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "summary",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "tactics",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "techniques",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "platform",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "procedure",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "detection_strategy",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "log_types",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "observables",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "supporting_evidence",
+    "repr": true,
+    "type": "List[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "log_type_ingestion",
+    "repr": true,
+    "type": "Optional[Dict[str, bool]]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[str, Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, id: str, summary: str = '', tactics: List[str] = <factory>, techniques: List[str] = <factory>, platform: Optional[str] = None, procedure: Optional[str] = None, detection_strategy: Optional[str] = None, log_types: List[str] = <factory>, observables: Dict[str, Any] = <factory>, supporting_evidence: List[str] = <factory>, log_type_ingestion: Optional[Dict[str, bool]] = None, raw: Dict[str, Any] = <factory>) -> None",
+   "__repr__": "(self)",
+   "ingested_log_types": "property",
+   "missing_log_types": "property"
   }
  },
  "TimeSeriesData": {

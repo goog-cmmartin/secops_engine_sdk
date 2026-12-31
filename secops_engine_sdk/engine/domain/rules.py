@@ -781,3 +781,107 @@ class MitreCoverageAssessment:
             created_at=data.get("created_at", datetime.now(timezone.utc).isoformat()),
             provenance=prov,
         )
+
+
+@dataclass
+class ThreatDetectionOpportunity:
+    """A Threat Detection Opportunity (TDO) generated from threat text.
+
+    ``raw`` is the exact API object; pass it (or this TDO) unchanged to the next stages.
+    ``log_type_ingestion`` maps each log type to whether the tenant ingested it in the
+    checked window (None when not checked).
+    """
+    id: str
+    summary: str = ""
+    tactics: List[str] = field(default_factory=list)
+    techniques: List[str] = field(default_factory=list)
+    platform: Optional[str] = None
+    procedure: Optional[str] = None
+    detection_strategy: Optional[str] = None
+    log_types: List[str] = field(default_factory=list)
+    observables: Dict[str, Any] = field(default_factory=dict)
+    supporting_evidence: List[str] = field(default_factory=list)
+    log_type_ingestion: Optional[Dict[str, bool]] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def ingested_log_types(self) -> List[str]:
+        return [k for k, v in (self.log_type_ingestion or {}).items() if v]
+
+    @property
+    def missing_log_types(self) -> List[str]:
+        return [k for k, v in (self.log_type_ingestion or {}).items() if not v]
+
+
+@dataclass
+class TdoGenerateResult:
+    threat_chars: int
+    tdos: List[ThreatDetectionOpportunity] = field(default_factory=list)
+    seconds: Optional[float] = None
+    warnings: List[str] = field(default_factory=list)
+
+
+@dataclass
+class SyntheticEvent:
+    """One generated event: the UDM object, its exact JSON string, and the decoded raw log."""
+    udm: Dict[str, Any] = field(default_factory=dict)
+    udm_json: str = ""
+    raw_log: Optional[str] = None
+    event_type: Optional[str] = None
+    log_type: Optional[str] = None
+    event_timestamp: Optional[str] = None
+
+
+@dataclass
+class SyntheticEventsResult:
+    tdo_id: str
+    events: List[SyntheticEvent] = field(default_factory=list)
+    seconds: Optional[float] = None
+    warnings: List[str] = field(default_factory=list)
+
+
+@dataclass
+class CoverageMatch:
+    rule_id: str
+    rule_name: Optional[str] = None
+    feedback_id: Optional[str] = None
+    simulation_id: Optional[str] = None
+    tdo_id: Optional[str] = None
+
+
+@dataclass
+class RuleCoverageResult:
+    """Outcome of evaluating rule coverage for one TDO's synthetic events.
+
+    ``covered`` is None until the evaluation finished; otherwise True when any rule matched.
+    """
+    tdo_id: str
+    event_count: int
+    operation: Optional[str] = None
+    done: bool = False
+    timed_out: bool = False
+    covered: Optional[bool] = None
+    matches: List[CoverageMatch] = field(default_factory=list)
+    seconds: Optional[float] = None
+    raw: Dict[str, Any] = field(default_factory=dict)
+    warnings: List[str] = field(default_factory=list)
+
+
+@dataclass
+class GeneratedRuleDraft:
+    """A generated YARA-L rule draft (not created in the tenant)."""
+    rule_text: str
+    rule_name: Optional[str] = None
+    meta: Dict[str, str] = field(default_factory=dict)
+    feedback_id: Optional[str] = None
+    compiles: Optional[bool] = None
+    compile_errors: List[str] = field(default_factory=list)
+
+
+@dataclass
+class RuleGenerateResult:
+    tdo_id: str
+    rules: List[GeneratedRuleDraft] = field(default_factory=list)
+    seconds: Optional[float] = None
+    warnings: List[str] = field(default_factory=list)
+

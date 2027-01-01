@@ -462,7 +462,11 @@ from secops_engine_sdk.engine.domain.knowledge import (
     ShiftBriefing,
 )
 
+from secops_engine_sdk.engine.domain.identity import IdentityGroup, IdentityResolution
+
 __all__ = [
+    "IdentityGroup",
+    "IdentityResolution",
     "AffectedDownstreamInstance",
     "AffectedDownstreamPlaybook",
     "AgenticResponseAction",

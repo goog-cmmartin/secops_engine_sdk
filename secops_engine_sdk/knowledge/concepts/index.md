@@ -6,6 +6,7 @@ Foundational mental models, schemas, state transitions, and system topologies fo
 
 - [BindPlane Telemetry Architecture](bindplane_telemetry_architecture.md): Collector topology, agent fleet communication, and OpenTelemetry pipeline to Google SecOps.
 - [Detection Lifecycle](detection_lifecycle.md): YARA-L 2 rule compilation, retroactive hunts, execution frequency, and alert generation.
+- [Entity Identity Resolution](entity_identity_resolution.md): Grouping SOAR entities into real-world identities with the Entity Context Graph before pivoting.
 - [Ingestion Pipeline Topology](ingestion_pipeline_topology.md): End-to-end ingestion flow from forwarder to parser, normalization, and indexing.
 - [SOC Functions and Roles](soc_functions_roles.md): Canonical model of SOC functions, roles, responsibilities, and where agentic AI fits.
 - [SOAR Case Lifecycle](soar_case_lifecycle.md): Case creation, alert grouping, priority assignment, SLA countdowns, and closure.

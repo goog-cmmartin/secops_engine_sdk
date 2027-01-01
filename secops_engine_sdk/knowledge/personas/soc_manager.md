@@ -30,7 +30,8 @@ incident response.
 
 ## 2. Operational Cadence
 - **Per shift:** read the shift handover; clear pending approvals.
-- **Weekly:** SLA adherence, case volume and closure-reason mix, noisy rules.
+- **Weekly:** `soc.metrics` (MTTD, MTTA, MTTC, MTTR medians and p90, completion rates,
+  outcome mix, signal-to-noise per rule, SLA, automation rate, workload); noisy rules.
 - **Monthly:** MITRE coverage and posture report for leadership.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
@@ -38,12 +39,13 @@ incident response.
   coverage reports.
 - One of the people who can approve response actions, alongside Tier 2 and IR peers (a
   second analyst other than the proposer). Agents never approve on anyone's behalf.
-- Known gap: no SOC KPI capability yet (MTTD, MTTR, SLA adherence).
+- MTTx definitions follow `concept.soc_metrics`; map the tenant's stages and outcome tags
+  through `definitions` rather than trusting the built-in SOAR values.
 
 ## 4. Key Metrics Owned
 - MTTD, MTTR, SLA adherence, false positive rate, analyst workload.
 
 ## 5. Core SDK capabilities
-`soc.briefing.shift_handover`, `soc.briefing.posture_snapshot`, `case.list`,
+`soc.metrics`, `soc.briefing.shift_handover`, `soc.briefing.posture_snapshot`, `case.list`,
 `soar.sla_definition.search`, `dashboard.execute_query`, `mitre.generate_report`,
 `tenant.posture.audit`.

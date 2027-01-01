@@ -11,11 +11,13 @@ Invariants:
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 if TYPE_CHECKING:
     from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+from secops_engine_sdk.adapters._transport import SecOpsApiError
 from secops_engine_sdk.engine.domain import (
     DashboardBatch,
     DashboardChart,
@@ -115,6 +117,10 @@ def _map_dashboard_chart(
     )
 
 
+# Dashboard IDs are UUIDs or simple tokens; anything with spaces or punctuation is a title.
+_DASHBOARD_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
 class SearchDashboardsWorkflow:
     """Orchestrates discovery and filtering of native Google SecOps dashboards."""
 
@@ -166,15 +172,23 @@ class GetDashboardDetailWorkflow:
 
         clean_id = clean_target.split("/")[-1]
 
-        # 1. Attempt direct retrieval by ID
-        raw = self.adapter.get_native_dashboard(clean_id)
+        # 1. Direct retrieval only for ID-shaped targets: a title such as "Case & Incident
+        # Analytics (SOAR)" sent as an ID is rejected by the API (400, not RFC 3986).
+        raw: Optional[Dict[str, Any]] = None
+        if _DASHBOARD_ID_RE.match(clean_id):
+            try:
+                raw = self.adapter.get_native_dashboard(clean_id)
+            except SecOpsApiError as exc:
+                if exc.status not in (400, 404):
+                    raise
         if not raw or not raw.get("name"):
-            # Fallback resolve by title
+            # Fallback resolve by title (trailing spaces in titles are common; compare stripped)
             search_wf = SearchDashboardsWorkflow(self.adapter)
             batch = search_wf.execute(DashboardSearchQuery(limit=1000))
             matched_id = None
+            want = clean_target.lower()
             for s in batch.dashboards:
-                if clean_target.lower() in [s.id.lower(), s.display_name.lower()]:
+                if want in (s.id.lower(), s.display_name.strip().lower()):
                     matched_id = s.id
                     break
 

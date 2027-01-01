@@ -469,16 +469,20 @@ from secops_engine_sdk.engine.domain.threat_intel import (
     CollectionCoverage,
     CollectionTenantImpact,
     CoverageRule,
+    EmergingThreatsAssessment,
     IocAssociation,
     IocFindResult,
     IocRecord,
     ThreatCollection,
     ThreatCollectionBatch,
     ThreatCollectionFilter,
+    ThreatAssessmentItem,
 )
 
 __all__ = [
     "AffectedEntity",
+    "EmergingThreatsAssessment",
+    "ThreatAssessmentItem",
     "CollectionCoverage",
     "CollectionTenantImpact",
     "CoverageRule",

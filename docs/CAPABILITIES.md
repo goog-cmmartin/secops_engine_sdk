@@ -5,7 +5,7 @@
 
 _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**290 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**291 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -16,17 +16,17 @@ _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabiliti
 
 | kind | count |
 | :--- | ----: |
-| workflow | 50 |
+| workflow | 51 |
 | primitive | 64 |
 | query | 176 |
-| **total** | **290** |
+| **total** | **291** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 68 |
 | bounded | 51 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 114 |
+| (n/a — workflows/primitive) | 115 |
 
 ## Workflows
 
@@ -84,6 +84,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `tenant.profile.identity_fidelity` | tenant_profiling | Executes native GoogleSQL pipe aggregation against live events to measure distinct user identity density per log type. |
 | `tenant.profile.volume_pareto` | tenant_profiling | Executes native GoogleSQL pipe aggregation against live events to rank log sources by raw ingestion volume. |
 | `ti.collection.coverage` | threat_intelligence | Lists the curated detection rules that cover a GTI campaign or report, with each rule's title, severity, MITRE tactics and techniques. |
+| `ti.emerging_threats.assess` | threat_intelligence | Which Emerging Threats apply to this tenant: collections with tenant IOC matches plus recent ones targeting the given industries or regions, each with IOC matches, affected entities (UEBA risk), existing cases, covering curated rules, an SDK-defined verdict (ACT_NOW, INVESTIGATE, GAP, COVERED, MONITOR) with a one-line reason, and suggested next steps. |
 
 ## All capabilities by domain
 
@@ -529,13 +530,14 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `tenant.profile.identity_fidelity` | workflow | — | `get_identity_fidelity` | Executes native GoogleSQL pipe aggregation against live events to measure distinct user identity density per log type. |
 | `tenant.profile.volume_pareto` | workflow | — | `get_log_source_volume_pareto` | Executes native GoogleSQL pipe aggregation against live events to rank log sources by raw ingestion volume. |
 
-### threat_intelligence  (13: workflow=3, query=10)
+### threat_intelligence  (14: workflow=4, query=10)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `mitre.analyze_coverage` | workflow | — | `analyze_mitre_coverage` | Evaluates cached detection rules and live ingestion telemetry against MITRE ATT&CK matrix and threat profiles to determine coverage score and gaps. |
 | `mitre.generate_report` | workflow | — | `generate_mitre_report` | Generates an executive Markdown report and tactical gap analysis for MITRE ATT&CK posture. |
 | `ti.collection.coverage` | workflow | — | `get_threat_collection_coverage` | Lists the curated detection rules that cover a GTI campaign or report, with each rule's title, severity, MITRE tactics and techniques. |
+| `ti.emerging_threats.assess` | workflow | — | `assess_emerging_threats` | Which Emerging Threats apply to this tenant: collections with tenant IOC matches plus recent ones targeting the given industries or regions, each with IOC matches, affected entities (UEBA risk), existing cases, covering curated rules, an SDK-defined verdict (ACT_NOW, INVESTIGATE, GAP, COVERED, MONITOR) with a one-line reason, and suggested next steps. |
 | `mitre.get_technique_rules` | query | `bounded` | `get_technique_rules` | Retrieves all custom and curated detection rules mapped to a specific MITRE ATT&CK technique ID. |
 | `mitre.list_threat_profiles` | query | `bounded` | `list_mitre_threat_profiles` | Lists available threat profiles with baseline technique counts and high-risk weight mappings. |
 | `ti.association.get` | query | `single` | `get_ioc_association` | Gets a Google Threat Intelligence threat actor or malware family profile by association ID (for example threat-actor--<uuid>). |

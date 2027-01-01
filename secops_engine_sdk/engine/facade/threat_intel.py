@@ -5,6 +5,7 @@ from typing import List, Optional
 from secops_engine_sdk.engine.domain.threat_intel import (
     CollectionCoverage,
     CollectionTenantImpact,
+    EmergingThreatsAssessment,
     IocAssociation,
     IocFindResult,
     IocRecord,
@@ -13,6 +14,7 @@ from secops_engine_sdk.engine.domain.threat_intel import (
     ThreatCollectionFilter,
 )
 from secops_engine_sdk.engine.facade._base import capability
+from secops_engine_sdk.engine.workflows.emerging_threats_assess import AssessEmergingThreatsWorkflow
 from secops_engine_sdk.engine.workflows.threat_intel import ThreatIntelWorkflows
 
 
@@ -21,7 +23,36 @@ class ThreatIntelMixin:
 
     _WORKFLOWS = {
         "_threat_intel_wf": lambda e: ThreatIntelWorkflows(e.adapter, get_curated_rule=e.get_curated_rule),
+        "_assess_emerging_threats_wf": lambda e: AssessEmergingThreatsWorkflow(e._threat_intel_wf, e._search_cases_wf),
     }
+
+    @capability(
+        capability_id="ti.emerging_threats.assess",
+        name="Assess Emerging Threats",
+        description="Which Emerging Threats apply to this tenant: collections with tenant IOC matches plus recent ones targeting the given industries or regions, each with IOC matches, affected entities (UEBA risk), existing cases, covering curated rules, an SDK-defined verdict (ACT_NOW, INVESTIGATE, GAP, COVERED, MONITOR) with a one-line reason, and suggested next steps.",
+        category="threat_intelligence",
+        mcp_tool_name="assess_emerging_threats",
+        composed=True,
+        uses=("ti.collections.list", "ti.collections.tenant_impact", "ti.collection.coverage", "case.search"),
+        kind="workflow",
+        evidence_path="evidence/threat_intel/assess",
+    )
+    def assess_emerging_threats(self, industries: Optional[List[str]] = None, regions: Optional[List[str]] = None,
+                                days: int = 7, max_collections: int = 40, include_coverage: bool = True,
+                                search_cases: bool = True, max_case_searches: int = 40) -> EmergingThreatsAssessment:
+        """The TI analyst's daily question: does this apply to us, are we covered, what next?
+
+        ``industries`` and ``regions`` are Emerging Threats filter values (see
+        ``list_threat_collection_filters``); without them, recent collections of any target
+        are considered. Verdicts are SDK-defined; each item carries the facts and a reason.
+        ``max_case_searches`` bounds the case lookups (low-QPS endpoint); it is shared
+        round-robin across matched collections, and an item whose case status could not be
+        checked is reported as INVESTIGATE with the reason, never as "no case found".
+        """
+        return self._assess_emerging_threats_wf.execute(industries=industries, regions=regions, days=days,
+                                                        max_collections=max_collections,
+                                                        include_coverage=include_coverage, search_cases=search_cases,
+                                                        max_case_searches=max_case_searches)
 
     @capability(
         capability_id="ti.collections.filters",

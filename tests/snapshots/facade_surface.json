@@ -6219,6 +6219,31 @@
    "side_effects": [],
    "uses": []
   },
+  "ti.emerging_threats.assess": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "ti.emerging_threats.assess",
+   "cardinality": null,
+   "category": "threat_intelligence",
+   "composed": true,
+   "description": "Which Emerging Threats apply to this tenant: collections with tenant IOC matches plus recent ones targeting the given industries or regions, each with IOC matches, affected entities (UEBA risk), existing cases, covering curated rules, an SDK-defined verdict (ACT_NOW, INVESTIGATE, GAP, COVERED, MONITOR) with a one-line reason, and suggested next steps.",
+   "domain": "threat_intelligence",
+   "evidence_path": "evidence/threat_intel/assess",
+   "filter_params": null,
+   "handler_signature": "(industries: Union[List[builtins.str], None] = None, regions: Union[List[builtins.str], None] = None, days: builtins.int = 7, max_collections: builtins.int = 40, include_coverage: builtins.bool = True, search_cases: builtins.bool = True, max_case_searches: builtins.int = 40) -> secops_engine_sdk.engine.domain.EmergingThreatsAssessment",
+   "input_schema": null,
+   "kind": "workflow",
+   "mcp_tool_name": "assess_emerging_threats",
+   "name": "Assess Emerging Threats",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": [
+    "ti.collections.list",
+    "ti.collections.tenant_impact",
+    "ti.collection.coverage",
+    "case.search"
+   ]
+  },
   "ti.ioc.get": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -12768,6 +12793,32 @@
    "side_effects": [],
    "uses": []
   },
+  "ti.emerging_threats.assess": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "ti.emerging_threats.assess",
+   "cardinality": null,
+   "category": "threat_intelligence",
+   "composed": true,
+   "description": "Which Emerging Threats apply to this tenant: collections with tenant IOC matches plus recent ones targeting the given industries or regions, each with IOC matches, affected entities (UEBA risk), existing cases, covering curated rules, an SDK-defined verdict (ACT_NOW, INVESTIGATE, GAP, COVERED, MONITOR) with a one-line reason, and suggested next steps.",
+   "domain": "threat_intelligence",
+   "evidence_path": "evidence/threat_intel/assess",
+   "filter_params": null,
+   "handler_name": "assess_emerging_threats",
+   "handler_signature": "(industries: Union[List[builtins.str], None] = None, regions: Union[List[builtins.str], None] = None, days: builtins.int = 7, max_collections: builtins.int = 40, include_coverage: builtins.bool = True, search_cases: builtins.bool = True, max_case_searches: builtins.int = 40) -> secops_engine_sdk.engine.domain.EmergingThreatsAssessment",
+   "input_schema": null,
+   "kind": "workflow",
+   "mcp_tool_name": "assess_emerging_threats",
+   "name": "Assess Emerging Threats",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": [
+    "ti.collections.list",
+    "ti.collections.tenant_impact",
+    "ti.collection.coverage",
+    "case.search"
+   ]
+  },
   "ti.ioc.get": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -12827,6 +12878,7 @@
   "analyze_log_costs": "(lookback_days: builtins.int = 7, pricing_tier: builtins.str = 'ENTERPRISE', bloat_threshold_bytes: builtins.int = 2048) -> secops_engine_sdk.engine.domain.LogCostAnalysisReport",
   "analyze_mitre_coverage": "(profile_id: builtins.str = 'global_baseline', sync_cache_if_empty: builtins.bool = True, time_unit: builtins.str = 'DAY', time_value: builtins.str = '7', persist: builtins.bool = True) -> secops_engine_sdk.engine.domain.MitreCoverageAssessment",
   "analyze_namespaces": "(lookback_days: builtins.int = 7) -> List[secops_engine_sdk.engine.domain.NamespaceMetric]",
+  "assess_emerging_threats": "(industries: Union[List[builtins.str], None] = None, regions: Union[List[builtins.str], None] = None, days: builtins.int = 7, max_collections: builtins.int = 40, include_coverage: builtins.bool = True, search_cases: builtins.bool = True, max_case_searches: builtins.int = 40) -> secops_engine_sdk.engine.domain.EmergingThreatsAssessment",
   "assign_case": "(case_id: Union[builtins.int, builtins.str], assignee: builtins.str) -> secops_engine_sdk.engine.domain.CaseUpdateResult",
   "attach_case_evidence": "(case_id: Union[builtins.int, builtins.str], evidence_items: List[Union[Dict[builtins.str, typing.Any], builtins.str]], default_evidence_type: builtins.str = 'EVIDENCE_TYPE_DETECTION') -> secops_engine_sdk.engine.domain.CaseEvidenceBatchResult",
   "attach_detections_to_case": "(case_id: Union[builtins.int, builtins.str], detection_ids: List[builtins.str]) -> secops_engine_sdk.engine.domain.CaseEvidenceBatchResult",
@@ -13146,6 +13198,7 @@
   "_analyze_mitre_coverage_wf",
   "_analyze_namespace_labels_wf",
   "_analyze_namespaces_wf",
+  "_assess_emerging_threats_wf",
   "_assign_case_wf",
   "_attach_case_evidence_wf",
   "_attach_playbook_to_alert_wf",

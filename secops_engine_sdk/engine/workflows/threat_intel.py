@@ -37,7 +37,8 @@ MATCH_BATCH = 200
 IOC_FIND_BATCH = 1000
 DETAIL_WORKERS = 3
 MAX_COVERAGE_RULES = 50
-_GTI_ID_RE = re.compile(r"^(campaign|report|operation|collection)--[0-9a-f-]{36}$", re.IGNORECASE)
+# GTI IDs: "<type>--<id>" (campaign--<uuid>, report--26-10023259, ...) or a bare UUID.
+_GTI_ID_RE = re.compile(r"^([a-z][a-z-]*--[A-Za-z0-9._-]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$", re.IGNORECASE)
 _DOMAIN_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9-]{1,63}\.)+[a-z]{2,63}$", re.IGNORECASE)
 
 # Parameter -> filter-set key (verified against the tenant's threatCollectionFilterSet).

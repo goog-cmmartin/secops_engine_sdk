@@ -52,3 +52,16 @@ Google regularly updates curated packs—deploying new detections for emerging t
   quietly. The SDK requires `confirm=True` and warns.
 - `rule.retrohunt.get` and `.list` report state (RUNNING, DONE, CANCELLED, FAILED), progress, the
   searched and execution windows, and, once done, how many detections the retrohunt created.
+
+## Execution states and rule health (verified on gus-sdl, 2027-01-01)
+- Each custom rule's deployment has an `executionState`: DEFAULT, LIMITED (throttled for high
+  resource usage; may be paused) or PAUSED (stopped for constantly consuming too many resources;
+  **no detections** until the rule is edited). On gus-sdl: 309 DEFAULT, 1 PAUSED.
+- Execution-error records are kept for a long time (17,546 on gus-sdl). Counting every error ever
+  recorded marked 76 rules as failing; 75 of them were DEFAULT with no error in the last 7 days.
+- `rule.audit_health` therefore uses the deployment state first, then errors from the last
+  `recent_error_days` (default 7), classified by message: PAUSED, LIMITED, TIMEOUT, ERROR. Older
+  errors are noted on the finding without making it failing. PAUSED is a silent detection gap and
+  comes first. Remediation follows the YARA-L best practices: filter on log_type and event_type
+  early, short match windows, no leading-wildcard regexes, exclude empty join values, use data
+  tables, then test the edit with a retrohunt (alerting off).

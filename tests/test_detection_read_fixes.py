@@ -712,7 +712,9 @@ class TestRuleHealthAudit(unittest.TestCase):
     ]
 
     def test_full_audit(self):
-        rep = AuditRuleHealthWorkflow(HealthAdapter(counts_rows=self.ROWS)).execute()
+        # recent_error_days=None keeps this test's original intent (any error on record counts);
+        # the default now judges by deployment state and errors in the last 7 days.
+        rep = AuditRuleHealthWorkflow(HealthAdapter(counts_rows=self.ROWS)).execute(recent_error_days=None)
         by = {f.rule_id: f for f in rep.findings}
         self.assertEqual(rep.custom_rules_audited, 3)  # both rule pages
         self.assertEqual(rep.execution_errors_considered, 1)  # both error pages

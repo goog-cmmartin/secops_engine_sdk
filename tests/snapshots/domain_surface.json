@@ -23396,11 +23396,39 @@
     "name": "raw",
     "repr": true,
     "type": "Dict[str, Any]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "execution_state",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "execution_issue",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "recent_error_count",
+    "repr": true,
+    "type": "int"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "last_error_time",
+    "repr": true,
+    "type": "Optional[str]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, rule_id: str, display_name: str, rule_owner: str = 'CUSTOMER', severity: str = 'MEDIUM', status: RuleHealthStatus = <RuleHealthStatus.HEALTHY: 'HEALTHY'>, enabled: bool = True, alerting: bool = True, run_frequency: str = 'LIVE', detection_count_recent: int = 0, execution_error_count: int = 0, last_error_message: Optional[str] = None, ingestion_to_detection_latency_min: Optional[float] = None, event_to_detection_latency_min: Optional[float] = None, mitre_tactics: List[str] = <factory>, mitre_techniques: List[str] = <factory>, details: str = '', remediation_steps: List[str] = <factory>, raw: Dict[str, Any] = <factory>) -> None",
+   "__init__": "(self, rule_id: str, display_name: str, rule_owner: str = 'CUSTOMER', severity: str = 'MEDIUM', status: RuleHealthStatus = <RuleHealthStatus.HEALTHY: 'HEALTHY'>, enabled: bool = True, alerting: bool = True, run_frequency: str = 'LIVE', detection_count_recent: int = 0, execution_error_count: int = 0, last_error_message: Optional[str] = None, ingestion_to_detection_latency_min: Optional[float] = None, event_to_detection_latency_min: Optional[float] = None, mitre_tactics: List[str] = <factory>, mitre_techniques: List[str] = <factory>, details: str = '', remediation_steps: List[str] = <factory>, raw: Dict[str, Any] = <factory>, execution_state: Optional[str] = None, execution_issue: Optional[str] = None, recent_error_count: int = 0, last_error_time: Optional[str] = None) -> None",
    "__repr__": "(self)"
   }
  },
@@ -23519,6 +23547,27 @@
     "type": "Optional[int]"
    },
    {
+    "default": "None",
+    "init": true,
+    "name": "recent_error_days",
+    "repr": true,
+    "type": "Optional[int]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "execution_issue_counts",
+    "repr": true,
+    "type": "Dict[str, int]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "rules_with_only_old_errors",
+    "repr": true,
+    "type": "int"
+   },
+   {
     "default": "0.0",
     "init": true,
     "name": "average_risk_score",
@@ -23591,7 +23640,7 @@
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, findings: List[RuleHealthFinding], healthy_count: int = 0, failing_count: int = 0, decay_count: int = 0, latency_alert_count: int = 0, misconfigured_count: int = 0, disabled_count: int = 0, unknown_count: int = 0, total_rules_audited: int = 0, custom_rules_audited: int = 0, curated_rulesets_audited: int = 0, total_detections_24h: int = 0, rules_firing_24h: int = 0, execution_errors_considered: int = 0, error_lookback_days: Optional[int] = None, average_risk_score: float = 0.0, top_mitre_tactics: List[Dict[str, Any]] = <factory>, top_threat_categories: List[Dict[str, Any]] = <factory>, detection_counts_available: bool = False, overview_dashboard_available: bool = False, observability_dashboard_available: bool = False, curated_available: bool = False, telemetry_errors: List[str] = <factory>, duration_s: float = 0.0, generated_at: datetime = <factory>) -> None",
+   "__init__": "(self, findings: List[RuleHealthFinding], healthy_count: int = 0, failing_count: int = 0, decay_count: int = 0, latency_alert_count: int = 0, misconfigured_count: int = 0, disabled_count: int = 0, unknown_count: int = 0, total_rules_audited: int = 0, custom_rules_audited: int = 0, curated_rulesets_audited: int = 0, total_detections_24h: int = 0, rules_firing_24h: int = 0, execution_errors_considered: int = 0, error_lookback_days: Optional[int] = None, recent_error_days: Optional[int] = None, execution_issue_counts: Dict[str, int] = <factory>, rules_with_only_old_errors: int = 0, average_risk_score: float = 0.0, top_mitre_tactics: List[Dict[str, Any]] = <factory>, top_threat_categories: List[Dict[str, Any]] = <factory>, detection_counts_available: bool = False, overview_dashboard_available: bool = False, observability_dashboard_available: bool = False, curated_available: bool = False, telemetry_errors: List[str] = <factory>, duration_s: float = 0.0, generated_at: datetime = <factory>) -> None",
    "__repr__": "(self)",
    "items": "property",
    "telemetry_available": "property"

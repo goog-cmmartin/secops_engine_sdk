@@ -33,7 +33,7 @@ The Detection Engineer builds, tests, deploys, and tunes YARA-L detection rules.
 **Functions (see `concept.soc_functions_roles`):** responsible for detection and for detection engineering & automation; contributes to telemetry & data management, threat hunting and threat intelligence.
 
 ## 2. Operational Cadence
-- **Daily:** Review rule execution errors and alert volume spikes.
+- **Daily:** Review `rule.audit_health` execution issues (PAUSED first: a silent detection gap; then LIMITED, TIMEOUT, ERROR) and alert volume spikes.
 - **Weekly:** Audit rule health, zero-match rules, and curated detection pack drift.
 - **Weekly:** Audit SOAR playbook resilience and execution failures.
 

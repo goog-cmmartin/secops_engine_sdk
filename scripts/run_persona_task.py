@@ -9,6 +9,8 @@ Usage:
     python scripts/run_persona_task.py --task task.ingestion_specialist.audit_feed_health
     python scripts/run_persona_task.py --task task.detection_engineer.review_rule_health
     python scripts/run_persona_task.py --list
+
+Exit codes: 0 evaluated, 1 error (no verdict), 2 no evaluator for the task (NOT_EVALUATED).
 """
 
 from __future__ import annotations
@@ -16,7 +18,8 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional
 
 import yaml
 
@@ -25,6 +28,172 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tests.test_helpers import get_live_engine  # noqa: E402
+
+
+HEALTHY = "HEALTHY"
+WARNING = "WARNING"
+CRITICAL = "CRITICAL"
+ACTION_REQUIRED = "ACTION_REQUIRED"
+INFO = "INFO"
+NOT_EVALUATED = "NOT_EVALUATED"
+
+
+@dataclass
+class TaskResult:
+    """Outcome of one task evaluation. Evaluators read real report fields only."""
+
+    verdict: str
+    findings: List[str] = field(default_factory=list)
+    telemetry: Dict[str, Any] = field(default_factory=dict)
+
+
+def evaluate_feed_health(engine: Any, rules: Dict[str, Any]) -> TaskResult:
+    print("[*] Executing capability 'feed.audit_health'...")
+    res = engine.audit_feed_health()
+    broken_states = {"FAILED", "SILENT_PUSH_STOP"}
+    degraded_states = {"HIGH_LATENCY", "IRREGULAR"}
+    broken = [f for f in res.findings if f.status.value in broken_states]
+    degraded = [f for f in res.findings if f.status.value in degraded_states]
+    out = TaskResult(verdict=HEALTHY, telemetry={
+        "total_feeds_audited": res.total_feeds_audited,
+        "healthy_count": res.healthy_count,
+        "failed_or_silent": len(broken),
+        "high_latency_or_irregular": len(degraded),
+        "inactive_count": res.inactive_count,
+        "unknown_count": res.unknown_count,
+        "health_hub_available": res.health_hub_available,
+    })
+    max_unhealthy = rules.get("max_unhealthy_feeds", 0)
+    if len(broken) > max_unhealthy:
+        out.verdict = CRITICAL
+        out.findings.append(f"{len(broken)} feed(s) failed or stopped sending (threshold: {max_unhealthy}).")
+    elif degraded:
+        out.verdict = WARNING
+        out.findings.append(f"{len(degraded)} feed(s) have high latency or irregular volume.")
+    else:
+        out.findings.append(f"No failed, silent, high-latency or irregular feeds among {res.total_feeds_audited} audited.")
+    for f in broken + degraded:
+        detail = f.anomaly_description or f.state or "no detail"
+        out.findings.append(f"  - {f.feed_name or f.feed_id} [{f.status.value}]: {detail}")
+    for err in res.telemetry_errors:
+        out.findings.append(f"Telemetry error (results may be incomplete): {err}")
+    if not res.health_hub_available and out.verdict == HEALTHY:
+        out.verdict = WARNING
+        out.findings.append("Health Hub telemetry was unavailable; feed states come from feed configuration only.")
+    return out
+
+
+def evaluate_rule_health(engine: Any, rules: Dict[str, Any]) -> TaskResult:
+    print("[*] Executing capability 'rule.audit_health'...")
+    rule_res = engine.audit_rule_health()
+    failing = [f for f in rule_res.findings if f.status.value in ("EXECUTION_ERROR", "COMPILATION_ERROR")]
+
+    print("[*] Executing capability 'curated_detections.audit_health'...")
+    curated = engine.audit_curated_detections_health()
+    total_rulesets = curated.summary["total_rulesets"]
+    deployed = curated.summary["total_rulesets_deployed"]
+    enabled_pct: Optional[float] = (100.0 * deployed / total_rulesets) if total_rulesets else None
+
+    out = TaskResult(verdict=HEALTHY, telemetry={
+        "total_rules_audited": rule_res.total_rules_audited,
+        "failing_rule_count": len(failing),
+        "healthy_rule_count": rule_res.healthy_count,
+        "curated_rulesets": total_rulesets,
+        "curated_rulesets_deployed": deployed,
+        "curated_enabled_pct": None if enabled_pct is None else round(enabled_pct, 1),
+        "curated_findings": len(curated.health_findings),
+    })
+    max_errors = rules.get("max_execution_errors", 0)
+    min_curated = rules.get("min_curated_enabled_pct", 60.0)
+    if len(failing) > max_errors:
+        out.verdict = CRITICAL
+        out.findings.append(f"{len(failing)} rule(s) have execution or compilation errors:")
+        for fr in failing:
+            out.findings.append(f"  - {fr.display_name} (ID: {fr.rule_id}): {fr.details}")
+            for rem in fr.remediation_steps or []:
+                out.findings.append(f"    - Remediation: {rem}")
+    if enabled_pct is None:
+        out.verdict = out.verdict if out.verdict == CRITICAL else WARNING
+        out.findings.append("No curated rulesets were returned; curated enablement could not be computed.")
+    elif enabled_pct < min_curated:
+        out.verdict = out.verdict if out.verdict == CRITICAL else WARNING
+        out.findings.append(f"{deployed} of {total_rulesets} curated rulesets are deployed ({enabled_pct:.1f}%, threshold {min_curated}%).")
+    if out.verdict == HEALTHY:
+        out.findings.append("Custom rule execution and curated detection deployment are within thresholds.")
+    for err in rule_res.telemetry_errors:
+        out.findings.append(f"Telemetry error (results may be incomplete): {err}")
+    return out
+
+
+def evaluate_dashboard_health(engine: Any, rules: Dict[str, Any]) -> TaskResult:
+    print("[*] Executing capability 'dashboard.audit_health' (validating widget queries)...")
+    res = engine.audit_dashboard_health(lookback_days=7, validate_queries=True, max_deep_dashboards=20)
+    out = TaskResult(verdict=HEALTHY, telemetry={
+        "total_dashboards_audited": res.total_dashboards_audited,
+        "broken_query_count": res.broken_query_count,
+        "empty_dashboard_count": res.empty_dashboard_count,
+        "unknown_count": res.unknown_count,
+    })
+    out.findings.append(
+        "Proxy check: validates dashboard widget queries. It does not measure search latency or failure rate."
+    )
+    broken = [f for f in res.findings if f.status.value == "BROKEN_QUERY"]
+    if res.broken_query_count:
+        out.verdict = WARNING
+        out.findings.append(f"{res.broken_query_count} broken widget quer(ies) across {len(broken)} dashboard(s):")
+        for f in broken:
+            out.findings.append(f"  - {f.display_name}: {f.details}")
+    else:
+        out.findings.append(f"No broken widget queries across {res.total_dashboards_audited} dashboard(s).")
+    if res.unknown_count:
+        out.findings.append(f"{res.unknown_count} dashboard(s) could not be inspected.")
+    return out
+
+
+def evaluate_identity_access(engine: Any, rules: Dict[str, Any]) -> TaskResult:
+    print("[*] Executing capability 'data_rbac.scope.search'...")
+    res = engine.search_data_access_scopes()
+    return TaskResult(
+        verdict=INFO,
+        telemetry={"data_access_scopes_count": len(res.scopes), "total_count": res.total_count},
+        findings=[
+            f"{len(res.scopes)} data access scope(s) found.",
+            "Report only: scope assignment and role drift thresholds are not evaluated yet.",
+        ],
+    )
+
+
+def evaluate_tier1_triage(engine: Any, rules: Dict[str, Any]) -> TaskResult:
+    print("[*] Executing capability 'case.search' for Critical and High cases...")
+    batch = engine.search_cases(page_size=50, priorities=["CRITICAL", "HIGH"])
+    open_cases = [c for c in batch.results if not c.is_closed]
+    unassigned = [c for c in open_cases if not c.user_assigned]
+    out = TaskResult(verdict=HEALTHY, telemetry={
+        "cases_returned": len(batch.results),
+        "total_matching": batch.total_count,
+        "open_high_priority": len(open_cases),
+        "open_unassigned": len(unassigned),
+    })
+    if open_cases:
+        out.verdict = ACTION_REQUIRED
+        out.findings.append(f"{len(open_cases)} open Critical/High case(s) in the first {len(batch.results)} returned.")
+        for c in open_cases[:5]:
+            owner = c.user_assigned or "unassigned"
+            out.findings.append(f"  - Case #{c.case_id}: {c.title} ({c.priority.value}, stage {c.stage}, {owner})")
+    else:
+        out.findings.append("No open Critical or High cases.")
+    out.findings.append("Not checked by this runner: SLA countdowns and playbook failures (run case.triage and playbook.audit_health).")
+    return out
+
+
+EVALUATORS: Dict[str, Callable[[Any, Dict[str, Any]], TaskResult]] = {
+    "task.ingestion_specialist.audit_feed_health": evaluate_feed_health,
+    "task.detection_engineer.review_rule_health": evaluate_rule_health,
+    "task.platform_engineer.check_udm_search_performance": evaluate_dashboard_health,
+    "task.platform_engineer.audit_identity_access": evaluate_identity_access,
+    "task.tier1_analyst.triage_high_priority_cases": evaluate_tier1_triage,
+}
+
 
 
 def find_task_file(task_id_or_path: str) -> Optional[Path]:
@@ -97,91 +266,22 @@ def run_task(task_path: Path) -> int:
         print(f"Failed to connect to SecOps Engine: {e}")
         return 1
 
-    verdict = "HEALTHY"
-    findings = []
-    telemetry = {}
-
-    # Execution dispatcher based on task ID
-    if task_id == "task.ingestion_specialist.audit_feed_health":
-        print("[*] Executing capability 'feed.audit_health'...")
-        res = engine.audit_feed_health()
-        unhealthy = getattr(res, "unhealthy_feeds", [])
-        telemetry["unhealthy_feed_count"] = len(unhealthy)
-        telemetry["status"] = str(getattr(res, "status", "UNKNOWN"))
-
-        max_unhealthy = eval_rules.get("max_unhealthy_feeds", 0)
-        if len(unhealthy) > max_unhealthy:
-            verdict = "CRITICAL"
-            findings.append(f"Detected {len(unhealthy)} unhealthy feed(s) (threshold: {max_unhealthy}).")
-            for f in unhealthy:
-                findings.append(f"  • Feed {getattr(f, 'feed_id', 'unknown')}: {getattr(f, 'error_message', 'No error detail')}")
-        else:
-            findings.append(f"All configured feeds transmitting normally (0 failures).")
-
-    elif task_id == "task.detection_engineer.review_rule_health":
-        print("[*] Executing capability 'rule.audit_health'...")
-        rule_res = engine.audit_rule_health()
-        failing_rules = [f for f in rule_res.findings if f.status.value in ("EXECUTION_ERROR", "COMPILATION_ERROR")]
-        telemetry["total_rules_audited"] = rule_res.total_rules_audited
-        telemetry["failing_rule_count"] = len(failing_rules)
-        telemetry["healthy_rule_count"] = rule_res.healthy_count
-
-        print("[*] Executing capability 'curated_detections.audit_health'...")
-        curated_res = engine.audit_curated_detections_health()
-        retired_count = len(getattr(curated_res, "retired_rules", []))
-        enabled_pct = getattr(curated_res, "enabled_percentage", 100.0)
-        telemetry["curated_enabled_pct"] = enabled_pct
-        telemetry["curated_retired_rules"] = retired_count
-
-        max_errors = eval_rules.get("max_execution_errors", 0)
-        min_curated = eval_rules.get("min_curated_enabled_pct", 60.0)
-
-        if len(failing_rules) > max_errors:
-            verdict = "CRITICAL"
-            findings.append(f"Detected {len(failing_rules)} rule(s) experiencing runtime execution errors:")
-            for fr in failing_rules:
-                findings.append(f"  • {fr.display_name} (ID: {fr.rule_id}): {fr.details}")
-                if fr.remediation_steps:
-                    for rem in fr.remediation_steps:
-                        findings.append(f"    - Remediation: {rem}")
-        elif enabled_pct < min_curated:
-            verdict = "WARNING"
-            findings.append(f"Curated detections enablement rate is {enabled_pct:.1f}% (threshold: {min_curated}%).")
-        else:
-            findings.append("Custom rule execution and curated detections health are nominal.")
-
-    elif task_id == "task.platform_engineer.check_udm_search_performance":
-        print("[*] Executing capability 'dashboard.audit_health'...")
-        dash_res = engine.audit_dashboard_health(lookback_days=7, validate_queries=False)
-        telemetry["total_dashboards"] = getattr(dash_res, "total_dashboards", 0)
-        telemetry["broken_dashboards"] = len(getattr(dash_res, "broken_dashboards", []))
-        findings.append(f"Audited {telemetry['total_dashboards']} native dashboards.")
-        if telemetry["broken_dashboards"] > 0:
-            verdict = "WARNING"
-            findings.append(f"Detected {telemetry['broken_dashboards']} dashboard(s) with query or validation errors.")
-        else:
-            findings.append("Dashboard query syntax and widget status are nominal.")
-
-    elif task_id == "task.platform_engineer.audit_identity_access":
-        print("[*] Executing capability 'data_rbac.scope.search'...")
-        scope_res = engine.search_data_access_scopes()
-        scopes = getattr(scope_res, "scopes", []) if hasattr(scope_res, "scopes") else []
-        telemetry["data_access_scopes_count"] = len(scopes)
-        findings.append(f"Active data access scopes verified: {len(scopes)} found.")
-
-    elif task_id == "task.tier1_analyst.triage_high_priority_cases":
-        print("[*] Executing capability 'case.search' for high-priority cases...")
-        cases_batch = engine.search_cases(page_size=10, priorities=["CRITICAL", "HIGH"])
-        cases = getattr(cases_batch, "cases", []) if hasattr(cases_batch, "cases") else []
-        telemetry["total_cases_sampled"] = len(cases)
-        telemetry["high_priority_cases"] = len(cases)
-        findings.append(f"Sampled {len(cases)} recent high-priority case(s).")
-        for c in cases[:3]:
-            findings.append(f"  • Case #{getattr(c, 'case_id', 'unknown')}: {getattr(c, 'title', 'No Title')} (Priority: {getattr(c, 'priority', 'UNKNOWN')}, Stage: {getattr(c, 'stage', 'UNKNOWN')})")
-
+    evaluator = EVALUATORS.get(task_id)
+    if evaluator is None:
+        result = TaskResult(
+            verdict=NOT_EVALUATED,
+            findings=[
+                f"No evaluator is implemented for {task_id}; nothing was checked. "
+                f"Run the runbook steps manually with: {', '.join(capabilities)}."
+            ],
+        )
     else:
-        print(f"[*] Executing generic audit verification for capabilities: {capabilities}...")
-        findings.append(f"Task procedure verified against declared capabilities: {capabilities}.")
+        try:
+            result = evaluator(engine, eval_rules)
+        except Exception as e:  # surface the real failure; never report a verdict on error
+            print(f"\nTask evaluation failed: {type(e).__name__}: {e}")
+            return 1
+    verdict, findings, telemetry = result.verdict, result.findings, result.telemetry
 
     # Output Evaluation Summary
     print("\n" + "-" * 70)
@@ -206,7 +306,7 @@ def run_task(task_path: Path) -> int:
     print("\n" + "=" * 70)
     print(f"Execution complete. Verdict: {verdict}")
     print("=" * 70)
-    return 0
+    return 2 if verdict == NOT_EVALUATED else 0
 
 
 def main() -> int:

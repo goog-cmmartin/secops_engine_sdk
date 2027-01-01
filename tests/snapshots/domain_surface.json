@@ -58,6 +58,85 @@
    "__repr__": "(self)"
   }
  },
+ "AffectedEntity": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "entity_type",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "indicators",
+    "repr": true,
+    "type": "Dict[builtins.str, List[builtins.str]]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "risk_score",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "detections_count",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "first_detection_time",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "last_detection_time",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "risk_detail_uri",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "matched_iocs",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "log_types",
+    "repr": true,
+    "type": "List[builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, entity_type: builtins.str, indicators: Dict[builtins.str, List[builtins.str]] = <factory>, risk_score: Union[None, builtins.int] = None, detections_count: Union[None, builtins.int] = None, first_detection_time: Union[None, builtins.str] = None, last_detection_time: Union[None, builtins.str] = None, risk_detail_uri: Union[None, builtins.str] = None, matched_iocs: List[builtins.str] = <factory>, log_types: List[builtins.str] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "AgentCapabilityProfile": {
   "bases": [
    "object"
@@ -4524,6 +4603,94 @@
    "to_dict": "(self) -> Dict[str, Any]"
   }
  },
+ "CollectionCoverage": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "gti_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "rules",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.CoverageRule]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "error",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, gti_id: builtins.str, rules: List[secops_engine_sdk.engine.domain.CoverageRule] = <factory>, error: Union[None, builtins.str] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "CollectionTenantImpact": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "gti_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "ioc_matches",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "affected_entities",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.AffectedEntity]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "entities_total",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "error",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, gti_id: builtins.str, ioc_matches: builtins.int = 0, affected_entities: List[secops_engine_sdk.engine.domain.AffectedEntity] = <factory>, entities_total: Union[None, builtins.int] = None, error: Union[None, builtins.str] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "CommunicationClass": {
   "bases": [
    "str",
@@ -5290,6 +5457,64 @@
   "members": {
    "__eq__": "(self, other)",
    "__init__": "(self, rule_id: str, rule_name: Optional[str] = None, feedback_id: Optional[str] = None, simulation_id: Optional[str] = None, tdo_id: Optional[str] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "CoverageRule": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "rule_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "title",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "severity",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "tactics",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "techniques",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "error",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, rule_id: builtins.str, title: builtins.str = '', severity: builtins.str = '', tactics: List[builtins.str] = <factory>, techniques: List[builtins.str] = <factory>, error: Union[None, builtins.str] = None) -> None",
    "__repr__": "(self)"
   }
  },
@@ -13428,6 +13653,164 @@
   "members": {
    "__eq__": "(self, other)",
    "__init__": "(self, identifier: str, display_name: str, entity_type: Optional[str] = None, role: Optional[str] = None, is_suspicious: bool = False, raw: Dict[str, Any] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "IocAssociation": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "association_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "association_type",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "display_name",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "description",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, association_id: builtins.str, association_type: builtins.str, display_name: builtins.str, description: builtins.str = '', raw: Dict[builtins.str, typing.Any] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "IocFindResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "found",
+    "repr": true,
+    "type": "Dict[builtins.str, secops_engine_sdk.engine.domain.IocRecord]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "not_found",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "unsupported",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, found: Dict[builtins.str, secops_engine_sdk.engine.domain.IocRecord] = <factory>, not_found: List[builtins.str] = <factory>, unsupported: Dict[builtins.str, builtins.str] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "IocRecord": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "value",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "ioc_type",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "name",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "source_feed",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "associations",
+    "repr": true,
+    "type": "List[Dict[builtins.str, typing.Any]]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "discovery_time",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "last_update_time",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, value: builtins.str, ioc_type: builtins.str, name: builtins.str = '', source_feed: builtins.str = '', associations: List[Dict[builtins.str, typing.Any]] = <factory>, discovery_time: Union[None, builtins.str] = None, last_update_time: Union[None, builtins.str] = None, raw: Dict[builtins.str, typing.Any] = <factory>) -> None",
    "__repr__": "(self)"
   }
  },
@@ -25913,6 +26296,198 @@
    "__repr__": "(self)",
    "from_dict": "classmethod(cls, data: Dict[str, Any]) -> TenantTelemetryProfile",
    "to_dict": "(self) -> Dict[str, Any]"
+  }
+ },
+ "ThreatCollection": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "gti_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "name",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "display_name",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "collection_type",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "description",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "aliases",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "targeted_industries",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "targeted_regions",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "associations",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "create_time",
+    "repr": true,
+    "type": "Union[None, datetime.datetime]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "update_time",
+    "repr": true,
+    "type": "Union[None, datetime.datetime]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "executive_summary",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "content",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, gti_id: builtins.str, name: builtins.str, display_name: builtins.str, collection_type: builtins.str, description: builtins.str = '', aliases: List[builtins.str] = <factory>, targeted_industries: List[builtins.str] = <factory>, targeted_regions: List[builtins.str] = <factory>, associations: List[builtins.str] = <factory>, create_time: Union[None, datetime.datetime] = None, update_time: Union[None, datetime.datetime] = None, executive_summary: builtins.str = '', content: builtins.str = '', raw: Dict[builtins.str, typing.Any] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "ThreatCollectionBatch": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "collections",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.ThreatCollection]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "filter_used",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "truncated",
+    "repr": true,
+    "type": "builtins.bool"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "provenance",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, collections: List[secops_engine_sdk.engine.domain.ThreatCollection] = <factory>, filter_used: builtins.str = '', truncated: builtins.bool = False, provenance: Dict[builtins.str, typing.Any] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "ThreatCollectionFilter": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "display_name",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "key",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "values",
+    "repr": true,
+    "type": "List[Dict[builtins.str, builtins.str]]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, display_name: builtins.str, key: builtins.str, values: List[Dict[builtins.str, builtins.str]] = <factory>) -> None",
+   "__repr__": "(self)"
   }
  },
  "ThreatDetectionOpportunity": {

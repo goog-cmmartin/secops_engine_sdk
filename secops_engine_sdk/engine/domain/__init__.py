@@ -464,8 +464,30 @@ from secops_engine_sdk.engine.domain.knowledge import (
 
 from secops_engine_sdk.engine.domain.identity import IdentityGroup, IdentityResolution
 from secops_engine_sdk.engine.domain.incident import IncidentScope, ScopeFootprint
+from secops_engine_sdk.engine.domain.threat_intel import (
+    AffectedEntity,
+    CollectionCoverage,
+    CollectionTenantImpact,
+    CoverageRule,
+    IocAssociation,
+    IocFindResult,
+    IocRecord,
+    ThreatCollection,
+    ThreatCollectionBatch,
+    ThreatCollectionFilter,
+)
 
 __all__ = [
+    "AffectedEntity",
+    "CollectionCoverage",
+    "CollectionTenantImpact",
+    "CoverageRule",
+    "IocAssociation",
+    "IocFindResult",
+    "IocRecord",
+    "ThreatCollection",
+    "ThreatCollectionBatch",
+    "ThreatCollectionFilter",
     "IncidentScope",
     "ScopeFootprint",
     "IdentityGroup",

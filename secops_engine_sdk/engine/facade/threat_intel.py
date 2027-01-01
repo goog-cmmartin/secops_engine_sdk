@@ -1,0 +1,183 @@
+"""Engine mixin: Emerging Threats (GTI threat collections), coverage and IOCs."""
+
+from typing import List, Optional
+
+from secops_engine_sdk.engine.domain.threat_intel import (
+    CollectionCoverage,
+    CollectionTenantImpact,
+    IocAssociation,
+    IocFindResult,
+    IocRecord,
+    ThreatCollection,
+    ThreatCollectionBatch,
+    ThreatCollectionFilter,
+)
+from secops_engine_sdk.engine.facade._base import capability
+from secops_engine_sdk.engine.workflows.threat_intel import ThreatIntelWorkflows
+
+
+class ThreatIntelMixin:
+    """Emerging Threats: campaigns, reports and operations from Google Threat Intelligence."""
+
+    _WORKFLOWS = {
+        "_threat_intel_wf": lambda e: ThreatIntelWorkflows(e.adapter, get_curated_rule=e.get_curated_rule),
+    }
+
+    @capability(
+        capability_id="ti.collections.filters",
+        name="List Emerging Threats Filters",
+        description="Lists the Emerging Threats filters (targeted industries and regions, source regions, threat actors, malware, tools, object types) and their valid values.",
+        category="threat_intelligence",
+        mcp_tool_name="list_threat_collection_filters",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/threat_intel/filters",
+    )
+    def list_threat_collection_filters(self) -> List[ThreatCollectionFilter]:
+        """Valid filter keys and values for ``list_threat_collections`` (cached per engine)."""
+        return self._threat_intel_wf.filters()
+
+    @capability(
+        capability_id="ti.collections.list",
+        name="List Emerging Threats",
+        description="Lists GTI campaigns, reports and operations (Emerging Threats) with typed filters validated against the tenant's filter set (types, industries, regions, source regions, actors, malware, tools, free text, tenant IOC matches) and an optional recency window; bounded by max_results.",
+        category="threat_intelligence",
+        mcp_tool_name="list_threat_collections",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/threat_intel/collections",
+    )
+    def list_threat_collections(
+        self,
+        types: Optional[List[str]] = None,
+        industries: Optional[List[str]] = None,
+        regions: Optional[List[str]] = None,
+        source_regions: Optional[List[str]] = None,
+        actors: Optional[List[str]] = None,
+        malware: Optional[List[str]] = None,
+        tools: Optional[List[str]] = None,
+        text: Optional[str] = None,
+        has_tenant_matches: Optional[bool] = None,
+        updated_within_days: Optional[int] = None,
+        max_results: int = 40,
+    ) -> ThreatCollectionBatch:
+        """Emerging Threats entries. Values must be valid filter-set values (see
+        ``list_threat_collection_filters``); unknown values raise, because the API would
+        silently ignore them. ``has_tenant_matches=True`` keeps only collections with IOC
+        matches in this tenant. ``max_results`` is capped at 600.
+        """
+        return self._threat_intel_wf.list_collections(
+            max_results=max_results, updated_within_days=updated_within_days, text=text,
+            has_tenant_matches=has_tenant_matches, types=types, industries=industries, regions=regions,
+            source_regions=source_regions, actors=actors, malware=malware, tools=tools)
+
+    @capability(
+        capability_id="ti.collection.get",
+        name="Get Emerging Threat",
+        description="Gets one GTI campaign, report or operation by GTI ID, alias (for example CAMP.26.273) or resource name; executive summary by default, full report content on request.",
+        category="threat_intelligence",
+        mcp_tool_name="get_threat_collection",
+        composed=False,
+        kind="query",
+        cardinality="single",
+        evidence_path="evidence/threat_intel/collection",
+    )
+    def get_threat_collection(self, collection: str, include_content: bool = False) -> ThreatCollection:
+        """One collection. Report content is 7-50 KB; it is returned only with ``include_content``."""
+        return self._threat_intel_wf.get(collection, include_content=include_content)
+
+    @capability(
+        capability_id="ti.collections.tenant_impact",
+        name="Emerging Threats Tenant Impact",
+        description="For GTI collections, the number of IOC matches in this tenant and, for matched collections, the affected assets and users with UEBA risk score, detections and the matched IOCs.",
+        category="threat_intelligence",
+        mcp_tool_name="get_threat_collection_tenant_impact",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/threat_intel/tenant_impact",
+    )
+    def get_threat_collection_tenant_impact(self, collections: List[str],
+                                            max_entities: int = 1000) -> List[CollectionTenantImpact]:
+        """Tenant impact per collection (GTI IDs, aliases or resource names)."""
+        return self._threat_intel_wf.tenant_impact(list(collections), max_entities=max_entities)
+
+    @capability(
+        capability_id="ti.collection.coverage",
+        name="Emerging Threat Detection Coverage",
+        description="Lists the curated detection rules that cover a GTI campaign or report, with each rule's title, severity, MITRE tactics and techniques.",
+        category="threat_intelligence",
+        mcp_tool_name="get_threat_collection_coverage",
+        composed=True,
+        uses=("curated_detections.get_rule",),
+        kind="workflow",
+        evidence_path="evidence/threat_intel/coverage",
+    )
+    def get_threat_collection_coverage(self, collection: str, resolve_rules: bool = True) -> CollectionCoverage:
+        """Covering curated rules for one collection (the UI's "Rules N/N")."""
+        return self._threat_intel_wf.coverage(collection, resolve_rules=resolve_rules)
+
+    @capability(
+        capability_id="ti.iocs.find",
+        name="Find GTI IOCs",
+        description="Bulk lookup of up to 1000 hashes (MD5, SHA1, SHA256), IP addresses and domains against Google Threat Intelligence IOCs; results matched by value, with not-found and unsupported values listed.",
+        category="threat_intelligence",
+        mcp_tool_name="find_iocs",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/threat_intel/iocs_find",
+    )
+    def find_iocs(self, values: List[str]) -> IocFindResult:
+        """GTI records for indicators (types detected per value)."""
+        return self._threat_intel_wf.find_iocs(list(values))
+
+    @capability(
+        capability_id="ti.ioc.get",
+        name="Get GTI IOC",
+        description="Gets one Google Threat Intelligence IOC by resource ID (for example GTI~IOC_TYPE_FILE_HASH_MD5~<hash>), with its associations.",
+        category="threat_intelligence",
+        mcp_tool_name="get_ioc",
+        composed=False,
+        kind="query",
+        cardinality="single",
+        evidence_path="evidence/threat_intel/ioc",
+    )
+    def get_ioc(self, ioc_id: str) -> IocRecord:
+        """One IOC (IDs appear in tenant impact ``matched_iocs`` and collection records)."""
+        return self._threat_intel_wf.get_ioc(ioc_id)
+
+    @capability(
+        capability_id="ti.association.get",
+        name="Get Threat Actor or Malware",
+        description="Gets a Google Threat Intelligence threat actor or malware family profile by association ID (for example threat-actor--<uuid>).",
+        category="threat_intelligence",
+        mcp_tool_name="get_ioc_association",
+        composed=False,
+        kind="query",
+        cardinality="single",
+        evidence_path="evidence/threat_intel/association",
+    )
+    def get_ioc_association(self, association_id: str) -> IocAssociation:
+        """Threat actor or malware profile (IDs appear in ``ThreatCollection.associations``)."""
+        return self._threat_intel_wf.get_association(association_id)
+
+    @capability(
+        capability_id="ti.collections.related",
+        name="Related Emerging Threats",
+        description="Lists GTI campaigns or reports related to an IOC, a threat actor or malware family, or another collection.",
+        category="threat_intelligence",
+        mcp_tool_name="list_related_threat_collections",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/threat_intel/related",
+    )
+    def list_related_threat_collections(self, collection_type: str = "CAMPAIGN", ioc: Optional[str] = None,
+                                        association: Optional[str] = None, collection: Optional[str] = None,
+                                        max_results: int = 40) -> ThreatCollectionBatch:
+        """Related campaigns or reports; give exactly one of ``ioc``, ``association``, ``collection``."""
+        return self._threat_intel_wf.related(collection_type=collection_type, ioc=ioc, association=association,
+                                             collection=collection, max_results=max_results)

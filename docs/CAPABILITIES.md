@@ -5,7 +5,7 @@
 
 _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**281 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**290 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -16,17 +16,17 @@ _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabiliti
 
 | kind | count |
 | :--- | ----: |
-| workflow | 49 |
+| workflow | 50 |
 | primitive | 64 |
-| query | 168 |
-| **total** | **281** |
+| query | 176 |
+| **total** | **290** |
 
 | cardinality | count |
 | :--- | ----: |
-| single | 65 |
-| bounded | 46 |
+| single | 68 |
+| bounded | 51 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 113 |
+| (n/a — workflows/primitive) | 114 |
 
 ## Workflows
 
@@ -83,6 +83,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `tenant.profile.graph_lineage` | tenant_profiling | Executes native GoogleSQL pipe aggregation against live graph table to map entity resolution provenance and longevity. |
 | `tenant.profile.identity_fidelity` | tenant_profiling | Executes native GoogleSQL pipe aggregation against live events to measure distinct user identity density per log type. |
 | `tenant.profile.volume_pareto` | tenant_profiling | Executes native GoogleSQL pipe aggregation against live events to rank log sources by raw ingestion volume. |
+| `ti.collection.coverage` | threat_intelligence | Lists the curated detection rules that cover a GTI campaign or report, with each rule's title, severity, MITRE tactics and techniques. |
 
 ## All capabilities by domain
 
@@ -528,11 +529,20 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `tenant.profile.identity_fidelity` | workflow | — | `get_identity_fidelity` | Executes native GoogleSQL pipe aggregation against live events to measure distinct user identity density per log type. |
 | `tenant.profile.volume_pareto` | workflow | — | `get_log_source_volume_pareto` | Executes native GoogleSQL pipe aggregation against live events to rank log sources by raw ingestion volume. |
 
-### threat_intelligence  (4: workflow=2, query=2)
+### threat_intelligence  (13: workflow=3, query=10)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `mitre.analyze_coverage` | workflow | — | `analyze_mitre_coverage` | Evaluates cached detection rules and live ingestion telemetry against MITRE ATT&CK matrix and threat profiles to determine coverage score and gaps. |
 | `mitre.generate_report` | workflow | — | `generate_mitre_report` | Generates an executive Markdown report and tactical gap analysis for MITRE ATT&CK posture. |
+| `ti.collection.coverage` | workflow | — | `get_threat_collection_coverage` | Lists the curated detection rules that cover a GTI campaign or report, with each rule's title, severity, MITRE tactics and techniques. |
 | `mitre.get_technique_rules` | query | `bounded` | `get_technique_rules` | Retrieves all custom and curated detection rules mapped to a specific MITRE ATT&CK technique ID. |
 | `mitre.list_threat_profiles` | query | `bounded` | `list_mitre_threat_profiles` | Lists available threat profiles with baseline technique counts and high-risk weight mappings. |
+| `ti.association.get` | query | `single` | `get_ioc_association` | Gets a Google Threat Intelligence threat actor or malware family profile by association ID (for example threat-actor--<uuid>). |
+| `ti.collection.get` | query | `single` | `get_threat_collection` | Gets one GTI campaign, report or operation by GTI ID, alias (for example CAMP.26.273) or resource name; executive summary by default, full report content on request. |
+| `ti.collections.filters` | query | `bounded` | `list_threat_collection_filters` | Lists the Emerging Threats filters (targeted industries and regions, source regions, threat actors, malware, tools, object types) and their valid values. |
+| `ti.collections.list` | query | `bounded` | `list_threat_collections` | Lists GTI campaigns, reports and operations (Emerging Threats) with typed filters validated against the tenant's filter set (types, industries, regions, source regions, actors, malware, tools, free text, tenant IOC matches) and an optional recency window; bounded by max_results. |
+| `ti.collections.related` | query | `bounded` | `list_related_threat_collections` | Lists GTI campaigns or reports related to an IOC, a threat actor or malware family, or another collection. |
+| `ti.collections.tenant_impact` | query | `bounded` | `get_threat_collection_tenant_impact` | For GTI collections, the number of IOC matches in this tenant and, for matched collections, the affected assets and users with UEBA risk score, detections and the matched IOCs. |
+| `ti.ioc.get` | query | `single` | `get_ioc` | Gets one Google Threat Intelligence IOC by resource ID (for example GTI~IOC_TYPE_FILE_HASH_MD5~<hash>), with its associations. |
+| `ti.iocs.find` | query | `bounded` | `find_iocs` | Bulk lookup of up to 1000 hashes (MD5, SHA1, SHA256), IP addresses and domains against Google Threat Intelligence IOCs; results matched by value, with not-found and unsupported values listed. |

@@ -21,6 +21,7 @@ from secops_engine_sdk.engine.facade.soar_settings import SoarSettingsMixin
 from secops_engine_sdk.engine.facade.ingestion import IngestionMixin
 from secops_engine_sdk.engine.facade.tenant import TenantMixin
 from secops_engine_sdk.engine.facade.operations import OperationsMixin
+from secops_engine_sdk.engine.facade.threat_intel import ThreatIntelMixin
 
 
 class SecOpsEngine(
@@ -37,6 +38,7 @@ class SecOpsEngine(
     DataTablesMixin,
     OperationsMixin,
     MitreMixin,
+    ThreatIntelMixin,
     EngineBase,
 ):
     """The central workflow engine exposing high-level SecOps domain capabilities."""

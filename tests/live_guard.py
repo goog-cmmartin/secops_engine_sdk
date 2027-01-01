@@ -37,6 +37,7 @@ READ_ONLY_POST_SUFFIXES = (
     ":countAllCuratedRuleSetDetections",
     ":testFindingsRefinement",
     "/dashboardQueries:execute",
+    "/iocs:find",
     ":runParser",
     ":verifyRuleText",
     ":validateQuery",

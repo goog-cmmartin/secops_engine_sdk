@@ -57,6 +57,7 @@ response actions need a second analyst's approval (Tier 2, IR or SOC Manager).
 - Recurrence of the same root cause within 90 days.
 
 ## 5. Core SDK capabilities
+`incident.scope` (blast radius from resolved identities), `entity.identities.resolve`,
 `case.investigate`, `case.timeline`, `entity.investigate`, `search.udm`,
 `alert.remediation_plan.generate`, `case.remediation_plan.actions.list`,
 `case.remediation_plan.execute`, `case.close`.

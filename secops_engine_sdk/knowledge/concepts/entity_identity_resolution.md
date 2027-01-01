@@ -81,7 +81,8 @@ misses activity recorded under aliases the case never listed.
 5. **Canonical key** by SecOps alias priority (users: SID > email > userid > employee ID >
    product object ID; assets: `asset_id` > hostname > MAC).
 6. **Scope** with `scope_forms(group)`: every alias and case variant, in the fields where it
-   appears.
+   appears. `incident.scope` does this for a whole case: user->hosts, host->users and
+   IP->hosts aggregates with first/last seen, plus counterparts not yet in the case.
 
 ## 5. Cost and quota
 Graph searches long-poll the UDM search API (8-17 s each), so at most 2 run at once;

@@ -85,6 +85,8 @@ from secops_engine_sdk.engine.workflows.case_closure import CaseClosureWorkflow
 from secops_engine_sdk.engine.workflows.case_list import ListCasesWorkflow
 from secops_engine_sdk.engine.workflows.case_search import SearchCasesWorkflow
 from secops_engine_sdk.engine.domain.identity import IdentityResolution
+from secops_engine_sdk.engine.domain.incident import IncidentScope
+from secops_engine_sdk.engine.workflows.incident_scope import IncidentScopeWorkflow
 from secops_engine_sdk.engine.workflows.entity_identity import ResolveIdentitiesWorkflow
 from secops_engine_sdk.engine.workflows.case_triage import (
     CaseTriageWorkflow,
@@ -158,6 +160,7 @@ class CasesMixin:
         "_case_triage_wf": lambda e: CaseTriageWorkflow(e.adapter),
         "_get_case_timeline_wf": lambda e: GetCaseTimelineWorkflow(e.adapter),
         "_resolve_identities_wf": lambda e: ResolveIdentitiesWorkflow(e.investigate_case, e._summarize_entity_wf, e._search_udm_wf),
+        "_incident_scope_wf": lambda e: IncidentScopeWorkflow(e.resolve_case_identities, e.aggregate_udm, e._search_cases_wf, e.investigate_case),
         "_orchestrate_case_triage_wf": lambda e: OrchestrateCaseTriageWorkflow(e.adapter, triage_workflow=e._case_triage_wf),
         "_case_ai_investigate_wf": lambda e: InvestigateCaseWithAIWorkflow(
             e.adapter,
@@ -1348,6 +1351,30 @@ class CasesMixin:
         """
         return self._resolve_identities_wf.execute(case_id=_normalize_case_id(case_id),
                                                    lookback_days=lookback_days, use_ecg=use_ecg)
+
+    @capability(
+        capability_id="incident.scope",
+        name="Scope Incident Blast Radius",
+        description="Builds a case's blast radius from its resolved identities: hosts each user acted on or was targeted on, users on and reaching each host, hosts seen with each IP (first/last seen, event counts, over every alias and case variant), counterparts not yet in the case, open cases sharing identities, and alerts whose playbook waits on a person. Read-only; bounded queries; 7-day window.",
+        category="case",
+        mcp_tool_name="scope_incident",
+        composed=True,
+        uses=("entity.identities.resolve", "search.udm.aggregate", "case.search", "case.investigate"),
+        evidence_path="evidence/incident/scope",
+    )
+    def scope_incident(self, case_id: Union[str, int], lookback_hours: int = 168,
+                       include_related_cases: bool = True) -> IncidentScope:
+        """Blast radius of a case (``incident.scope``).
+
+        Resolves the case's entities into identities, then aggregates telemetry over every
+        alias of each identity (UDM equality is case-sensitive and an event is only findable
+        by the alias written on it). ``new_users`` / ``new_hosts`` are counterparts seen in
+        telemetry that are not identities of the case: the leads for widening the incident.
+        ``lookback_hours`` is capped at 168 (aggregate limit). Expect 30-90 s per case.
+        """
+        return self._incident_scope_wf.execute(case_id=_normalize_case_id(case_id),
+                                               lookback_hours=lookback_hours,
+                                               include_related_cases=include_related_cases)
 
     @capability(
         capability_id="case.timeline",

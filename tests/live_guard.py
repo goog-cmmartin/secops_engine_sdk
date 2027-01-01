@@ -45,6 +45,8 @@ READ_ONLY_POST_SUFFIXES = (
     ":translateUdmQuery",
     "logging.googleapis.com/v2/entries:list",
     ":getIamPolicy",
+    # Verifies the caller's own ADC token (identity.caller); touches no tenant.
+    "oauth2.googleapis.com/tokeninfo",
     # Cancelling a long-running operation the test itself started (UDM search timeout path).
     ":cancel",
 )

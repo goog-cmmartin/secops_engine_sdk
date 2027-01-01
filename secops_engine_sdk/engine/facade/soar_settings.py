@@ -68,12 +68,15 @@ from secops_engine_sdk.engine.workflows.soar_settings import (
     GetSoarWebhookWorkflow,
 )
 from secops_engine_sdk.engine.facade._base import capability
+from secops_engine_sdk.engine.domain.threat_hunt import CallerIdentity
+from secops_engine_sdk.engine.workflows.caller_identity import CallerIdentityWorkflow
 
 
 class SoarSettingsMixin:
     """SOAR platform settings."""
 
     _WORKFLOWS = {
+        "_caller_identity_wf": lambda e: CallerIdentityWorkflow(e.adapter),
         "_search_soar_users_wf": lambda e: SearchSoarUsersWorkflow(e.adapter),
         "_get_soar_user_wf": lambda e: GetSoarUserWorkflow(e.adapter),
         "_list_soc_roles_wf": lambda e: ListSocRolesWorkflow(e.adapter),
@@ -204,6 +207,24 @@ class SoarSettingsMixin:
             query=query if query else None,
             limit=limit,
         )
+
+    @capability(
+        capability_id="identity.caller",
+        name="Who Am I (Caller Identity)",
+        description="Resolves the caller (the verified Application Default Credentials email) or a given email or GUID to its SOAR user: SOAR user GUID (what case assignment and threat hunts expect), full name, SOC roles and environment access. Use it for 'assign to me' and 'my cases'.",
+        category="soar_settings",
+        mcp_tool_name="get_caller_identity",
+        composed=False,
+        kind="query",
+        cardinality="single",
+        evidence_path="evidence/soar_settings/caller_identity",
+    )
+    def get_caller_identity(self, soar_user: Optional[str] = None) -> CallerIdentity:
+        """The caller's SOAR identity, or that of ``soar_user`` (email or GUID). Cached per engine.
+
+        Raises with a clear message when the email cannot be verified or has no SOAR user.
+        """
+        return self._caller_identity_wf.soar_user(soar_user)
 
     @capability(
         capability_id="soar.environment.get",

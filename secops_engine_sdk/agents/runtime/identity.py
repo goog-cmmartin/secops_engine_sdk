@@ -13,16 +13,14 @@ handles (``@name``) are always refused, so an agent can never act as a human.
 """
 
 from dataclasses import dataclass
-import json
 import os
+import urllib.request  # noqa: F401 - kept for callers patching identity.urllib.request
 from typing import Callable, Mapping, Optional
-import urllib.error
-import urllib.parse
-import urllib.request
+
+from secops_engine_sdk.adapters.caller_identity import CallerIdentityError
+from secops_engine_sdk.adapters.caller_identity import adc_verified_email as _adc_verified_email
 
 OPERATOR_ID_ENV_VAR = "SECOPS_OPERATOR_ID"
-TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
-_ADC_SCOPES = ("https://www.googleapis.com/auth/cloud-platform",)
 
 SOURCE_LABELS = {
     "flag": "asserted via --operator",
@@ -59,30 +57,9 @@ def _validate(candidate: str, source: str) -> str:
 def adc_verified_email(timeout: float = 10.0) -> str:
     """Email of the ADC principal, verified by Google's tokeninfo endpoint."""
     try:
-        import google.auth
-        import google.auth.transport.requests
-    except ImportError as exc:  # pragma: no cover - google-auth is a core dependency
-        raise OperatorIdentityError("google-auth is not installed; cannot read ADC.") from exc
-    try:
-        creds, _project = google.auth.default(scopes=list(_ADC_SCOPES))
-        creds.refresh(google.auth.transport.requests.Request())
-    except Exception as exc:  # noqa: BLE001 - any ADC failure means "not verifiable"
-        raise OperatorIdentityError(f"Application Default Credentials unavailable: {exc}") from exc
-    body = urllib.parse.urlencode({"access_token": creds.token}).encode()
-    request = urllib.request.Request(TOKENINFO_URL, data=body, method="POST")
-    try:
-        # Fixed https Google endpoint; the token is sent in the POST body, not the URL.
-        with urllib.request.urlopen(request, timeout=timeout) as resp:  # nosec B310
-            info = json.load(resp)
-    except (urllib.error.URLError, ValueError) as exc:
-        raise OperatorIdentityError(f"Could not verify the ADC identity with Google: {exc}") from exc
-    email = (info.get("email") or "").strip()
-    if not email or str(info.get("email_verified")).lower() != "true":
-        raise OperatorIdentityError(
-            "The ADC token carries no verified email (re-run `gcloud auth application-default login`, "
-            "or pass --operator)."
-        )
-    return email
+        return _adc_verified_email(timeout=timeout)
+    except CallerIdentityError as exc:
+        raise OperatorIdentityError(f"{exc} (or pass --operator)") from exc
 
 
 def resolve_cli_operator(

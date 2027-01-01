@@ -949,6 +949,69 @@
    "__repr__": "(self)"
   }
  },
+ "CallerIdentity": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "email",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "soar_user_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "soar_user_resource",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "full_name",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "soc_roles",
+    "repr": true,
+    "type": "List[typing.Any]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "all_environments",
+    "repr": true,
+    "type": "Union[None, builtins.bool]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "source",
+    "repr": true,
+    "type": "builtins.str"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, email: builtins.str, soar_user_id: builtins.str, soar_user_resource: builtins.str, full_name: builtins.str = '', soc_roles: List[typing.Any] = <factory>, all_environments: Union[None, builtins.bool] = None, source: builtins.str = '') -> None",
+   "__repr__": "(self)"
+  }
+ },
  "CaseAiInvestigationResult": {
   "bases": [
    "object"
@@ -26077,6 +26140,9 @@
    "__repr__": "(self)"
   }
  },
+ "THREAT_HUNT_TARGETS": {
+  "constant": "('campaign', 'actor', 'malware', 'technique', 'tool')"
+ },
  "TdoGenerateResult": {
   "bases": [
    "object"
@@ -26768,6 +26834,209 @@
    "__repr__": "(self)",
    "ingested_log_types": "property",
    "missing_log_types": "property"
+  }
+ },
+ "ThreatHuntRun": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "operation",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "state",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "target_type",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "target",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "environment",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "environment_resource",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "soar_user_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "start_time",
+    "repr": true,
+    "type": "datetime.datetime"
+   },
+   {
+    "init": true,
+    "name": "end_time",
+    "repr": true,
+    "type": "datetime.datetime"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "case_id",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "case_title",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "notes",
+    "repr": true,
+    "type": "List[builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, operation: builtins.str, state: builtins.str, target_type: builtins.str, target: builtins.str, environment: builtins.str, environment_resource: builtins.str, soar_user_id: builtins.str, start_time: datetime.datetime, end_time: datetime.datetime, case_id: Union[None, builtins.str] = None, case_title: builtins.str = '', notes: List[builtins.str] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "ThreatHuntStatus": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "operation",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "state",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "done",
+    "repr": true,
+    "type": "builtins.bool"
+   },
+   {
+    "init": true,
+    "name": "findings",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "case_id",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "case_title",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "case_status",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "case_environment",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "case_resource",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "case_create_time",
+    "repr": true,
+    "type": "Union[None, datetime.datetime]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "alert_count",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "error",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "notes",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, operation: builtins.str, state: builtins.str, done: builtins.bool, findings: builtins.str, case_id: Union[None, builtins.str] = None, case_title: builtins.str = '', case_status: builtins.str = '', case_environment: builtins.str = '', case_resource: builtins.str = '', case_create_time: Union[None, datetime.datetime] = None, alert_count: Union[None, builtins.int] = None, error: Union[None, builtins.str] = None, notes: List[builtins.str] = <factory>, raw: Dict[builtins.str, typing.Any] = <factory>) -> None",
+   "__repr__": "(self)"
   }
  },
  "TimeSeriesData": {

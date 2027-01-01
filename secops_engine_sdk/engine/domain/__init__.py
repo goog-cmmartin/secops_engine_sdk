@@ -478,8 +478,18 @@ from secops_engine_sdk.engine.domain.threat_intel import (
     ThreatCollectionFilter,
     ThreatAssessmentItem,
 )
+from secops_engine_sdk.engine.domain.threat_hunt import (
+    THREAT_HUNT_TARGETS,
+    CallerIdentity,
+    ThreatHuntRun,
+    ThreatHuntStatus,
+)
 
 __all__ = [
+    "THREAT_HUNT_TARGETS",
+    "CallerIdentity",
+    "ThreatHuntRun",
+    "ThreatHuntStatus",
     "AffectedEntity",
     "EmergingThreatsAssessment",
     "ThreatAssessmentItem",

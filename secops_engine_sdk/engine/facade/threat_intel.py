@@ -1,5 +1,6 @@
 """Engine mixin: Emerging Threats (GTI threat collections), coverage and IOCs."""
 
+from datetime import datetime
 from typing import List, Optional
 
 from secops_engine_sdk.engine.domain.threat_intel import (
@@ -13,7 +14,9 @@ from secops_engine_sdk.engine.domain.threat_intel import (
     ThreatCollectionBatch,
     ThreatCollectionFilter,
 )
+from secops_engine_sdk.engine.domain.threat_hunt import ThreatHuntRun, ThreatHuntStatus
 from secops_engine_sdk.engine.facade._base import capability
+from secops_engine_sdk.engine.workflows.threat_hunt import DEFAULT_ENVIRONMENT, ThreatHuntWorkflow
 from secops_engine_sdk.engine.workflows.emerging_threats_assess import AssessEmergingThreatsWorkflow
 from secops_engine_sdk.engine.workflows.threat_intel import ThreatIntelWorkflows
 
@@ -24,7 +27,49 @@ class ThreatIntelMixin:
     _WORKFLOWS = {
         "_threat_intel_wf": lambda e: ThreatIntelWorkflows(e.adapter, get_curated_rule=e.get_curated_rule),
         "_assess_emerging_threats_wf": lambda e: AssessEmergingThreatsWorkflow(e._threat_intel_wf, e._search_cases_wf),
+        "_threat_hunt_wf": lambda e: ThreatHuntWorkflow(e.adapter, e._threat_intel_wf, e._caller_identity_wf,
+                                                        e.search_environments),
     }
+
+    @capability(
+        capability_id="ti.threat_hunt.run",
+        name="Run Threat Hunt",
+        description="Starts a Gemini threat hunt for a campaign (alias or GTI ID), threat actor, malware, MITRE technique or tool over a time window, in a SOAR environment (default 'Default Environment') as a SOAR user (default the caller). Creates a SOAR case at once; the hunt runs 1-2 hours. Returns the operation and case; poll ti.threat_hunt.get.",
+        category="threat_intelligence",
+        mcp_tool_name="run_threat_hunt",
+        composed=False,
+        side_effects=["create_case", "run_threat_hunt"],
+        evidence_path="evidence/threat_intel/threat_hunt_run",
+    )
+    def run_threat_hunt(self, target_type: str, target: str, environment: str = DEFAULT_ENVIRONMENT,
+                        soar_user: Optional[str] = None, days: int = 7, start_time: Optional[datetime] = None,
+                        end_time: Optional[datetime] = None, confirm: bool = False) -> ThreatHuntRun:
+        """Starts a threat hunt. ``confirm=True`` is required.
+
+        ``target_type`` is campaign, actor, malware, technique or tool. ``environment`` is a SOAR
+        environment name, ID or alias: it decides where the hunt's case is created.
+        ``soar_user`` (email or GUID) defaults to the caller's SOAR user. The window is the last
+        ``days`` days, or ``start_time``/``end_time`` (timezone-aware). Waits up to 2 minutes
+        for the case, not for the hunt.
+        """
+        return self._threat_hunt_wf.run(target_type=target_type, target=target, environment=environment,
+                                        soar_user=soar_user, days=days, start_time=start_time,
+                                        end_time=end_time, confirm=confirm)
+
+    @capability(
+        capability_id="ti.threat_hunt.get",
+        name="Get Threat Hunt",
+        description="Gets a threat hunt's state (RUNNING, SUCCEEDED, FAILED), its SOAR case and the case's alert count; a finished hunt with no alerts is reported as 'no findings'.",
+        category="threat_intelligence",
+        mcp_tool_name="get_threat_hunt",
+        composed=False,
+        kind="query",
+        cardinality="single",
+        evidence_path="evidence/threat_intel/threat_hunt",
+    )
+    def get_threat_hunt(self, operation: str) -> ThreatHuntStatus:
+        """A hunt by operation ID (``th-<n>``) or resource name."""
+        return self._threat_hunt_wf.get(operation)
 
     @capability(
         capability_id="ti.emerging_threats.assess",

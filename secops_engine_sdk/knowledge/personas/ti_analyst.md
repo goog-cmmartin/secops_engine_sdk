@@ -7,6 +7,7 @@ scope:
 authority_level: L2_OPERATIONS
 primary_tasks: []
 agent_writes:
+- ti.threat_hunt.run
 - data_table.add_rows
 status: stable
 description: "Decides which threats apply to the organisation and turns intel into actionable indicators and hypotheses."
@@ -40,7 +41,8 @@ triage & investigation (context on actors and indicators).
 - **Agent autonomous scope:** all Emerging Threats reads (campaigns, reports, operations,
   tenant impact, coverage, GTI IOC lookups, actor and malware profiles), IoC match search,
   entity correlation, MITRE threat profile and coverage lookups, TDO generation; adding
-  rows to data tables for custom IOC watch lists (`agent_writes`).
+  rows to data tables for custom IOC watch lists and starting threat hunts on campaigns,
+  actors, malware or techniques (`agent_writes`).
 - **Approval required:** creating or changing rules that use those data tables.
 - See `concept.emerging_threats` for the filter and ID traps.
 
@@ -53,4 +55,5 @@ triage & investigation (context on actors and indicators).
 `ti.collections.tenant_impact`, `ti.collection.coverage`, `ti.iocs.find`, `ti.ioc.get`,
 `ti.association.get`, `ti.collections.related`, `ioc.search_enterprise`,
 `entity.investigate`, `mitre.list_threat_profiles`, `mitre.analyze_coverage`,
-`detection.tdo.generate`, `data_table.add_rows`.
+`detection.tdo.generate`, `data_table.add_rows`, `ti.threat_hunt.run`, `ti.threat_hunt.get`,
+`identity.caller`.

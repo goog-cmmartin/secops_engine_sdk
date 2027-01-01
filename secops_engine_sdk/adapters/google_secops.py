@@ -23,6 +23,7 @@ from secops_engine_sdk.adapters.areas.soar_settings import SoarSettingsApi
 from secops_engine_sdk.adapters.areas.data_tables import DataTablesApi
 from secops_engine_sdk.adapters.areas.rules import RulesApi
 from secops_engine_sdk.adapters.areas.operations import OperationsApi
+from secops_engine_sdk.adapters.areas.threat_intel import ThreatIntelApi
 
 __all__ = [
     "GoogleSecOpsAdapter",
@@ -46,5 +47,6 @@ class GoogleSecOpsAdapter(
     DataTablesApi,
     RulesApi,
     OperationsApi,
+    ThreatIntelApi,
 ):
     """Google SecOps (Chronicle SIEM + SOAR) REST adapter, composed from per-area mixins."""

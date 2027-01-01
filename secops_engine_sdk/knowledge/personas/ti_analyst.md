@@ -6,6 +6,8 @@ scope:
 - secops_siem
 authority_level: L2_OPERATIONS
 primary_tasks: []
+agent_writes:
+- data_table.add_rows
 status: stable
 description: "Decides which threats apply to the organisation and turns intel into actionable indicators and hypotheses."
 generated:
@@ -34,16 +36,20 @@ triage & investigation (context on actors and indicators).
 - **Monthly:** review threat profiles against MITRE coverage.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
-- **Agent autonomous scope:** IoC match search, entity correlation, MITRE threat
-  profile and coverage lookups, TDO generation.
-- **Approval required:** publishing indicators to data tables used by rules.
-- Known gap: the SDK's threat intelligence coverage is thin (no GTI lookups, no bulk
-  IOC correlation).
+- **Agent autonomous scope:** all Emerging Threats reads (campaigns, reports, operations,
+  tenant impact, coverage, GTI IOC lookups, actor and malware profiles), IoC match search,
+  entity correlation, MITRE threat profile and coverage lookups, TDO generation; adding
+  rows to data tables for custom IOC watch lists (`agent_writes`).
+- **Approval required:** creating or changing rules that use those data tables.
+- See `concept.emerging_threats` for the filter and ID traps.
 
 ## 4. Key Metrics Owned
 - Time from intel publication to tenant applicability verdict.
 - Share of priority threats with detection coverage.
 
 ## 5. Core SDK capabilities
-`ioc.search_enterprise`, `entity.investigate`, `mitre.list_threat_profiles`,
-`mitre.analyze_coverage`, `detection.tdo.generate`, `data_table.add_rows`.
+`ti.collections.list`, `ti.collections.filters`, `ti.collection.get`,
+`ti.collections.tenant_impact`, `ti.collection.coverage`, `ti.iocs.find`, `ti.ioc.get`,
+`ti.association.get`, `ti.collections.related`, `ioc.search_enterprise`,
+`entity.investigate`, `mitre.list_threat_profiles`, `mitre.analyze_coverage`,
+`detection.tdo.generate`, `data_table.add_rows`.

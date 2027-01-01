@@ -183,8 +183,34 @@ def _extract_error_message(error_body: str) -> str:
     if isinstance(err_json, dict):
         err = err_json.get("error")
         if isinstance(err, dict) and err.get("message"):
-            return str(err["message"])
+            message = str(err["message"])
+            causes = _error_detail_causes(err.get("details"))
+            return f"{message} ({'; '.join(causes)})" if causes else message
     return error_body
+
+
+def _error_detail_causes(details: Any) -> List[str]:
+    """Readable causes from google.rpc error details (DebugInfo, ErrorInfo, BadRequest).
+
+    The top-level message is often generic ("Request contains an invalid argument."); the
+    actual cause ("environment is required") is only in the details.
+    """
+    causes: List[str] = []
+    for d in details if isinstance(details, list) else []:
+        if not isinstance(d, dict):
+            continue
+        kind = str(d.get("@type", "")).rsplit(".", 1)[-1]
+        if kind == "DebugInfo" and d.get("detail"):
+            causes.append(str(d["detail"]).replace("[ORIGINAL ERROR] ", "")[:300])
+        elif kind == "ErrorInfo" and d.get("reason"):
+            meta = d.get("metadata") or {}
+            extra = ", ".join(f"{k}={v}" for k, v in list(meta.items())[:4]) if isinstance(meta, dict) else ""
+            causes.append(f"reason {d['reason']}" + (f" ({extra})" if extra else ""))
+        elif kind == "BadRequest":
+            for v in d.get("fieldViolations") or []:
+                if isinstance(v, dict) and (v.get("field") or v.get("description")):
+                    causes.append(f"{v.get('field', '')}: {v.get('description', '')}".strip(": "))
+    return [c for i, c in enumerate(causes) if c and c not in causes[:i]]
 
 
 def _parse_retry_after(header_val: Optional[str]) -> Optional[float]:

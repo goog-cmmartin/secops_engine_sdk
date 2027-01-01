@@ -19,6 +19,8 @@ agent_writes:
 - case.comment
 - case.assign
 - case.evidence.attach
+- case.close
+- case.reopen
 status: stable
 description: "First-line analyst who triages the case queue and decides what is real."
 generated:
@@ -49,9 +51,11 @@ intelligence and detection engineering (feedback on rule usefulness).
 ## 3. Safety Guardrails & Autonomy Boundaries
 - **Agent autonomous scope:** all reads, plus the triage writes in `agent_writes`:
   generating the Gemini case summary and alert recommendation, triage comments and stage
-  updates, assignment, and attaching correlated evidence. `build_persona_toolset(engine,
+  updates, assignment, attaching correlated evidence, and closing cases (with the
+  closure reason and root cause validated against the tenant, a confirmation gate above
+  10 cases, and state read back afterwards). `case.reopen` undoes a mistaken closure. `build_persona_toolset(engine,
   "tier1_analyst")` builds exactly this toolset.
-- **Approval required:** closing cases (not in `agent_writes`), and any response action.
+- **Approval required:** any response action (remediation, containment, manual actions).
   `dry_run=True` on the AI investigation makes no writes.
 
 ## 4. Key Metrics Owned

@@ -49,12 +49,12 @@ class PersonaToolset(unittest.TestCase):
         with self.assertRaises(KeyError):
             build_registry_toolset(_engine(), allowed_mutations=["case.nope"])
 
-    def test_tier1_persona_gets_triage_writes_but_not_close_or_response(self) -> None:
+    def test_tier1_persona_gets_triage_writes_and_close_but_not_response(self) -> None:
         names = _names(build_persona_toolset(_engine(), "tier1_analyst"))
         for cap in ("case.triage", "case.orchestrate_triage", "case.get_summary", "case.related_by_entity",
-                    "case.detection.correlate", "case.ai_investigate", "case.comment", "case.assign"):
+                    "case.detection.correlate", "case.ai_investigate", "case.comment", "case.assign", "case.close", "case.reopen"):
             self.assertIn(cap, names)
-        for cap in ("case.close", "alert.enrich", "case.remediation_plan.execute"):
+        for cap in ("alert.enrich", "case.remediation_plan.execute", "alert.remediation_plan.generate"):
             self.assertNotIn(cap, names)
 
     def test_tier2_adds_enrichment_and_investigation_trigger(self) -> None:
@@ -149,6 +149,49 @@ class CorrelateDefault(unittest.TestCase):
         import inspect
 
         self.assertIs(inspect.signature(SecOpsEngine.correlate_silent_detections).parameters["post_wall_comment"].default, False)
+
+
+class TriageWritesAreValidatedAndNonFatal(unittest.TestCase):
+    def _wf(self, stages):
+        from secops_engine_sdk.engine.workflows.case_triage import CaseTriageWorkflow
+
+        adapter = MagicMock()
+        adapter.list_case_stage_definitions.return_value = {"caseStageDefinitions": [{"displayName": s} for s in stages]}
+        wf = CaseTriageWorkflow(adapter=adapter)
+        inv = CaseInvestigation(case_id="1", name="cases/1", display_name="c", status=CaseStatus.OPEN,
+                                priority=CasePriority.CRITICAL, stage="Analysis", create_time=None, update_time=None,
+                                assignee=None, alert_count=0)
+        wf.investigate_workflow = MagicMock(**{"execute.return_value": inv})
+        return wf, adapter
+
+    def test_undefined_stage_is_skipped_with_reason(self) -> None:
+        wf, adapter = self._wf(["Triage", "Analysis", "Contain"])
+        res = wf.execute("1", fetch_summary=False, search_precedents=False, include_tina=False, apply_stage_update=True)
+        adapter.update_case.assert_not_called()
+        self.assertIn("not a case stage on this tenant", res.write_errors["stage_update"])
+        self.assertEqual(res.stage, "Analysis")
+
+    def test_defined_stage_uses_tenant_spelling(self) -> None:
+        wf, adapter = self._wf(["triage", "INVESTIGATION"])
+        res = wf.execute("1", fetch_summary=False, search_precedents=False, include_tina=False, apply_stage_update=True)
+        adapter.update_case.assert_called_once_with(case_id="1", updates={"stage": "INVESTIGATION"}, update_mask="stage")
+        self.assertEqual((res.stage, res.write_errors), ("INVESTIGATION", {}))
+
+    def test_comment_failure_keeps_the_assessment(self) -> None:
+        wf, adapter = self._wf([])
+        adapter.create_case_comment.side_effect = RuntimeError("HTTP 500")
+        res = wf.execute("1", fetch_summary=False, search_precedents=False, include_tina=False, post_comment=True)
+        self.assertIn("HTTP 500", res.write_errors["comment"])
+        self.assertTrue(res.triage_summary)
+
+
+class PriorityFilters(unittest.TestCase):
+    def test_unknown_priority_raises_before_any_call(self) -> None:
+        from secops_engine_sdk.engine.facade._helpers import _filter_priorities
+
+        self.assertEqual(_filter_priorities(["low", CasePriority.HIGH]), ["LOW", "HIGH"])
+        with self.assertRaises(ValueError):
+            _filter_priorities(["INFO"])
 
 
 if __name__ == "__main__":

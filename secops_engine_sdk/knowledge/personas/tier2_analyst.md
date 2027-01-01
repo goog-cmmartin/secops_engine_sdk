@@ -18,6 +18,8 @@ agent_writes:
 - case.comment
 - case.assign
 - case.evidence.attach
+- case.close
+- case.reopen
 - investigation.trigger
 - alert.enrich
 status: stable
@@ -47,9 +49,9 @@ response and threat intelligence.
 - **Daily:** review cases reopened or regrouped overnight.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
-- **Agent autonomous scope:** all reads, the Tier 1 triage writes, plus triggering a
+- **Agent autonomous scope:** all reads, the Tier 1 writes (including closing cases), plus triggering a
   Gemini investigation and running enrichment actions (`agent_writes`).
-- **Approval required:** closing cases, declaring an incident, any response action.
+- **Approval required:** declaring an incident, any response action.
 
 ## 4. Key Metrics Owned
 - Time to verdict on escalated cases.

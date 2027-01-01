@@ -637,6 +637,8 @@ class CaseTriageAssessment:
     timeline: Optional[CaseTimeline] = None
     # Latest Gemini investigation per alert (empty when include_tina=False).
     tina_verdicts: List[AlertTinaVerdict] = field(default_factory=list)
+    # Requested writes that did not happen: {"stage_update": reason, "comment": reason}.
+    write_errors: Dict[str, str] = field(default_factory=dict)
 
     @property
     def verdict(self) -> TriageVerdict:

@@ -39,7 +39,6 @@ from secops_engine_sdk.engine.domain import (
     TinaInvestigation,
     TinaInvestigationBatch,
     TinaTriggerResult,
-    coerce_case_priority,
 )
 from secops_engine_sdk.engine.workflows.alert_enrichment import (
     ListEnrichmentActionsWorkflow,
@@ -105,7 +104,7 @@ from secops_engine_sdk.engine.workflows.related_cases_by_entity import (
     RelatedCasesByEntityWorkflow,
 )
 from secops_engine_sdk.engine.facade._base import capability
-from secops_engine_sdk.engine.facade._helpers import _normalize_case_id, _resolve_case_alert_name
+from secops_engine_sdk.engine.facade._helpers import _filter_priorities, _normalize_case_id, _resolve_case_alert_name
 
 
 class CasesMixin:
@@ -1113,7 +1112,7 @@ class CasesMixin:
         if isinstance(query, CaseSearchQuery):
             return self._search_cases_wf.execute(query)
         norm_priorities = [priorities] if isinstance(priorities, (str, CasePriority)) else (priorities or [])
-        p_strings = [coerce_case_priority(p).value for p in norm_priorities]
+        p_strings = _filter_priorities(norm_priorities)
         norm_tags = [tags] if isinstance(tags, str) else (tags or [])
         norm_stages = [stages] if isinstance(stages, str) else (stages or [])
         norm_envs = [environments] if isinstance(environments, str) else (environments or [])
@@ -1380,7 +1379,7 @@ class CasesMixin:
             norm_case_ids = None
 
         norm_priorities = [priorities] if isinstance(priorities, (str, CasePriority)) else (priorities or [])
-        p_strings = [coerce_case_priority(p).value for p in norm_priorities] if priorities is not None else None
+        p_strings = _filter_priorities(norm_priorities) if priorities is not None else None
         norm_tags = [tags] if isinstance(tags, str) else tags
         norm_stages = [stages] if isinstance(stages, str) else stages
         norm_envs = [environments] if isinstance(environments, str) else environments

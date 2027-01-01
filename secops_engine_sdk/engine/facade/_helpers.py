@@ -1,7 +1,7 @@
 """Small helpers shared by engine mixins."""
 
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Tuple, Union
+from typing import Any, List, Optional, Tuple, Union
 
 
 def _normalize_case_id(case_id: Union[str, int]) -> str:
@@ -61,3 +61,18 @@ def _resolve_case_alert_name(
             f"case_id and alert_id must be numeric SOAR IDs (got case_id={case_id!r}, alert_id={alert_id!r}). {hint}"
         )
     return f"cases/{case}/caseAlerts/{alert}"
+
+
+_FILTER_PRIORITIES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+
+
+def _filter_priorities(values: Any) -> List[str]:
+    """Validates case priority filters. Unrecognised values raise instead of being sent
+    as UNKNOWN, which the case search API rejects with HTTP 400."""
+    out: List[str] = []
+    for v in values or []:
+        name = str(getattr(v, "value", v)).strip().upper()
+        if name not in _FILTER_PRIORITIES:
+            raise ValueError(f"Priority filter {v!r} is not a case priority; use one of {', '.join(_FILTER_PRIORITIES)}.")
+        out.append(name)
+    return out

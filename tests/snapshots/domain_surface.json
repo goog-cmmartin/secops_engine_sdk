@@ -3436,11 +3436,18 @@
     "name": "tina_verdicts",
     "repr": true,
     "type": "List[AlertTinaVerdict]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "write_errors",
+    "repr": true,
+    "type": "Dict[str, str]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, case_id: str, title: str, priority: CasePriority, status: CaseStatus, stage: str, is_closed: bool = False, is_incident: bool = False, alert_count: int = 0, highest_alert_priority: str = 'UNKNOWN', suspicious_entity_count: int = 0, suspicious_entities: List[str] = <factory>, comment_count: int = 0, latest_comment: Optional[str] = None, triage_verdict: TriageVerdict = <TriageVerdict.STANDARD_TRIAGE: 'STANDARD_TRIAGE'>, triage_summary: str = '', recommended_actions: List[str] = <factory>, suggested_agent_prompt: str = '', assigned_user: Optional[str] = None, create_time: Optional[datetime] = None, update_time: Optional[datetime] = None, environment: str = '', tags: List[str] = <factory>, raw_case: Dict[str, Any] = <factory>, investigation: Optional[CaseInvestigation] = None, gemini_summary: Optional[CaseSummary] = None, precedent_summary: Optional[CasePrecedentSummary] = None, is_novel: bool = False, is_repeat: bool = False, prior_case_count: int = 0, suggested_stage_transition: Optional[str] = None, alert_playbook_statuses: List[AlertPlaybookStatus] = <factory>, timeline: Optional[CaseTimeline] = None, tina_verdicts: List[AlertTinaVerdict] = <factory>) -> None",
+   "__init__": "(self, case_id: str, title: str, priority: CasePriority, status: CaseStatus, stage: str, is_closed: bool = False, is_incident: bool = False, alert_count: int = 0, highest_alert_priority: str = 'UNKNOWN', suspicious_entity_count: int = 0, suspicious_entities: List[str] = <factory>, comment_count: int = 0, latest_comment: Optional[str] = None, triage_verdict: TriageVerdict = <TriageVerdict.STANDARD_TRIAGE: 'STANDARD_TRIAGE'>, triage_summary: str = '', recommended_actions: List[str] = <factory>, suggested_agent_prompt: str = '', assigned_user: Optional[str] = None, create_time: Optional[datetime] = None, update_time: Optional[datetime] = None, environment: str = '', tags: List[str] = <factory>, raw_case: Dict[str, Any] = <factory>, investigation: Optional[CaseInvestigation] = None, gemini_summary: Optional[CaseSummary] = None, precedent_summary: Optional[CasePrecedentSummary] = None, is_novel: bool = False, is_repeat: bool = False, prior_case_count: int = 0, suggested_stage_transition: Optional[str] = None, alert_playbook_statuses: List[AlertPlaybookStatus] = <factory>, timeline: Optional[CaseTimeline] = None, tina_verdicts: List[AlertTinaVerdict] = <factory>, write_errors: Dict[str, str] = <factory>) -> None",
    "__repr__": "(self)",
    "display_name": "property",
    "id": "property",

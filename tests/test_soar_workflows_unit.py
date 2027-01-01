@@ -42,6 +42,8 @@ class TestSoarWorkflowsUnit(unittest.TestCase):
     def test_case_triage_apply_stage_update_and_naive_comment_timestamps(self):
         """CaseTriageWorkflow.execute passes updates dict to update_case and sorts naive/aware comments."""
         adapter = MagicMock()
+        # Stage updates are checked against the tenant's stage definitions first.
+        adapter.list_case_stage_definitions.return_value = {"caseStageDefinitions": [{"displayName": "Incident"}]}
         wf = CaseTriageWorkflow(adapter=adapter)
         inv = CaseInvestigation(
             case_id="101",

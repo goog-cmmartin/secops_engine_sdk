@@ -257,3 +257,28 @@ class RulesApi(AdapterTransport):
                                                body={"threatDetectionOpportunity": tdo}, timeout=self.DE_TIMEOUT_S),
                                  "generate_rules")
 
+    # -------------------------------------------------------------------------
+    # Retrohunts (public v1): run a rule version over historical data
+    # -------------------------------------------------------------------------
+
+    def _v1_rule_path(self, rule_id: str) -> str:
+        rid = self._encode_segment(rule_id, "rule_id")
+        return f"/v1/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/rules/{rid}"
+
+    def create_retrohunt(self, rule_id: str, start_time: str, end_time: str) -> Dict[str, Any]:
+        """Starts a retrohunt (long-running operation ``operations/oh_<id>``)."""
+        body = {"processInterval": {"startTime": start_time, "endTime": end_time}}
+        res = self._request("POST", f"{self._v1_rule_path(rule_id)}/retrohunts", body=body)
+        return res if isinstance(res, dict) else {}
+
+    def get_retrohunt(self, rule_id: str, retrohunt_id: str) -> Dict[str, Any]:
+        rh = self._encode_segment(retrohunt_id, "retrohunt_id")
+        res = self._request("GET", f"{self._v1_rule_path(rule_id)}/retrohunts/{rh}")
+        return res if isinstance(res, dict) else {}
+
+    def list_retrohunts(self, rule_id: str, page_size: int = 50, page_token: Optional[str] = None) -> Dict[str, Any]:
+        params: Dict[str, Any] = {"pageSize": page_size}
+        if page_token:
+            params["pageToken"] = page_token
+        res = self._request("GET", f"{self._v1_rule_path(rule_id)}/retrohunts", params=params)
+        return res if isinstance(res, dict) else {}

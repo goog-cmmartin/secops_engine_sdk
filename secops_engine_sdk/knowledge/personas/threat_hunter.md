@@ -41,8 +41,10 @@ intelligence and detection engineering.
   (`ti.threat_hunt.run`, `agent_writes`: it creates a SOAR case and reads data only).
 - **Approval required:** creating or enabling rules, writing to data tables, attaching
   evidence to cases.
-- Known gaps: no retrohunt, no UEBA risk or watchlist hunting, no free-form threat
-  intel enrichment outside an alert.
+- `rule.retrohunt.run` (testing a hunt-derived rule over history) needs approval: on an
+  alerting rule its detections can raise alerts.
+- Known gaps: no risk-score listing (no public API); watchlists deliberately excluded
+  (see docs/MCP_PARITY.md).
 
 ## 4. Key Metrics Owned
 - Hunts completed and hunts that produced a detection or case.

@@ -8,6 +8,17 @@ scope:
 authority_level: L1_TRIAGE
 primary_tasks:
 - task.tier1_analyst.triage_high_priority_cases
+agent_writes:
+- case.triage
+- case.orchestrate_triage
+- case.get_summary
+- case.related_by_entity
+- case.detection.correlate
+- case.ai_investigate
+- case_alert.get_recommendation
+- case.comment
+- case.assign
+- case.evidence.attach
 status: stable
 description: "First-line analyst who triages the case queue and decides what is real."
 generated:
@@ -36,10 +47,12 @@ intelligence and detection engineering (feedback on rule usefulness).
   investigation verdict, close benign cases with reason and root cause, escalate the rest.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
-- **Agent autonomous scope:** read cases, alerts, entities, timelines and Gemini
-  investigations; run triage assessments; search UDM.
-- **Approval required:** closing Critical cases, closing more than 10 cases at once
-  (`confirm=True`), and any response action.
+- **Agent autonomous scope:** all reads, plus the triage writes in `agent_writes`:
+  generating the Gemini case summary and alert recommendation, triage comments and stage
+  updates, assignment, and attaching correlated evidence. `build_persona_toolset(engine,
+  "tier1_analyst")` builds exactly this toolset.
+- **Approval required:** closing cases (not in `agent_writes`), and any response action.
+  `dry_run=True` on the AI investigation makes no writes.
 
 ## 4. Key Metrics Owned
 - Time to triage (case created → first analyst action).

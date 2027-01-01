@@ -151,7 +151,7 @@ class TestSoarWorkflowsUnit(unittest.TestCase):
         wf.search_udm_workflow = MagicMock()
         wf.search_udm_workflow.execute.return_value = SearchSession(received_count=3)
 
-        result = wf.execute(case_id="500", dry_run=True)
+        result = wf.execute(case_id="500")  # summary feeds the hunt; a dry run skips it
         self.assertIn("44d88612fea8a8f36de82e1278abb02f", result.extracted_hashes)
         self.assertEqual(result.hunt_results.get("44d88612fea8a8f36de82e1278abb02f"), 3)
         self.assertEqual(result.hunt_results.get("198.51.100.7"), 3)

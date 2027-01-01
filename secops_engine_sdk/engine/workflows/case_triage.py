@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from secops_engine_sdk.engine.domain import (
     AlertPlaybookStatus,
+    AlertTinaVerdict,
     CaseInvestigation,
     CasePrecedentSummary,
     CasePriority,
@@ -27,6 +28,10 @@ from secops_engine_sdk.engine.workflows.case_actions import GetCaseSummaryWorkfl
 from secops_engine_sdk.engine.workflows.case_investigation import InvestigateCaseWorkflow
 from secops_engine_sdk.engine.workflows.case_search import SearchCasesWorkflow
 from secops_engine_sdk.engine.workflows.correlate_silent_detections import is_noisy_entity
+from secops_engine_sdk.engine.workflows.tina_investigation import (
+    GetAlertLatestTinaInvestigationWorkflow,
+    resolve_siem_alert_id,
+)
 
 # Precedent search runs one legacy case search per entity, a low-QPS endpoint (field report:
 # ~45 CVE entities from asset enrichment gave 42 s and ~22 HTTP 429 retries). Only observable
@@ -359,6 +364,39 @@ def _analyze_precedents(
     )
 
 
+# Gemini investigation lookups per triage: one read per alert, capped for very large cases.
+MAX_TINA_ALERTS = 10
+_TINA_TRUSTED_CONFIDENCE = ("HIGH_CONFIDENCE", "MEDIUM_CONFIDENCE")
+
+
+def _fetch_tina_verdicts(alerts: List[Any], tina_workflow: Any) -> List[AlertTinaVerdict]:
+    """Latest Gemini investigation verdict for up to MAX_TINA_ALERTS case alerts.
+
+    Lookup failures are recorded per alert in ``error``; they never raise.
+    """
+    out: List[AlertTinaVerdict] = []
+    for alert in alerts[:MAX_TINA_ALERTS]:
+        item = AlertTinaVerdict(case_alert_id=getattr(alert, "case_alert_id", None))
+        try:
+            item.siem_alert_id = resolve_siem_alert_id(alert)
+        except ValueError as exc:
+            item.error = str(exc)
+            out.append(item)
+            continue
+        try:
+            inv = tina_workflow.execute(item.siem_alert_id)
+        except Exception as exc:  # recorded, not hidden
+            item.error = f"{type(exc).__name__}: {exc}"
+        else:
+            if inv is not None:
+                item.verdict = inv.verdict
+                item.confidence = inv.confidence
+                item.summary = inv.summary or ""
+                item.investigation_name = inv.name
+        out.append(item)
+    return out
+
+
 def _derive_verdict_and_recommendations(
     status: CaseStatus,
     priority: CasePriority,
@@ -369,6 +407,7 @@ def _derive_verdict_and_recommendations(
     precedent_summary: Optional[CasePrecedentSummary] = None,
     gemini_summary: Optional[CaseSummary] = None,
     alert_playbook_statuses: Optional[List[AlertPlaybookStatus]] = None,
+    tina_verdicts: Optional[List[AlertTinaVerdict]] = None,
 ) -> Tuple[TriageVerdict, str, List[str], Optional[str]]:
     """Calculates deterministic triage verdict, summary, recommendations, and suggested stage."""
     if is_closed or status == CaseStatus.CLOSED:
@@ -474,6 +513,42 @@ def _derive_verdict_and_recommendations(
         summary = f"Standard triage queue: {alert_count} alert(s) under observation."
         recs.append("Review case context and assign to active analyst queue.")
         suggested_stage = "Investigation"
+
+    # Gemini investigation (TINA) verdicts: the strongest per-alert signal available.
+    if tina_verdicts:
+        investigated = [v for v in tina_verdicts if v.verdict]
+        true_pos = [v for v in investigated if v.verdict == "TRUE_POSITIVE" and v.confidence in _TINA_TRUSTED_CONFIDENCE]
+        false_pos = [v for v in investigated if v.verdict == "FALSE_POSITIVE" and v.confidence == "HIGH_CONFIDENCE"]
+        if true_pos:
+            lead = true_pos[0]
+            if verdict not in (
+                TriageVerdict.CRITICAL_ESCALATION,
+                TriageVerdict.CONTAINMENT_REQUIRED,
+                TriageVerdict.REPEAT_ACTIVE_CAMPAIGN,
+            ):
+                verdict = TriageVerdict.CRITICAL_ESCALATION if is_critical else TriageVerdict.HIGH_PRIORITY_INVESTIGATION
+                suggested_stage = "Incident" if is_critical else "Investigation"
+            summary = (
+                f"Gemini investigation: TRUE_POSITIVE ({lead.confidence}) on {len(true_pos)} of "
+                f"{len(tina_verdicts)} alert(s) checked. {lead.summary[:400]}".rstrip() + f" {summary}"
+            )
+            recs.insert(0, "Gemini investigation confirmed a true positive: escalate to Tier 2 / IR with the investigation attached.")
+        elif investigated and len(false_pos) == len(tina_verdicts) and not has_suspicious_ents and not has_active_incident_precedents:
+            verdict = TriageVerdict.LIKELY_FALSE_POSITIVE
+            summary = (
+                f"Gemini investigation rated all {len(false_pos)} alert(s) checked FALSE_POSITIVE (HIGH_CONFIDENCE). "
+                f"{false_pos[0].summary[:300]}".rstrip()
+            )
+            recs.insert(0, "Review the Gemini investigation; if the evidence agrees, close as Not Malicious (closing needs analyst approval).")
+        elif investigated:
+            mix = ", ".join(f"{v.verdict}/{v.confidence}" for v in investigated)
+            summary = f"Gemini investigation verdicts (not conclusive): {mix}. {summary}"
+        else:
+            failed = [v for v in tina_verdicts if v.error]
+            if failed:
+                recs.append(f"Gemini investigation lookup failed for {len(failed)} alert(s): {failed[0].error}")
+            else:
+                recs.append("No Gemini investigation exists for these alerts; trigger one (investigation.trigger) if needed.")
 
     # Incorporate SOAR Playbook status recommendations
     if alert_playbook_statuses:
@@ -611,6 +686,7 @@ class CaseTriageWorkflow:
         search_workflow: Optional[SearchCasesWorkflow] = None,
         investigate_workflow: Optional[InvestigateCaseWorkflow] = None,
         case_summary_workflow: Optional[GetCaseSummaryWorkflow] = None,
+        tina_workflow: Optional[GetAlertLatestTinaInvestigationWorkflow] = None,
     ):
         if adapter is None:
             from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
@@ -619,6 +695,7 @@ class CaseTriageWorkflow:
         self.search_workflow = search_workflow or SearchCasesWorkflow(self.adapter)
         self.investigate_workflow = investigate_workflow or InvestigateCaseWorkflow(self.adapter)
         self.case_summary_workflow = case_summary_workflow or GetCaseSummaryWorkflow(self.adapter)
+        self.tina_workflow = tina_workflow or GetAlertLatestTinaInvestigationWorkflow(self.adapter)
 
     def execute(
         self,
@@ -628,8 +705,13 @@ class CaseTriageWorkflow:
         summary_timeout_sec: float = 15.0,
         apply_stage_update: bool = False,
         post_comment: bool = False,
+        include_tina: bool = True,
     ) -> CaseTriageAssessment:
-        """Executes full analyst triage workflow for a single specific case."""
+        """Executes full analyst triage workflow for a single specific case.
+
+        ``include_tina`` (read-only) folds each alert's latest Gemini investigation verdict
+        into the triage verdict and summary.
+        """
         if not case_id or not str(case_id).strip():
             raise ValueError("case_id must be a non-empty string.")
 
@@ -710,6 +792,10 @@ class CaseTriageWorkflow:
             for a in alerts
         ]
 
+        tina_verdicts: List[AlertTinaVerdict] = (
+            _fetch_tina_verdicts(alerts, self.tina_workflow) if include_tina and not is_closed else []
+        )
+
         # Synthesize chronological case timeline
         case_timeline = build_case_timeline(inv)
 
@@ -724,6 +810,7 @@ class CaseTriageWorkflow:
             precedent_summary=precedent_summary,
             gemini_summary=gemini_summary,
             alert_playbook_statuses=alert_playbook_statuses,
+            tina_verdicts=tina_verdicts,
         )
 
         alert_names = [a.display_name or a.name for a in alerts]
@@ -823,6 +910,7 @@ class CaseTriageWorkflow:
             suggested_stage_transition=suggested_stage,
             alert_playbook_statuses=alert_playbook_statuses,
             timeline=case_timeline,
+            tina_verdicts=tina_verdicts,
         )
 
 
@@ -852,6 +940,7 @@ class OrchestrateCaseTriageWorkflow:
         summary_timeout_sec: float = 15.0,
         apply_stage_update: bool = False,
         post_comment: bool = False,
+        include_tina: bool = True,
     ) -> CaseTriageAssessment:
         """Delegates single-case triage to CaseTriageWorkflow."""
         return self.triage_workflow.execute(
@@ -861,6 +950,7 @@ class OrchestrateCaseTriageWorkflow:
             summary_timeout_sec=summary_timeout_sec,
             apply_stage_update=apply_stage_update,
             post_comment=post_comment,
+            include_tina=include_tina,
         )
 
     def execute(
@@ -878,6 +968,7 @@ class OrchestrateCaseTriageWorkflow:
         page_number: int = 0,
         search_precedents: bool = True,
         fetch_summary: bool = False,
+        include_tina: bool = True,
     ) -> CaseTriageBatch:
         """Executes batched case retrieval and parallel triage analysis."""
         if case_ids:
@@ -891,6 +982,7 @@ class OrchestrateCaseTriageWorkflow:
                         case_id=cid,
                         fetch_summary=fetch_summary,
                         search_precedents=search_precedents,
+                        include_tina=include_tina,
                     ): cid
                     for cid in clean_ids
                 }
@@ -972,6 +1064,7 @@ class OrchestrateCaseTriageWorkflow:
                         case_id=c.case_id,
                         fetch_summary=fetch_summary,
                         search_precedents=search_precedents,
+                        include_tina=include_tina,
                     ): c
                     for c in candidates
                 }

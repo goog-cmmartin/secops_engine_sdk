@@ -522,6 +522,7 @@ class TriageVerdict(str, Enum):
     STANDARD_TRIAGE = "STANDARD_TRIAGE"
     CLOSED_NO_ACTION = "CLOSED_NO_ACTION"
     INFORMATIONAL = "INFORMATIONAL"
+    LIKELY_FALSE_POSITIVE = "LIKELY_FALSE_POSITIVE"
 
 
 @dataclass
@@ -585,6 +586,22 @@ class CaseTimeline:
 
 
 @dataclass
+class AlertTinaVerdict:
+    """Latest Gemini investigation (TINA) verdict for one case alert, as used by triage.
+
+    ``verdict`` and ``confidence`` are None when the alert has no investigation; ``error``
+    is set when the lookup failed (the alert has no SIEM ID, or the API call failed).
+    """
+    case_alert_id: Optional[str]
+    siem_alert_id: Optional[str] = None
+    verdict: Optional[str] = None
+    confidence: Optional[str] = None
+    summary: str = ""
+    investigation_name: Optional[str] = None
+    error: Optional[str] = None
+
+
+@dataclass
 class CaseTriageAssessment:
     case_id: str
     title: str
@@ -618,6 +635,8 @@ class CaseTriageAssessment:
     suggested_stage_transition: Optional[str] = None
     alert_playbook_statuses: List[AlertPlaybookStatus] = field(default_factory=list)
     timeline: Optional[CaseTimeline] = None
+    # Latest Gemini investigation per alert (empty when include_tina=False).
+    tina_verdicts: List[AlertTinaVerdict] = field(default_factory=list)
 
     @property
     def verdict(self) -> TriageVerdict:

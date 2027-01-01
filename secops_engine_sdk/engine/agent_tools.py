@@ -6,6 +6,9 @@ hand-wrap ad-hoc closures that bypass ``WorkflowRegistry`` policies:
 
 - Read-only by default (``include_mutations=False`` excludes ``kind == 'primitive'``
   and any composed workflow with ``side_effects`` or transitive mutation edges).
+- ``allowed_mutations`` admits named mutating capabilities into an otherwise read-only
+  toolset; ``build_persona_toolset`` takes that list from a knowledge persona's
+  ``agent_writes`` so a role's write scope is declared once, in its persona document.
 - Enforces Invariant #9 (``require_filter_for_unbounded_query``) via
   ``registry.validate_agent_call`` before calling the handler.
 - Preserves ``inspect.Signature`` and docstrings for Gemini / ADK function schema
@@ -17,6 +20,7 @@ from __future__ import annotations
 from dataclasses import asdict, is_dataclass
 from enum import Enum
 import inspect
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Set
 
 from secops_engine_sdk.engine.registry import WorkflowCapability, WorkflowRegistry
@@ -135,6 +139,7 @@ def build_registry_toolset(
     capability_ids: Optional[Sequence[str]] = None,
     tool_filter: Optional[Sequence[str]] = None,
     include_mutations: bool = False,
+    allowed_mutations: Optional[Sequence[str]] = None,
     enforce_agent_policy: bool = True,
     serialize_result: bool = True,
 ) -> List[Callable[..., Any]]:
@@ -147,10 +152,18 @@ def build_registry_toolset(
         tool_filter: Optional additional allowlist of tool names or capability IDs (enforced strictly).
         include_mutations: If False (default), excludes all ``primitive`` capabilities and any
             composed ``workflow`` with ``side_effects`` or mutating ``uses`` dependencies.
+        allowed_mutations: Capability IDs (or MCP tool names) of mutating capabilities to
+            include even when ``include_mutations`` is False. Unknown IDs raise ``KeyError``.
         enforce_agent_policy: If True (default), enforces Invariant #9 filter requirements.
         serialize_result: If True (default), converts domain dataclasses into JSON-safe dicts.
     """
     reg = engine.registry
+    allowed_mut: Set[str] = set()
+    for raw_id in allowed_mutations or ():
+        cap = reg.get(raw_id)
+        if cap is None:
+            raise KeyError(f"Capability '{raw_id}' in allowed_mutations is not registered on SecOpsEngine.")
+        allowed_mut.add(cap.capability_id)
     if capability_ids is not None:
         candidates: List[WorkflowCapability] = []
         seen_ids: Set[str] = set()
@@ -173,7 +186,7 @@ def build_registry_toolset(
         tool_name = cap.mcp_tool_name or cap.capability_id.replace(".", "_")
         if allowed_filter is not None and cap.capability_id not in allowed_filter and tool_name not in allowed_filter:
             continue
-        if not include_mutations and not is_read_only_capability(cap, reg):
+        if not include_mutations and cap.capability_id not in allowed_mut and not is_read_only_capability(cap, reg):
             if capability_ids is not None:
                 raise PermissionError(
                     f"Capability '{cap.capability_id}' (kind={cap.kind!r}) is a mutating capability "
@@ -189,3 +202,48 @@ def build_registry_toolset(
             )
         )
     return tools
+
+
+def load_persona_agent_writes(persona_id: str, knowledge_root: Optional[Path] = None) -> List[str]:
+    """Returns the ``agent_writes`` capability IDs declared by a knowledge persona.
+
+    ``persona_id`` is ``persona.<name>`` or ``<name>``. Raises ``KeyError`` if no persona
+    document has that ID.
+    """
+    from secops_engine_sdk.engine.knowledge_graph import DEFAULT_KNOWLEDGE_ROOT
+    from secops_engine_sdk.engine.okf import OKFDocument
+
+    want = persona_id if persona_id.startswith("persona.") else f"persona.{persona_id}"
+    root = Path(knowledge_root or DEFAULT_KNOWLEDGE_ROOT) / "personas"
+    for path in sorted(root.glob("*.md")):
+        if path.name == "index.md":
+            continue
+        fm = OKFDocument.load(path).frontmatter
+        if fm.get("id") == want:
+            writes = fm.get("agent_writes") or []
+            if not isinstance(writes, list):
+                raise ValueError(f"{path.name}: 'agent_writes' must be a list of capability IDs.")
+            return [str(w) for w in writes]
+    raise KeyError(f"No knowledge persona with id '{want}' under {root}.")
+
+
+def build_persona_toolset(
+    engine: "SecOpsEngine",
+    persona_id: str,
+    *,
+    knowledge_root: Optional[Path] = None,
+    enforce_agent_policy: bool = True,
+    serialize_result: bool = True,
+) -> List[Callable[..., Any]]:
+    """Builds the toolset for a knowledge persona: every read-only capability plus the
+    mutating capabilities listed in the persona's ``agent_writes``.
+
+    Write guardrails inside each capability (confirmation gates, tenant validation,
+    read-back) still apply. Response actions stay out unless a persona lists them.
+    """
+    return build_registry_toolset(
+        engine,
+        allowed_mutations=load_persona_agent_writes(persona_id, knowledge_root),
+        enforce_agent_policy=enforce_agent_policy,
+        serialize_result=serialize_result,
+    )

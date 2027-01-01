@@ -593,6 +593,71 @@
    "has_playbook": "property"
   }
  },
+ "AlertTinaVerdict": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "case_alert_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "siem_alert_id",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "verdict",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "confidence",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "summary",
+    "repr": true,
+    "type": "str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "investigation_name",
+    "repr": true,
+    "type": "Optional[str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "error",
+    "repr": true,
+    "type": "Optional[str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, case_alert_id: Optional[str], siem_alert_id: Optional[str] = None, verdict: Optional[str] = None, confidence: Optional[str] = None, summary: str = '', investigation_name: Optional[str] = None, error: Optional[str] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "AuthorityTier": {
   "bases": [
    "str",
@@ -3364,11 +3429,18 @@
     "name": "timeline",
     "repr": true,
     "type": "Optional[CaseTimeline]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "tina_verdicts",
+    "repr": true,
+    "type": "List[AlertTinaVerdict]"
    }
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, case_id: str, title: str, priority: CasePriority, status: CaseStatus, stage: str, is_closed: bool = False, is_incident: bool = False, alert_count: int = 0, highest_alert_priority: str = 'UNKNOWN', suspicious_entity_count: int = 0, suspicious_entities: List[str] = <factory>, comment_count: int = 0, latest_comment: Optional[str] = None, triage_verdict: TriageVerdict = <TriageVerdict.STANDARD_TRIAGE: 'STANDARD_TRIAGE'>, triage_summary: str = '', recommended_actions: List[str] = <factory>, suggested_agent_prompt: str = '', assigned_user: Optional[str] = None, create_time: Optional[datetime] = None, update_time: Optional[datetime] = None, environment: str = '', tags: List[str] = <factory>, raw_case: Dict[str, Any] = <factory>, investigation: Optional[CaseInvestigation] = None, gemini_summary: Optional[CaseSummary] = None, precedent_summary: Optional[CasePrecedentSummary] = None, is_novel: bool = False, is_repeat: bool = False, prior_case_count: int = 0, suggested_stage_transition: Optional[str] = None, alert_playbook_statuses: List[AlertPlaybookStatus] = <factory>, timeline: Optional[CaseTimeline] = None) -> None",
+   "__init__": "(self, case_id: str, title: str, priority: CasePriority, status: CaseStatus, stage: str, is_closed: bool = False, is_incident: bool = False, alert_count: int = 0, highest_alert_priority: str = 'UNKNOWN', suspicious_entity_count: int = 0, suspicious_entities: List[str] = <factory>, comment_count: int = 0, latest_comment: Optional[str] = None, triage_verdict: TriageVerdict = <TriageVerdict.STANDARD_TRIAGE: 'STANDARD_TRIAGE'>, triage_summary: str = '', recommended_actions: List[str] = <factory>, suggested_agent_prompt: str = '', assigned_user: Optional[str] = None, create_time: Optional[datetime] = None, update_time: Optional[datetime] = None, environment: str = '', tags: List[str] = <factory>, raw_case: Dict[str, Any] = <factory>, investigation: Optional[CaseInvestigation] = None, gemini_summary: Optional[CaseSummary] = None, precedent_summary: Optional[CasePrecedentSummary] = None, is_novel: bool = False, is_repeat: bool = False, prior_case_count: int = 0, suggested_stage_transition: Optional[str] = None, alert_playbook_statuses: List[AlertPlaybookStatus] = <factory>, timeline: Optional[CaseTimeline] = None, tina_verdicts: List[AlertTinaVerdict] = <factory>) -> None",
    "__repr__": "(self)",
    "display_name": "property",
    "id": "property",
@@ -26403,6 +26475,7 @@
    "CRITICAL_ESCALATION": "'CRITICAL_ESCALATION'",
    "HIGH_PRIORITY_INVESTIGATION": "'HIGH_PRIORITY_INVESTIGATION'",
    "INFORMATIONAL": "'INFORMATIONAL'",
+   "LIKELY_FALSE_POSITIVE": "'LIKELY_FALSE_POSITIVE'",
    "NOVEL_DETECTION": "'NOVEL_DETECTION'",
    "REPEAT_ACTIVE_CAMPAIGN": "'REPEAT_ACTIVE_CAMPAIGN'",
    "REPEAT_RESOLVED_DUPLICATE": "'REPEAT_RESOLVED_DUPLICATE'",

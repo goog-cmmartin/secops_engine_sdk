@@ -186,6 +186,14 @@ def validate_knowledge(verbose: bool = False) -> List[str]:
                     if tid not in defined_tasks:
                         errors.append(f"{rel}: 'primary_tasks' references non-existent task '{tid}'")
 
+            writes = fm.get("agent_writes", [])
+            if not isinstance(writes, list):
+                errors.append(f"{rel}: 'agent_writes' must be a list of capability IDs")
+            else:
+                for cap_id in writes:
+                    if cap_id not in registered_caps:
+                        errors.append(f"{rel}: 'agent_writes' references unknown capability '{cap_id}'")
+
         # Task specific
         elif doc_type == "task":
             persona = fm.get("persona")

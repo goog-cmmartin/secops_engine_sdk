@@ -613,7 +613,7 @@ class CorrelateSilentDetectionsWorkflow:
         lookback_hours: int = 24,
         attach_to_case: bool = False,
         attach_entities: bool = True,
-        post_wall_comment: bool = True,
+        post_wall_comment: bool = False,
         entity_filter: Optional[List[str]] = None,
         entity_filter_mode: str = "AUTO",
         max_events: int = 1000,
@@ -633,7 +633,7 @@ class CorrelateSilentDetectionsWorkflow:
             lookback_hours: How far back to search UDM relative to case creation/now (default: 24h).
             attach_to_case: If True, natively attaches discovered detections/events to the case.
             attach_entities: If True (and attach_to_case is True), attaches delta entities to the case alert.
-            post_wall_comment: If True, adds a summary note to the Case Wall.
+            post_wall_comment: If True, adds a summary note to the Case Wall (default False).
             entity_filter: Optional list of entity types (e.g. DESTINATIONURL, FILENAME, PROCESS) or identifiers.
             entity_filter_mode: Filter mode ('AUTO', 'EXCLUDE'/'Filter Out (Exclude)', or 'INCLUDE'/'Filter In (Include)').
             max_events: Max UDM events to fetch (default: 1000).

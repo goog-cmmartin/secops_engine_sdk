@@ -20,6 +20,7 @@ agent_writes:
 - case.evidence.attach
 - case.close
 - case.reopen
+- case.set_incident
 - investigation.trigger
 - alert.enrich
 status: stable
@@ -50,8 +51,9 @@ response and threat intelligence.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
 - **Agent autonomous scope:** all reads, the Tier 1 writes (including closing cases), plus triggering a
-  Gemini investigation and running enrichment actions (`agent_writes`).
-- **Approval required:** declaring an incident, any response action.
+  Gemini investigation, running enrichment actions and declaring an incident
+  (`agent_writes`). Tier 1 cannot declare incidents.
+- **Approval required:** any response action, from a second analyst (Tier 2, IR or SOC Manager) other than the one proposing. The harness obtains that approval; `confirm=True` on the SDK call records that it was given.
 
 ## 4. Key Metrics Owned
 - Time to verdict on escalated cases.

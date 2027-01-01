@@ -36,7 +36,8 @@ incident response.
 ## 3. Safety Guardrails & Autonomy Boundaries
 - **Agent autonomous scope:** reporting only: briefings, posture snapshots, dashboards,
   coverage reports.
-- This persona is the human approval point. Agents never act on its behalf.
+- One of the people who can approve response actions, alongside Tier 2 and IR peers (a
+  second analyst other than the proposer). Agents never approve on anyone's behalf.
 - Known gap: no SOC KPI capability yet (MTTD, MTTR, SLA adherence).
 
 ## 4. Key Metrics Owned

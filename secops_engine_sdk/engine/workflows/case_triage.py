@@ -24,7 +24,7 @@ from secops_engine_sdk.engine.domain import (
     InvolvedEntitySummary,
     TriageVerdict,
 )
-from secops_engine_sdk.engine.workflows.case_actions import GetCaseSummaryWorkflow
+from secops_engine_sdk.engine.workflows.case_actions import GetCaseSummaryWorkflow, resolve_tenant_stage
 from secops_engine_sdk.engine.workflows.case_investigation import InvestigateCaseWorkflow
 from secops_engine_sdk.engine.workflows.case_search import SearchCasesWorkflow
 from secops_engine_sdk.engine.workflows.correlate_silent_detections import is_noisy_entity
@@ -838,11 +838,11 @@ class CaseTriageWorkflow:
         write_errors: Dict[str, str] = {}
         if apply_stage_update and suggested_stage and not is_closed and suggested_stage != inv.stage:
             try:
-                tenant_stage = self._resolve_tenant_stage(suggested_stage)
+                tenant_stage, stage_names = resolve_tenant_stage(self.adapter, suggested_stage)
                 if tenant_stage is None:
                     write_errors["stage_update"] = (
                         f"Suggested stage '{suggested_stage}' is not a case stage on this tenant "
-                        f"(stages: {', '.join(self._tenant_stage_names())}); stage left as '{inv.stage}'."
+                        f"(stages: {', '.join(stage_names)}); stage left as '{inv.stage}'."
                     )
                 elif tenant_stage != inv.stage:
                     self.adapter.update_case(
@@ -928,22 +928,6 @@ class CaseTriageWorkflow:
             tina_verdicts=tina_verdicts,
             write_errors=write_errors,
         )
-
-    def _tenant_stage_names(self) -> List[str]:
-        raw = self.adapter.list_case_stage_definitions(page_size=1000, order_by="order") or {}
-        return [s.get("displayName", "") for s in raw.get("caseStageDefinitions", []) if s.get("displayName")]
-
-    def _resolve_tenant_stage(self, stage: str) -> Optional[str]:
-        """The tenant's display name for ``stage`` (case-insensitive), or None if undefined.
-
-        Triage suggests the default SOAR stage names (Triage, Investigation, Incident, ...);
-        tenants can rename or replace stages, and patching an undefined stage returns HTTP 500.
-        """
-        wanted = stage.strip().lower()
-        for name in self._tenant_stage_names():
-            if name.lower() == wanted:
-                return name
-        return None
 
 
 class OrchestrateCaseTriageWorkflow:

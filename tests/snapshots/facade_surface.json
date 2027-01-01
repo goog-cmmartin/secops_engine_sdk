@@ -2991,6 +2991,31 @@
    "side_effects": [],
    "uses": []
   },
+  "incident.scope": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "incident.scope",
+   "cardinality": null,
+   "category": "case",
+   "composed": true,
+   "description": "Builds a case's blast radius from its resolved identities: hosts each user acted on or was targeted on, users on and reaching each host, hosts seen with each IP (first/last seen, event counts, over every alias and case variant), counterparts not yet in the case, open cases sharing identities, and alerts whose playbook waits on a person. Read-only; bounded queries; 7-day window.",
+   "domain": "case",
+   "evidence_path": "evidence/incident/scope",
+   "filter_params": null,
+   "handler_signature": "(case_id: Union[builtins.int, builtins.str], lookback_hours: builtins.int = 168, include_related_cases: builtins.bool = True) -> secops_engine_sdk.engine.domain.IncidentScope",
+   "input_schema": null,
+   "kind": "workflow",
+   "mcp_tool_name": "scope_incident",
+   "name": "Scope Incident Blast Radius",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": [
+    "entity.identities.resolve",
+    "search.udm.aggregate",
+    "case.search",
+    "case.investigate"
+   ]
+  },
   "ingestion.labels.analyze": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -9183,6 +9208,32 @@
    "side_effects": [],
    "uses": []
   },
+  "incident.scope": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "incident.scope",
+   "cardinality": null,
+   "category": "case",
+   "composed": true,
+   "description": "Builds a case's blast radius from its resolved identities: hosts each user acted on or was targeted on, users on and reaching each host, hosts seen with each IP (first/last seen, event counts, over every alias and case variant), counterparts not yet in the case, open cases sharing identities, and alerts whose playbook waits on a person. Read-only; bounded queries; 7-day window.",
+   "domain": "case",
+   "evidence_path": "evidence/incident/scope",
+   "filter_params": null,
+   "handler_name": "scope_incident",
+   "handler_signature": "(case_id: Union[builtins.int, builtins.str], lookback_hours: builtins.int = 168, include_related_cases: builtins.bool = True) -> secops_engine_sdk.engine.domain.IncidentScope",
+   "input_schema": null,
+   "kind": "workflow",
+   "mcp_tool_name": "scope_incident",
+   "name": "Scope Incident Blast Radius",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": [
+    "entity.identities.resolve",
+    "search.udm.aggregate",
+    "case.search",
+    "case.investigate"
+   ]
+  },
   "ingestion.labels.analyze": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -12628,6 +12679,7 @@
   "run_parser": "(log_type: builtins.str, raw_log_text: builtins.str, parser_cbn: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.ParserRunResult",
   "sample_detection_events": "(rule_id: builtins.str, lookback_days: builtins.int = 14, limit: builtins.int = 20) -> secops_engine_sdk.engine.domain.CorrelatedSamplingBatch",
   "save_playbook": "(playbook_payload: Dict[builtins.str, typing.Any], category_name: Union[None, builtins.str] = None, is_enabled: Union[None, builtins.bool] = None) -> Dict[builtins.str, typing.Any]",
+  "scope_incident": "(case_id: Union[builtins.int, builtins.str], lookback_hours: builtins.int = 168, include_related_cases: builtins.bool = True) -> secops_engine_sdk.engine.domain.IncidentScope",
   "search_alert_grouping_rules": "(query: builtins.str = '', category: builtins.str = '', limit: builtins.int = 100) -> secops_engine_sdk.engine.domain.AlertGroupingRuleBatch",
   "search_calculated_fields": "(query: builtins.str = '', limit: builtins.int = 100) -> secops_engine_sdk.engine.domain.CalculatedFieldBatch",
   "search_case_tag_definitions": "(query: builtins.str = '', match_criteria: builtins.str = 'ALL', limit: builtins.int = 100) -> secops_engine_sdk.engine.domain.CaseTagDefinitionBatch",
@@ -12826,6 +12878,7 @@
   "_get_support_settings_wf",
   "_get_tenant_instance_wf",
   "_get_tina_investigation_wf",
+  "_incident_scope_wf",
   "_install_marketplace_integration_wf",
   "_investigate_alert_wf",
   "_investigate_case_wf",

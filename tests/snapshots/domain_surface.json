@@ -12230,6 +12230,7 @@
    "__eq__": "(self, other)",
    "__init__": "(self, kind: builtins.str, canonical: builtins.str, aliases: Dict[builtins.str, List[builtins.str]] = <factory>, soar_entities: List[builtins.str] = <factory>, resolved_by: builtins.str = 'exact', log_types: List[builtins.str] = <factory>, namespaces: List[builtins.str] = <factory>, notes: List[builtins.str] = <factory>) -> None",
    "__repr__": "(self)",
+   "label": "property",
    "values": "(self, *alias_types: builtins.str) -> List[builtins.str]"
   }
  },
@@ -12311,6 +12312,141 @@
    "__init__": "(self, case_id: Union[None, builtins.str], groups: List[secops_engine_sdk.engine.domain.IdentityGroup] = <factory>, skipped: Dict[builtins.str, builtins.str] = <factory>, over_limit: List[builtins.str] = <factory>, window_start: Union[None, builtins.str] = None, window_end: Union[None, builtins.str] = None, ecg_lookups: builtins.int = 0, lookup_errors: Dict[builtins.str, builtins.str] = <factory>, duration_s: builtins.float = 0.0) -> None",
    "__repr__": "(self)",
    "groups_of": "(self, kind: builtins.str) -> List[secops_engine_sdk.engine.domain.IdentityGroup]"
+  }
+ },
+ "IncidentScope": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "case_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "window_start",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "window_end",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "identities",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.IdentityGroup]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "footprints",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.ScopeFootprint]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "affected_users",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "affected_hosts",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "new_users",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "new_hosts",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "related_open_cases",
+    "repr": true,
+    "type": "List[Dict[builtins.str, typing.Any]]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "pending_playbooks",
+    "repr": true,
+    "type": "List[Dict[builtins.str, typing.Any]]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "skipped_entities",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.str]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "queries_run",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "query_errors",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "truncated_queries",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "notes",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "0.0",
+    "init": true,
+    "name": "duration_s",
+    "repr": true,
+    "type": "builtins.float"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, case_id: builtins.str, window_start: Union[None, builtins.str] = None, window_end: Union[None, builtins.str] = None, identities: List[secops_engine_sdk.engine.domain.IdentityGroup] = <factory>, footprints: List[secops_engine_sdk.engine.domain.ScopeFootprint] = <factory>, affected_users: List[builtins.str] = <factory>, affected_hosts: List[builtins.str] = <factory>, new_users: List[builtins.str] = <factory>, new_hosts: List[builtins.str] = <factory>, related_open_cases: List[Dict[builtins.str, typing.Any]] = <factory>, pending_playbooks: List[Dict[builtins.str, typing.Any]] = <factory>, skipped_entities: Dict[builtins.str, builtins.str] = <factory>, queries_run: builtins.int = 0, query_errors: Dict[builtins.str, builtins.str] = <factory>, truncated_queries: List[builtins.str] = <factory>, notes: List[builtins.str] = <factory>, duration_s: builtins.float = 0.0) -> None",
+   "__repr__": "(self)"
   }
  },
  "IngestionLabelMetric": {
@@ -22959,6 +23095,95 @@
    "__repr__": "(self)",
    "from_dict": "classmethod(cls, data: Dict[str, Any]) -> SOCIssue",
    "to_dict": "(self) -> Dict[str, Any]"
+  }
+ },
+ "ScopeFootprint": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "identity",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "identity_kind",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "identity_label",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "counterpart_kind",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "counterpart",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "observed_forms",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "event_count",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "first_seen",
+    "repr": true,
+    "type": "Union[None, datetime.datetime]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "last_seen",
+    "repr": true,
+    "type": "Union[None, datetime.datetime]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "via",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "True",
+    "init": true,
+    "name": "in_case",
+    "repr": true,
+    "type": "builtins.bool"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, identity: builtins.str, identity_kind: builtins.str, identity_label: builtins.str, counterpart_kind: builtins.str, counterpart: builtins.str, observed_forms: List[builtins.str] = <factory>, event_count: builtins.int = 0, first_seen: Union[None, datetime.datetime] = None, last_seen: Union[None, datetime.datetime] = None, via: List[builtins.str] = <factory>, in_case: builtins.bool = True) -> None",
+   "__repr__": "(self)"
   }
  },
  "SearchBatchResult": {

@@ -5,7 +5,7 @@
 
 _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**280 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**281 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -16,17 +16,17 @@ _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabiliti
 
 | kind | count |
 | :--- | ----: |
-| workflow | 48 |
+| workflow | 49 |
 | primitive | 64 |
 | query | 168 |
-| **total** | **280** |
+| **total** | **281** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 65 |
 | bounded | 46 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 112 |
+| (n/a — workflows/primitive) | 113 |
 
 ## Workflows
 
@@ -58,6 +58,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `event.investigate` | event | Retrieves canonical UDM fields and raw log payload with complete provenance. |
 | `feed.audit_health` | feed | Audits and correlates ingestion feed states, Health Hub telemetry, and transport latency. |
 | `feed.timestamp_integrity_audit` | feed | Audits log sources for ingestion latency bottlenecks (Δt ≫ 0) and NTP clock skews (Δt < 0), classifies state progression, and synthesizes executive brief. |
+| `incident.scope` | case | Builds a case's blast radius from its resolved identities: hosts each user acted on or was targeted on, users on and reaching each host, hosts seen with each IP (first/last seen, event counts, over every alias and case variant), counterparts not yet in the case, open cases sharing identities, and alerts whose playbook waits on a person. Read-only; bounded queries; 7-day window. |
 | `ingestion.labels_and_namespaces.analyze` | ingestion | Performs unified hygiene audit across active ingestion labels, UDM namespaces, default untagged telemetry volume, and Data Access Scopes. |
 | `integration.instance.delete` | integration | Deletes a configured integration instance with pre-flight dependency guard. |
 | `integration.instance.update` | integration | Sets parameter values on an integration instance by reading its parameter list, merging the requested values, and writing it back. |
@@ -94,7 +95,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `alert.remediation_plan.generate` | primitive | — | `generate_remediation_plan` | Asks the Remediation Agent (REMa) for a remediation plan for a SIEM alert; returns the existing active plan if there is one, and can wait until the plan is suggested. Runs no actions. |
 | `alert.enrichment_actions.list` | query | `bounded` | `fetch_enrichment_actions` | Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types. |
 
-### case  (34: workflow=10, primitive=15, query=9)
+### case  (35: workflow=11, primitive=15, query=9)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -108,6 +109,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `case.timeline` | workflow | — | `get_case_timeline` | Synthesizes a chronologically ordered event timeline across Case Creation, Alert Detections, Playbook Milestones, Analyst Comments, and Case Updates. |
 | `case.triage` | workflow | — | `triage_case` | End-to-end single case triage: deep investigation, Gemini AI summary, each alert's latest Gemini investigation verdict, title and entity precedent correlation, novelty assessment, and stage transitions. |
 | `case_alert.get_recommendation` | workflow | — | `get_case_alert_recommendation` | End-to-end workflow to trigger Gemini AI recommendation generation and poll until completion or failure. |
+| `incident.scope` | workflow | — | `scope_incident` | Builds a case's blast radius from its resolved identities: hosts each user acted on or was targeted on, users on and reaching each host, hosts seen with each IP (first/last seen, event counts, over every alias and case variant), counterparts not yet in the case, open cases sharing identities, and alerts whose playbook waits on a person. Read-only; bounded queries; 7-day window. |
 | `case.assign` | primitive | — | `assign_case` | Assigns a SOAR case to a SOC role (@Role) or user GUID. |
 | `case.close` | primitive | — | `execute_bulk_close_case` | Closes one or more cases with a close reason, a root cause configured for that reason, and a comment; closes their open alerts. Skips cases already closed and reads back each case's status. |
 | `case.comment` | primitive | — | `add_case_comment` | Adds structured analyst investigation comments to a SOAR case. |

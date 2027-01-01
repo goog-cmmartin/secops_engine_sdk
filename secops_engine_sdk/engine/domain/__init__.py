@@ -463,8 +463,11 @@ from secops_engine_sdk.engine.domain.knowledge import (
 )
 
 from secops_engine_sdk.engine.domain.identity import IdentityGroup, IdentityResolution
+from secops_engine_sdk.engine.domain.incident import IncidentScope, ScopeFootprint
 
 __all__ = [
+    "IncidentScope",
+    "ScopeFootprint",
     "IdentityGroup",
     "IdentityResolution",
     "AffectedDownstreamInstance",

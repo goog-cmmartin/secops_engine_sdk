@@ -26,6 +26,15 @@ class IdentityGroup:
     namespaces: List[str] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
 
+    @property
+    def label(self) -> str:
+        """Human-readable name: userid or email for users, hostname for hosts, else canonical."""
+        order = {"user": ("userid", "email"), "host": ("hostname", "asset_id")}.get(self.kind, ())
+        for t in order:
+            if self.aliases.get(t):
+                return self.aliases[t][0].lower()
+        return self.canonical
+
     def values(self, *alias_types: str) -> List[str]:
         """Alias values of the given types (all types when none are given), de-duplicated."""
         out: List[str] = []

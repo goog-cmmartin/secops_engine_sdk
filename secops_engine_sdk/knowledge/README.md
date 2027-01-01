@@ -26,7 +26,8 @@ knowledge/
     ├── platform_engineer/
     ├── detection_engineer/
     ├── ingestion_specialist/
-    └── soc_analyst/
+    ├── tier1_analyst/
+    └── (one folder per persona with tasks)
 ```
 
 ---

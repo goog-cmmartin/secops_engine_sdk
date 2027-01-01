@@ -4,6 +4,7 @@ Step-by-step executable runbooks, quantitative evaluation thresholds, and remedi
 
 ## Detection Engineering Runbooks
 
+- [Audit SOAR Playbook Decay](detection_engineer/audit_soar_playbook_decay.md): Deprecated action blocks, broken integration connectors, and failed execution runs.
 - [Review Rule Health](detection_engineer/review_rule_health.md): Audit YARA-L 2 rule execution latency, memory footprint, and false positive rates.
 
 ## Ingestion Engineering Runbooks
@@ -18,7 +19,6 @@ Step-by-step executable runbooks, quantitative evaluation thresholds, and remedi
 - [Check UDM Search Performance](platform_engineer/check_udm_search_performance.md): Query partition pruning, scan quotas, and index latency benchmarks.
 - [Monitor Chronicle GCP Telemetry](platform_engineer/monitor_chronicle_gcp_telemetry.md): Cloud Logging sinks, Pub/Sub export queues, and forwarding errors.
 
-## SOC Analyst Runbooks
+## Tier 1 Analyst Runbooks
 
-- [Audit SOAR Playbook Decay](soc_analyst/audit_soar_playbook_decay.md): Deprecated action blocks, broken integration connectors, and failed execution runs.
-- [Triage High Priority Cases](soc_analyst/triage_high_priority_cases.md): SLA triage, alert grouping, threat enrichment, and incident assignment.
+- [Triage High Priority Cases](tier1_analyst/triage_high_priority_cases.md): SLA triage, alert grouping, threat enrichment, and incident assignment.

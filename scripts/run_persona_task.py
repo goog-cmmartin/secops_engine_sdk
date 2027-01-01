@@ -169,7 +169,7 @@ def run_task(task_path: Path) -> int:
         telemetry["data_access_scopes_count"] = len(scopes)
         findings.append(f"Active data access scopes verified: {len(scopes)} found.")
 
-    elif task_id == "task.soc_analyst.triage_high_priority_cases":
+    elif task_id == "task.tier1_analyst.triage_high_priority_cases":
         print("[*] Executing capability 'case.search' for high-priority cases...")
         cases_batch = engine.search_cases(page_size=10, priorities=["CRITICAL", "HIGH"])
         cases = getattr(cases_batch, "cases", []) if hasattr(cases_batch, "cases") else []

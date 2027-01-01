@@ -29,7 +29,7 @@ class ThreatIntelMixin:
     @capability(
         capability_id="ti.emerging_threats.assess",
         name="Assess Emerging Threats",
-        description="Which Emerging Threats apply to this tenant: collections with tenant IOC matches plus recent ones targeting the given industries or regions, each with IOC matches, affected entities (UEBA risk), existing cases, covering curated rules, an SDK-defined verdict (ACT_NOW, INVESTIGATE, GAP, COVERED, MONITOR) with a one-line reason, and suggested next steps.",
+        description="Which Emerging Threats apply to this tenant: collections with tenant IOC matches (ranked by last sighting) plus collections created in the last N days that target the given industries or regions, each with IOC matches, affected entities (UEBA risk), existing cases, covering curated rules, an SDK-defined verdict (ACT_NOW, INVESTIGATE, GAP, COVERED, MONITOR) with a one-line reason, and suggested next steps.",
         category="threat_intelligence",
         mcp_tool_name="assess_emerging_threats",
         composed=True,
@@ -39,12 +39,16 @@ class ThreatIntelMixin:
     )
     def assess_emerging_threats(self, industries: Optional[List[str]] = None, regions: Optional[List[str]] = None,
                                 days: int = 7, max_collections: int = 40, include_coverage: bool = True,
-                                search_cases: bool = True, max_case_searches: int = 40) -> EmergingThreatsAssessment:
+                                search_cases: bool = True, max_case_searches: int = 40,
+                                types: Optional[List[str]] = None) -> EmergingThreatsAssessment:
         """The TI analyst's daily question: does this apply to us, are we covered, what next?
 
         ``industries`` and ``regions`` are Emerging Threats filter values (see
         ``list_threat_collection_filters``); without them, recent collections of any target
         are considered. Verdicts are SDK-defined; each item carries the facts and a reason.
+        Matched collections (any age, any type) are ranked by when the match was last seen and
+        capped by ``max_collections``; collections created in the last ``days`` days for the
+        profile are always assessed (campaigns and reports; pass ``types`` to add operations).
         ``max_case_searches`` bounds the case lookups (low-QPS endpoint); it is shared
         round-robin across matched collections, and an item whose case status could not be
         checked is reported as INVESTIGATE with the reason, never as "no case found".
@@ -52,7 +56,7 @@ class ThreatIntelMixin:
         return self._assess_emerging_threats_wf.execute(industries=industries, regions=regions, days=days,
                                                         max_collections=max_collections,
                                                         include_coverage=include_coverage, search_cases=search_cases,
-                                                        max_case_searches=max_case_searches)
+                                                        max_case_searches=max_case_searches, types=types)
 
     @capability(
         capability_id="ti.collections.filters",
@@ -72,7 +76,7 @@ class ThreatIntelMixin:
     @capability(
         capability_id="ti.collections.list",
         name="List Emerging Threats",
-        description="Lists GTI campaigns, reports and operations (Emerging Threats) with typed filters validated against the tenant's filter set (types, industries, regions, source regions, actors, malware, tools, free text, tenant IOC matches) and an optional recency window; bounded by max_results.",
+        description="Lists GTI campaigns, reports and operations (Emerging Threats) with typed filters validated against the tenant's filter set (types, industries, regions, source regions, actors, malware, tools, free text, tenant IOC matches) and an optional created-within-days window; newest created first, all types unless filtered; bounded by max_results.",
         category="threat_intelligence",
         mcp_tool_name="list_threat_collections",
         composed=False,
@@ -91,16 +95,19 @@ class ThreatIntelMixin:
         tools: Optional[List[str]] = None,
         text: Optional[str] = None,
         has_tenant_matches: Optional[bool] = None,
-        updated_within_days: Optional[int] = None,
+        created_within_days: Optional[int] = None,
         max_results: int = 40,
     ) -> ThreatCollectionBatch:
         """Emerging Threats entries. Values must be valid filter-set values (see
         ``list_threat_collection_filters``); unknown values raise, because the API would
         silently ignore them. ``has_tenant_matches=True`` keeps only collections with IOC
-        matches in this tenant. ``max_results`` is capped at 600.
+        matches in this tenant. ``created_within_days`` keeps collections created in the last
+        N days (update time is not a "new" signal: about half the catalogue changes weekly).
+        Without ``types`` all types are returned (campaign, report, operation); results are
+        newest created first. ``max_results`` is capped at 600.
         """
         return self._threat_intel_wf.list_collections(
-            max_results=max_results, updated_within_days=updated_within_days, text=text,
+            max_results=max_results, created_within_days=created_within_days, text=text,
             has_tenant_matches=has_tenant_matches, types=types, industries=industries, regions=regions,
             source_regions=source_regions, actors=actors, malware=malware, tools=tools)
 

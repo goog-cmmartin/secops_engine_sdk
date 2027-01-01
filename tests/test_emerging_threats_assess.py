@@ -68,20 +68,27 @@ def _cases_wf(hits: Dict[str, List[str]], fail: str = ""):
 
 
 class Candidates(unittest.TestCase):
-    def test_matched_first_then_profile_deduplicated_and_capped(self) -> None:
-        a, b, c = _col(1), _col(2), _col(3)
-        ti = _Ti(matched=[a], profile=[a, b, c], impact={}, rules={})
+    def test_matched_capped_by_last_sighting_and_new_always_assessed(self) -> None:
+        a, b, c, d = _col(1), _col(2), _col(3), _col(4)
+        impact = {a.gti_id: CollectionTenantImpact(gti_id=a.gti_id, ioc_matches=1, affected_entities=[_ent("10.0.0.1", "9.9.9.1", seen="2025-01-01T00:00:00Z")]),
+                  b.gti_id: CollectionTenantImpact(gti_id=b.gti_id, ioc_matches=1, affected_entities=[_ent("10.0.0.2", "9.9.9.2", seen="2026-12-31T00:00:00Z")]),
+                  c.gti_id: CollectionTenantImpact(gti_id=c.gti_id, ioc_matches=1)}  # no entity detail: unknown recency
+        ti = _Ti(matched=[a, b, c], profile=[a, d], impact=impact, rules={})
         out = AssessEmergingThreatsWorkflow(ti, _cases_wf({})[0]).execute(industries=["Financial Services"],
-                                                                         max_collections=2)
-        self.assertEqual(out.candidates_considered, 3)
+                                                                         max_collections=1)
+        self.assertEqual(out.candidates_considered, 4)  # 3 matched + 1 new (a is both)
         self.assertTrue(out.truncated)
-        self.assertEqual({i.collection.gti_id for i in out.items}, {a.gti_id, b.gti_id})
-        self.assertTrue(any("assessed the first 2" in n for n in out.notes))
+        self.assertEqual({i.collection.gti_id for i in out.items}, {b.gti_id, d.gti_id})
+        self.assertTrue(any("1 most recently seen of 3 matched" in n for n in out.notes))
 
-    def test_without_profile_all_recent_collections_are_considered(self) -> None:
+    def test_new_collections_by_create_time_campaigns_and_reports_by_default(self) -> None:
         ti = _Ti(matched=[], profile=[_col(1)], impact={}, rules={})
         AssessEmergingThreatsWorkflow(ti, _cases_wf({})[0]).execute(days=3)
-        self.assertEqual(ti.list_calls[-1], {"updated_within_days": 3, "max_results": 100})
+        self.assertEqual(ti.list_calls[-1], {"types": ["campaign", "report"], "created_within_days": 3, "max_results": 100})
+        AssessEmergingThreatsWorkflow(ti, _cases_wf({})[0]).execute(regions=["US"], types=["operation"])
+        self.assertEqual(ti.list_calls[-1]["types"], ["operation"])
+        self.assertEqual(ti.list_calls[-1]["created_within_days"], 7)
+        self.assertEqual(ti.list_calls[0], {"has_tenant_matches": True, "max_results": 100})  # matched: any type, any age
 
 
 class Verdicts(unittest.TestCase):
@@ -169,6 +176,16 @@ class Verdicts(unittest.TestCase):
         out = AssessEmergingThreatsWorkflow(ti, _cases_wf({})[0]).execute(regions=["US"])
         self.assertEqual(out.items[0].verdict, "MONITOR")
         self.assertIn("403 denied", out.items[0].errors[0])
+
+    def test_reports_skip_coverage_and_are_never_gap(self) -> None:
+        rep = ThreatCollection(gti_id="report--26-10128919", name="x", display_name="r", collection_type="REPORT")
+        ti = _Ti(matched=[], profile=[rep], impact={}, rules={})
+        ti.coverage = MagicMock(side_effect=AssertionError("coverage must not be called for reports"))
+        out = AssessEmergingThreatsWorkflow(ti, _cases_wf({})[0]).execute(industries=["Financial Services"])
+        item = out.items[0]
+        self.assertEqual(item.verdict, "MONITOR")
+        self.assertIn("not published for reports", item.reason)
+        self.assertIn("detection.tdo.generate", item.suggested_next_steps[1])
 
     def test_act_now_sorted_by_most_recent_sighting(self) -> None:
         g = _col(1).gti_id, _col(2).gti_id

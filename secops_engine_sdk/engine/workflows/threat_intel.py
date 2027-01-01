@@ -72,7 +72,9 @@ def parse_collection(raw: Dict[str, Any]) -> ThreatCollection:
         gti_id=name.rsplit("/", 1)[-1],
         name=name,
         display_name=str(raw.get("displayName", "")),
-        collection_type=str(raw.get("threatCollectionType", "")),
+        # Operations carry no threatCollectionType (verified live: every item under a
+        # collection_type:"operation" filter lacked it; every campaign and report had it).
+        collection_type=str(raw.get("threatCollectionType") or "OPERATION"),
         description=str(raw.get("description", "")),
         aliases=list(raw.get("altNames") or []),
         targeted_industries=list(raw.get("targetedIndustries") or []),
@@ -180,25 +182,36 @@ class ThreatIntelWorkflows:
 
     # -- collections ----------------------------------------------------------
 
-    def list_collections(self, max_results: int = PAGE_SIZE, updated_within_days: Optional[int] = None,
-             text: Optional[str] = None, has_tenant_matches: Optional[bool] = None,
-             **criteria: Optional[List[str]]) -> ThreatCollectionBatch:
+    def list_collections(self, max_results: int = PAGE_SIZE, created_within_days: Optional[int] = None,
+                         text: Optional[str] = None, has_tenant_matches: Optional[bool] = None,
+                         **criteria: Optional[List[str]]) -> ThreatCollectionBatch:
+        """Collections, newest created first, optionally only those created in the last N days.
+
+        Verified live (2027-01-01): results always come back in ``create_time`` descending
+        order, whatever the filter, and ``orderBy`` is silently ignored, so the listing stops
+        at the first collection older than the cutoff. ``update_time`` is not used: about half
+        the catalogue is updated every week, so it does not mean "new".
+
+        Without ``types``, every collection type in the tenant's filter set is requested
+        explicitly, because an empty filter returns campaigns only.
+        """
         cap = max(1, min(int(max_results), MAX_LIST_RESULTS))
+        if not criteria.get("types"):
+            criteria["types"] = self.collection_types()
         flt = self.build_filter(text=text, has_tenant_matches=has_tenant_matches, **criteria)
-        cutoff = datetime.now(timezone.utc) - timedelta(days=updated_within_days) if updated_within_days else None
+        cutoff = datetime.now(timezone.utc) - timedelta(days=created_within_days) if created_within_days else None
         out: List[ThreatCollection] = []
         token: Optional[str] = None
         pages = 0
         truncated = False
         while True:
-            res = self.adapter.list_threat_collections(page_size=PAGE_SIZE, page_token=token, filter_str=flt or None,
-                                                       order_by="update_time desc" if cutoff else None)
+            res = self.adapter.list_threat_collections(page_size=PAGE_SIZE, page_token=token, filter_str=flt or None)
             pages += 1
             stop = False
             for raw in res.get("threatCollections") or []:
                 c = parse_collection(raw)
-                if cutoff and c.update_time and c.update_time < cutoff:
-                    stop = True  # ordered by update_time desc: the rest is older
+                if cutoff and c.create_time and c.create_time < cutoff:
+                    stop = True  # newest created first: the rest is older
                     break
                 out.append(c)
                 if len(out) >= cap:
@@ -210,7 +223,12 @@ class ThreatIntelWorkflows:
             if stop or not token:
                 break
         return ThreatCollectionBatch(collections=out[:cap], filter_used=flt, truncated=truncated,
-                                     provenance={"pages": pages, "updated_within_days": updated_within_days})
+                                     provenance={"pages": pages, "created_within_days": created_within_days})
+
+    def collection_types(self) -> List[str]:
+        """Collection type values offered by the tenant's filter set (campaign, report, operation)."""
+        spec = next((f for f in self.filters() if f.key == FILTER_PARAMS["types"]), None)
+        return [v["value"] for v in spec.values] if spec else []
 
     def resolve_id(self, ref: str) -> str:
         """GTI ID for a GTI ID, resource name or alias (for example CAMP.26.273)."""

@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 from secops_engine_sdk.adapters._transport import SecOpsApiError, _extract_error_message
 from secops_engine_sdk.adapters.areas.threat_intel import ThreatIntelApi
-from secops_engine_sdk.engine.workflows.threat_intel import ThreatIntelWorkflows, detect_ioc_value_type
+from secops_engine_sdk.engine.workflows.threat_intel import ThreatIntelWorkflows, detect_ioc_value_type, parse_collection
 
 CID = "campaign--28951991-2d19-567e-92fa-253ab903200c"
 OTHER = "campaign--2ffc5f0c-3539-59ef-b61e-540df8ab2aee"
@@ -24,10 +24,12 @@ FILTER_SET = {"filters": [
 ]}
 
 
-def _col(gti, alias=None, updated=None):
+def _col(gti, alias=None, updated=None, created=None):
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    now = datetime.now(timezone.utc)
     return {"name": f"projects/p/locations/us/instances/i/threatCollections/{gti}", "displayName": f"n {gti}",
             "threatCollectionType": "CAMPAIGN", "altNames": [alias] if alias else [],
-            "updateTime": (updated or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")}
+            "createTime": (created or now).strftime(fmt), "updateTime": (updated or now).strftime(fmt)}
 
 
 def _wf(adapter=None, rule_lookup=None):
@@ -54,17 +56,31 @@ class Filters(unittest.TestCase):
 
 
 class Listing(unittest.TestCase):
-    def test_pages_until_cap_and_stops_at_recency_cutoff(self) -> None:
+    def test_stops_at_created_cutoff_and_ignores_update_time(self) -> None:
         now = datetime.now(timezone.utc)
-        pages = [{"threatCollections": [_col(f"campaign--{i:08d}-0000-0000-0000-000000000000", updated=now - timedelta(days=i))
+        # Newest created first (the API's fixed order); update times are all recent and must not matter.
+        pages = [{"threatCollections": [_col(f"campaign--{i:08d}-0000-0000-0000-000000000000",
+                                             created=now - timedelta(days=i, hours=1), updated=now)
                                         for i in range(0, 40)], "nextPageToken": "t2"},
-                 {"threatCollections": [_col("campaign--99999999-0000-0000-0000-000000000000", updated=now - timedelta(days=60))]}]
+                 {"threatCollections": [_col("campaign--99999999-0000-0000-0000-000000000000", created=now - timedelta(days=60))]}]
         wf, ad = _wf()
         ad.list_threat_collections.side_effect = pages
-        batch = wf.list_collections(max_results=600, updated_within_days=10)
-        self.assertEqual(len(batch.collections), 10)  # days 0..9; day 10 is just past the cutoff
+        batch = wf.list_collections(max_results=600, created_within_days=10)
+        self.assertEqual(len(batch.collections), 10)  # created 0..9 days (+1h) ago; day 10 is past the cutoff
         self.assertEqual(ad.list_threat_collections.call_count, 1)
-        self.assertEqual(ad.list_threat_collections.call_args.kwargs["order_by"], "update_time desc")
+        self.assertNotIn("order_by", ad.list_threat_collections.call_args.kwargs)  # ignored by the API
+
+    def test_all_types_requested_when_none_given(self) -> None:
+        # An empty filter returns campaigns only, so the types are always named.
+        wf, ad = _wf()
+        ad.list_threat_collections.return_value = {"threatCollections": []}
+        wf.list_collections()
+        self.assertEqual(ad.list_threat_collections.call_args.kwargs["filter_str"], 'collection_type:"report"')
+
+    def test_missing_type_is_an_operation(self) -> None:
+        raw = _col("campaign--00000000-0000-0000-0000-000000000001", "OP.26.3375")
+        del raw["threatCollectionType"]
+        self.assertEqual(parse_collection(raw).collection_type, "OPERATION")
 
     def test_alias_resolves_to_gti_id(self) -> None:
         wf, ad = _wf()

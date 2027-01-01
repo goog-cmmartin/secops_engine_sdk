@@ -1,8 +1,12 @@
 """``ti.emerging_threats.assess``: which Emerging Threats apply to this tenant, and what next.
 
-1. Candidates: every collection with IOC matches in this tenant, plus collections updated in
-   the last ``days`` days that target the given industries or regions (or all recent ones
-   when no profile is given). Matched collections come first; capped at ``max_collections``.
+1. Candidates, two groups:
+   - Matched: collections of any type with IOC matches in this tenant, whatever their age
+     (a 2021 campaign matched today still matters). Ranked by when the match was last seen;
+     the most recent ``max_collections`` are kept.
+   - New: collections **created** in the last ``days`` days that target the given industries
+     or regions (or all new ones without a profile), campaigns and reports by default
+     (``types`` adds operations). Always assessed: GTI publishes about two campaigns a day.
 2. Impact: IOC match counts and affected entities (with UEBA risk).
 3. Detected? A case search per matched IOC value and affected-entity indicator. The search
    budget is shared round-robin so every matched collection gets its most telling value
@@ -13,7 +17,8 @@
 
    ACT_NOW      tenant IOC matches, values were searched, and no case was found
    INVESTIGATE  tenant IOC matches and a case exists, or case status could not be checked
-   GAP          targets the profile, no matches, no covering rules
+   GAP          targets the profile, no matches, no covering rules (campaigns and operations;
+                reports publish no coverage and are MONITOR with that reason)
    COVERED      covering rules exist, no matches
    MONITOR      everything else
 
@@ -36,7 +41,8 @@ from secops_engine_sdk.engine.domain.threat_intel import (
 )
 from secops_engine_sdk.engine.workflows.threat_intel import ThreatIntelWorkflows
 
-DEFAULT_MAX_COLLECTIONS = 40
+DEFAULT_MAX_COLLECTIONS = 40  # matched collections; new ones are not capped by this
+DEFAULT_NEW_TYPES = ("campaign", "report")  # operations (~30 a week) are opt-in via types
 MAX_COLLECTIONS = 100
 DEFAULT_CASE_SEARCHES = 40
 MAX_CASE_SEARCHES = 100
@@ -52,48 +58,64 @@ class AssessEmergingThreatsWorkflow:
     def execute(self, industries: Optional[List[str]] = None, regions: Optional[List[str]] = None,
                 days: int = 7, max_collections: int = DEFAULT_MAX_COLLECTIONS,
                 include_coverage: bool = True, search_cases: bool = True,
-                max_case_searches: int = DEFAULT_CASE_SEARCHES) -> EmergingThreatsAssessment:
+                max_case_searches: int = DEFAULT_CASE_SEARCHES,
+                types: Optional[List[str]] = None) -> EmergingThreatsAssessment:
         t0 = time.time()
         cap = max(1, min(int(max_collections), MAX_COLLECTIONS))
         case_budget = max(0, min(int(max_case_searches), MAX_CASE_SEARCHES))
         out = EmergingThreatsAssessment(parameters={"industries": industries or [], "regions": regions or [],
                                                     "days": days, "max_collections": cap,
-                                                    "max_case_searches": case_budget})
+                                                    "max_case_searches": case_budget,
+                                                    "types": list(types) if types else list(DEFAULT_NEW_TYPES)})
 
-        # 1. Candidates (matched first, then profile or recent).
+        # 1. Candidates: matched (any age, any type) and new profile collections.
         matched = self.ti.list_collections(has_tenant_matches=True, max_results=MAX_COLLECTIONS).collections
-        profile_ids: Set[str] = set()
-        profile: List[ThreatCollection] = []
+        new_types = list(types) if types else list(DEFAULT_NEW_TYPES)
+        new: List[ThreatCollection] = []
         if industries:
-            batch = self.ti.list_collections(industries=industries, updated_within_days=days, max_results=MAX_COLLECTIONS)
-            profile += batch.collections
+            new += self.ti.list_collections(types=new_types, industries=industries, created_within_days=days,
+                                            max_results=MAX_COLLECTIONS).collections
         if regions:
-            batch = self.ti.list_collections(regions=regions, updated_within_days=days, max_results=MAX_COLLECTIONS)
-            profile += batch.collections
+            new += self.ti.list_collections(types=new_types, regions=regions, created_within_days=days,
+                                            max_results=MAX_COLLECTIONS).collections
         if not industries and not regions:
-            profile = self.ti.list_collections(updated_within_days=days, max_results=MAX_COLLECTIONS).collections
-        else:
-            profile_ids = {c.gti_id for c in profile}
-        seen: Dict[str, ThreatCollection] = {}
-        for c in matched + profile:
-            seen.setdefault(c.gti_id, c)
-        candidates = list(seen.values())
-        out.candidates_considered = len(candidates)
-        if len(candidates) > cap:
-            out.truncated = True
-            out.notes.append(f"{len(candidates)} candidates; assessed the first {cap} (collections with tenant matches first).")
-            candidates = candidates[:cap]
+            new = self.ti.list_collections(types=new_types, created_within_days=days,
+                                           max_results=MAX_COLLECTIONS).collections
+        profile_ids: Set[str] = {c.gti_id for c in new} if (industries or regions) else set()
+        matched_ids = {c.gti_id for c in matched}
+        new_only: Dict[str, ThreatCollection] = {}
+        for c in new:
+            if c.gti_id not in matched_ids:
+                new_only.setdefault(c.gti_id, c)
 
-        # 2. Impact.
-        impacts = {i.gti_id: i for i in self.ti.tenant_impact([c.gti_id for c in candidates])}
+        # 2. Impact for every candidate (one metadata call per 200; entity detail for matched only).
+        impacts = {i.gti_id: i for i in self.ti.tenant_impact([c.gti_id for c in matched] + list(new_only))}
+
+        def last_seen(c: ThreatCollection) -> float:
+            imp = impacts.get(c.gti_id)
+            return max((_ts(e.last_detection_time) for e in imp.affected_entities), default=0.0) if imp else 0.0
+
+        ranked = sorted(matched, key=last_seen, reverse=True)
+        out.candidates_considered = len(matched) + len(new_only)
+        out.notes.append(f"{len(matched)} collection(s) with tenant matches; {len(new_only)} new "
+                         f"({', '.join(new_types)}) created in the last {days} day(s) for the profile.")
+        if len(ranked) > cap:
+            out.truncated = True
+            out.notes.append(f"Assessed the {cap} most recently seen of {len(ranked)} matched collections "
+                             "(max_collections); new collections are always assessed.")
+            ranked = ranked[:cap]
+        candidates = ranked + list(new_only.values())
 
         # 4. Coverage (rule IDs only).
         coverage: Dict[str, Any] = {}
         if include_coverage:
+            # Curated coverage is not published for reports (0 of the 40 newest on gus-sdl had
+            # rules, against 28 of 40 campaigns), so they are not asked: saves coverage quota.
+            scoped = [c for c in candidates if not _is_report(c)]
             with ThreadPoolExecutor(max_workers=WORKERS) as pool:
                 for gti, cov in zip(
-                    [c.gti_id for c in candidates],
-                    pool.map(lambda c: self._coverage(c.gti_id), candidates), strict=True):
+                    [c.gti_id for c in scoped],
+                    pool.map(lambda c: self._coverage(c.gti_id), scoped), strict=True):
                     coverage[gti] = cov
 
         # Items, then 3. cases for matched items.
@@ -257,6 +279,14 @@ class AssessEmergingThreatsWorkflow:
                                f"case(s) {_list(ent_cases)}; confirm those cover this activity.")
             item.suggested_next_steps = [f"Triage case {x['case_id']} (case.triage)." for x in item.cases[:3] if not x["is_closed"]] \
                 or ["Check that the closed case(s) resolved this activity; reopen if not."]
+        elif _is_report(c):
+            item.verdict = "MONITOR"
+            item.reason = ("No tenant matches; curated rule coverage is not published for reports"
+                           + ("; targets the given industries or regions." if item.targets_profile else "."))
+            item.suggested_next_steps = [
+                f"Read the executive summary (ti.collection.get with {alias}).",
+                "If it describes behaviour worth detecting, turn it into a detection opportunity (detection.tdo.generate).",
+            ] if item.targets_profile else []
         elif item.targets_profile and coverage_known and rules == 0 and not item.errors:
             item.verdict = "GAP"
             item.reason = "Targets the given industries or regions; no tenant matches; no covering curated rules."
@@ -283,3 +313,7 @@ def _ts(iso: Optional[str]) -> float:
         return datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
     except ValueError:
         return 0.0
+
+
+def _is_report(c: ThreatCollection) -> bool:
+    return c.collection_type.upper() == "REPORT" or c.gti_id.lower().startswith("report--")

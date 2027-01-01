@@ -478,6 +478,7 @@ from secops_engine_sdk.engine.domain.threat_intel import (
     ThreatCollectionFilter,
     ThreatAssessmentItem,
 )
+from secops_engine_sdk.engine.domain.retrohunts import Retrohunt, RetrohuntResult
 from secops_engine_sdk.engine.domain.soc_metrics import (
     CaseMetrics,
     KpiStat,
@@ -493,6 +494,8 @@ from secops_engine_sdk.engine.domain.threat_hunt import (
 )
 
 __all__ = [
+    "Retrohunt",
+    "RetrohuntResult",
     "CaseMetrics",
     "KpiStat",
     "MttxDefinitions",

@@ -5,7 +5,7 @@
 
 _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**295 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**298 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 51 |
-| primitive | 65 |
-| query | 179 |
-| **total** | **295** |
+| primitive | 66 |
+| query | 181 |
+| **total** | **298** |
 
 | cardinality | count |
 | :--- | ----: |
-| single | 70 |
-| bounded | 52 |
+| single | 71 |
+| bounded | 53 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 116 |
+| (n/a — workflows/primitive) | 117 |
 
 ## Workflows
 
@@ -431,7 +431,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `preview_feature.get` | query | `single` | `get_preview_feature` | Retrieves specific preview feature configuration, documentation, and retirement dates. |
 | `preview_feature.list` | query | `unbounded` | `list_preview_features` | Discovers customer preview feature flags, enablement states, retirement schedules, and docs. |
 
-### rule  (27: workflow=5, primitive=6, query=16)
+### rule  (30: workflow=5, primitive=7, query=18)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -446,6 +446,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `rule.deployment.update` | primitive | — | `update_rule_deployment` | Updates deployment properties (enabled, alerting, frequency) of a rule. |
 | `rule.embeddings.sync` | primitive | — | `sync_rule_embeddings` | Batch computes and stores text-embedding-004 vector embeddings for all active tenant rules. |
 | `rule.patch` | primitive | — | `patch_rule` | Updates the YARA-L logic of an existing detection rule. |
+| `rule.retrohunt.run` | primitive | — | `run_retrohunt` | Runs a custom rule's current version over a past window (last N hours, or start and end) to test it against history. Waits up to wait_s (default 120, at most 600) and, when done, counts the rule version's detections in the window and how many the retrohunt created. On a rule with alerting on, retrohunt detections can raise alerts and SOAR cases (warned). Curated rules cannot be retrohunted. |
 | `detection.coverage.get` | query | `single` | `get_rule_coverage` | Reads a rule coverage evaluation operation and returns its matches when done. |
 | `detection.rules.generate` | query | `bounded` | `generate_rules` | Generates YARA-L rule drafts for one Threat Detection Opportunity and compiles each with rule verification. Nothing is created in the tenant. |
 | `detection.synthetic_events.generate` | query | `bounded` | `generate_synthetic_events` | Generates synthetic raw logs and UDM events that simulate one Threat Detection Opportunity. Generation only; nothing is ingested. |
@@ -459,6 +460,8 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `rule.errors` | query | `unbounded` | `list_rule_errors` | Lists runtime and execution errors across detection rules. |
 | `rule.get` | query | `single` | `get_rule` | Retrieves full details and YARA-L logic of a detection rule. |
 | `rule.list` | query | `unbounded` | `list_rules` | Lists custom YARA-L detection rules in Chronicle SIEM. |
+| `rule.retrohunt.get` | query | `single` | `get_retrohunt` | Gets a retrohunt's state (RUNNING, DONE, CANCELLED, FAILED), progress, windows and pinned rule version; when done, counts the version's detections in the window and those the retrohunt created. |
+| `rule.retrohunt.list` | query | `bounded` | `list_retrohunts` | Lists a custom rule's retrohunts with state, progress, searched window, run time and rule version. |
 | `rule.revisions` | query | `unbounded` | `list_rule_revisions` | Lists historical revisions and version history of a detection rule. |
 | `rule.similarity.search` | query | `bounded` | `find_similar_rules` | Finds semantically similar detection rules using 768-d text-embedding-004 vectors and cosine similarity. |
 | `rule.verify` | query | `bounded` | `verify_rule_text` | Validates YARA-L 2.0 rule syntax against the Chronicle compiler. |

@@ -41,3 +41,14 @@ Google SecOps provides two detection tiers:
 
 ## 3. Curated Rule Drift & Retrenchment
 Google regularly updates curated packs—deploying new detections for emerging threat campaigns and retiring rules that generate excessive false positives or have been superseded. SOC engineering teams must monitor weekly curated drift to ensure coverage remains stable.
+
+## Retrohunts in the SDK (verified on gus-sdl, 2027-01-01)
+- `rule.retrohunt.run` uses public v1 `…/rules/{ru_id}/retrohunts` with a `processInterval`. It
+  returns operation `oh_<id>` and pins the rule's **current version**. Curated rules (`ur_`) cannot
+  be retrohunted. A one-hour window took about 47 s. v1 has no cancel call.
+- A detection the live rule already made in the window is not duplicated.
+- On rules with alerting on, past retrohunt detections were ALERTING and created while the
+  retrohunt ran, so a retrohunt can raise alerts and SOAR cases. Turn alerting off to test
+  quietly. The SDK requires `confirm=True` and warns.
+- `rule.retrohunt.get` and `.list` report state (RUNNING, DONE, CANCELLED, FAILED), progress, the
+  searched and execution windows, and, once done, how many detections the retrohunt created.

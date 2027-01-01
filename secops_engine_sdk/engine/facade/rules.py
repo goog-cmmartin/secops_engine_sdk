@@ -70,7 +70,10 @@ from secops_engine_sdk.engine.workflows.detection_engineering import (
     GenerateSyntheticEventsWorkflow,
     GenerateTdoWorkflow,
 )
+from datetime import datetime
+from secops_engine_sdk.engine.domain.retrohunts import Retrohunt, RetrohuntResult
 from secops_engine_sdk.engine.facade._base import capability
+from secops_engine_sdk.engine.workflows.retrohunts import RetrohuntWorkflow
 
 
 def _log_type_display_names(engine: Any) -> Dict[str, str]:
@@ -126,7 +129,58 @@ class RulesMixin:
         "_find_similar_rules_wf": lambda e: FindSimilarRulesWorkflow(e.adapter),
         "_sync_rule_embeddings_wf": lambda e: SyncRuleEmbeddingsWorkflow(e.adapter),
         "_audit_rules_wf": lambda e: AuditRulesWorkflow(e.adapter),
+        "_retrohunt_wf": lambda e: RetrohuntWorkflow(e.adapter, get_deployment=e.get_rule_deployment,
+                                                     list_detections=e.list_rule_detections),
     }
+
+    @capability(
+        capability_id="rule.retrohunt.run",
+        name="Run Retrohunt",
+        description="Runs a custom rule's current version over a past window (last N hours, or start and end) to test it against history. Waits up to wait_s (default 120, at most 600) and, when done, counts the rule version's detections in the window and how many the retrohunt created. On a rule with alerting on, retrohunt detections can raise alerts and SOAR cases (warned). Curated rules cannot be retrohunted.",
+        category="rule",
+        mcp_tool_name="run_retrohunt",
+        composed=False,
+        side_effects=["run_retrohunt", "may_raise_alerts"],
+        evidence_path="evidence/rule/retrohunt_run",
+    )
+    def run_retrohunt(self, rule: str, hours: Optional[float] = None, start_time: Optional[datetime] = None,
+                      end_time: Optional[datetime] = None, confirm: bool = False, wait_s: int = 120) -> RetrohuntResult:
+        """Starts a retrohunt for a custom rule (``ru_<uuid>``). ``confirm=True`` is required.
+
+        To test without alerting, turn alerting off (``update_rule_deployment``) first.
+        """
+        return self._retrohunt_wf.run(rule=rule, hours=hours, start_time=start_time, end_time=end_time,
+                                      confirm=confirm, wait_s=wait_s)
+
+    @capability(
+        capability_id="rule.retrohunt.get",
+        name="Get Retrohunt",
+        description="Gets a retrohunt's state (RUNNING, DONE, CANCELLED, FAILED), progress, windows and pinned rule version; when done, counts the version's detections in the window and those the retrohunt created.",
+        category="rule",
+        mcp_tool_name="get_retrohunt",
+        composed=False,
+        kind="query",
+        cardinality="single",
+        evidence_path="evidence/rule/retrohunt",
+    )
+    def get_retrohunt(self, rule: str, retrohunt: str) -> RetrohuntResult:
+        """A retrohunt by rule and retrohunt (or operation) ID ``oh_<uuid>``."""
+        return self._retrohunt_wf.get(rule, retrohunt)
+
+    @capability(
+        capability_id="rule.retrohunt.list",
+        name="List Retrohunts",
+        description="Lists a custom rule's retrohunts with state, progress, searched window, run time and rule version.",
+        category="rule",
+        mcp_tool_name="list_retrohunts",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/rule/retrohunts",
+    )
+    def list_retrohunts(self, rule: str, max_results: int = 50) -> List[Retrohunt]:
+        """Retrohunts of one custom rule."""
+        return self._retrohunt_wf.list(rule, max_results=max_results)
 
     @capability(
         capability_id="rule.case_environments",

@@ -21069,6 +21069,169 @@
    "__repr__": "(self)"
   }
  },
+ "Retrohunt": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "name",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "retrohunt_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "rule_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "rule_version",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "state",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "progress_percentage",
+    "repr": true,
+    "type": "Union[None, builtins.float]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "process_start",
+    "repr": true,
+    "type": "Union[None, datetime.datetime]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "process_end",
+    "repr": true,
+    "type": "Union[None, datetime.datetime]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "execution_start",
+    "repr": true,
+    "type": "Union[None, datetime.datetime]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "execution_end",
+    "repr": true,
+    "type": "Union[None, datetime.datetime]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "raw",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, name: builtins.str, retrohunt_id: builtins.str, rule_id: builtins.str, rule_version: builtins.str = '', state: builtins.str = '', progress_percentage: Union[None, builtins.float] = None, process_start: Union[None, datetime.datetime] = None, process_end: Union[None, datetime.datetime] = None, execution_start: Union[None, datetime.datetime] = None, execution_end: Union[None, datetime.datetime] = None, raw: Dict[builtins.str, typing.Any] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "RetrohuntResult": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "retrohunt",
+    "repr": true,
+    "type": "secops_engine_sdk.engine.domain.Retrohunt"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "operation",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "alerting",
+    "repr": true,
+    "type": "Union[None, builtins.bool]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "detections_in_window",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "new_detections",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "new_alerting_detections",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "detections_truncated",
+    "repr": true,
+    "type": "builtins.bool"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, retrohunt: secops_engine_sdk.engine.domain.Retrohunt, operation: builtins.str = '', alerting: Union[None, builtins.bool] = None, detections_in_window: Union[None, builtins.int] = None, new_detections: Union[None, builtins.int] = None, new_alerting_detections: Union[None, builtins.int] = None, detections_truncated: builtins.bool = False, warnings: List[builtins.str] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "RuleAuditFinding": {
   "bases": [
    "object"

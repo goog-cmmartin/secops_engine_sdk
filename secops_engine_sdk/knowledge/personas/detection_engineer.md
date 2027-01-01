@@ -38,5 +38,5 @@ The Detection Engineer builds, tests, deploys, and tunes YARA-L detection rules.
 - **Weekly:** Audit SOAR playbook resilience and execution failures.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
-- **Autonomous Scope:** Validate rules, list revisions, audit execution health, run UDM searches over historical data. Retrohunt (running a rule over history) is not yet an SDK capability.
+- **Autonomous Scope:** Validate rules, list revisions, audit execution health, run UDM searches over historical data. Retrohunts (`rule.retrohunt.list/get`) are reads; `rule.retrohunt.run` needs approval, because on a rule with alerting on its detections can raise alerts and SOAR cases (turn alerting off first to test quietly).
 - **Approval Required:** Disabling production detection rules, modifying curated rule exclusion sets, editing alerting thresholds.

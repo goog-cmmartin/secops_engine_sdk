@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 if TYPE_CHECKING:
     from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
@@ -180,6 +180,24 @@ class AssignCaseWorkflow:
         )
 
 
+def tenant_stage_names(adapter: Any) -> List[str]:
+    """Display names of the tenant's case stages, in pipeline order."""
+    raw = adapter.list_case_stage_definitions(page_size=1000, order_by="order")
+    items = raw.get("caseStageDefinitions", []) if isinstance(raw, dict) else []
+    return [str(i.get("displayName")) for i in items if isinstance(i, dict) and i.get("displayName")]
+
+
+def resolve_tenant_stage(adapter: Any, stage: str) -> Tuple[Optional[str], List[str]]:
+    """(tenant spelling of ``stage`` or None, all tenant stage names); case-insensitive.
+
+    Patching a stage the tenant doesn't define returns an opaque HTTP 500, so callers
+    check first. Tenants can rename or replace the default SOAR stages.
+    """
+    names = tenant_stage_names(adapter)
+    wanted = stage.strip().lower()
+    return next((n for n in names if n.lower() == wanted), None), names
+
+
 class SetCaseStageWorkflow:
     """Updates the lifecycle stage of a Google SecOps case."""
 
@@ -192,9 +210,7 @@ class SetCaseStageWorkflow:
         self.update_workflow = UpdateCaseWorkflow(adapter=self.adapter)
 
     def _tenant_stage_names(self) -> list:
-        raw = self.adapter.list_case_stage_definitions()
-        items = raw.get("caseStageDefinitions", []) if isinstance(raw, dict) else []
-        return [str(i.get("displayName")) for i in items if isinstance(i, dict) and i.get("displayName")]
+        return tenant_stage_names(self.adapter)
 
     def execute(self, case_id: str, stage: str) -> CaseUpdateResult:
         if not stage or not stage.strip():
@@ -202,8 +218,7 @@ class SetCaseStageWorkflow:
         requested = stage.strip()
         # An unknown stage makes the API return an opaque HTTP 500, so check it against the
         # tenant's configured stages first (case-insensitive) and use the canonical name.
-        names = self._tenant_stage_names()
-        canonical = next((n for n in names if n.lower() == requested.lower()), None)
+        canonical, names = resolve_tenant_stage(self.adapter, requested)
         if canonical is None:
             raise ValueError(
                 f"Unknown case stage '{requested}'. Stages configured on this tenant: {names or 'none'}."

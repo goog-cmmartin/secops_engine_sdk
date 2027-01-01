@@ -338,29 +338,31 @@ class GetAlertPlaybookInstancesWorkflow:
         return "=_" in value or (len(value) > 40 and "_" in value)
 
     def _resolve_alert_identifier(self, case_id: str, alert_ref: str) -> str:
-        """Returns the opaque alertGroupIdentifier for an alert reference.
+        """Returns the opaque alertGroupIdentifier for an alert of this case.
 
-        If ``alert_ref`` already looks like a group identifier it is returned
-        verbatim (raw passthrough). Otherwise the case alerts are fetched and the
-        matching alert's ``alertGroupIdentifier`` is resolved by id/name.
+        The cards endpoint needs ``alertGroupIdentifier``; given anything else it returns
+        an empty list instead of an error. Real alert identifiers are long and contain
+        underscores, so a shape check cannot tell them apart from group identifiers
+        (verified live 2027-01-01). The case's alerts are therefore always looked up:
+        ``alert_ref`` may be the group identifier, the alert identifier, the numeric
+        case alert ID or the case alert resource name (identifier match ignores case).
+        Raises ``ValueError`` when no alert of the case matches.
         """
-        if self._looks_like_group_identifier(alert_ref):
-            return alert_ref
-
-        alerts_raw = self.adapter.list_case_alerts(str(case_id))
+        alerts_raw = self.adapter.list_case_alerts(str(case_id)) or []
+        ref = alert_ref.strip()
+        known: List[str] = []
         for a in alerts_raw:
-            candidates = {
-                str(a.get("identifier", "")),
-                str(a.get("name", "")),
-                str(a.get("name", "")).split("/")[-1],
-                str(a.get("id", "")),
-            }
-            if alert_ref in candidates:
-                gid = a.get("alertGroupIdentifier") or a.get("groupIdentifier")
-                if gid:
-                    return gid
-        # Fall back to the caller-supplied value; the API will reject if invalid.
-        return alert_ref
+            gid = a.get("alertGroupIdentifier") or a.get("groupIdentifier")
+            name = str(a.get("name", ""))
+            ident = str(a.get("identifier", ""))
+            candidates = {ident, name, name.split("/")[-1], str(a.get("id", "")), str(gid or "")}
+            if gid and (ref in candidates or (ident and ref.lower() == ident.lower())):
+                return str(gid)
+            known.append(f"{name.split('/')[-1]} ({ident})")
+        raise ValueError(
+            f"Alert {ref!r} is not an alert of case {case_id} with a group identifier. "
+            f"Case alerts: {', '.join(known) or 'none returned'}."
+        )
 
     # -- parsing ---------------------------------------------------------------
 

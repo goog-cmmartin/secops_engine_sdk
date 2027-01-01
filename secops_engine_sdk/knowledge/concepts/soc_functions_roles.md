@@ -65,6 +65,10 @@ The source matrix also names the CISO as accountable for incident response and
 governance. The CISO is out of scope for SDK personas because they don't operate the
 SDK; SOC Mgr is the highest approver modelled here.
 
+**Approval in practice:** a response action needs a second analyst other than the one
+proposing it: a Tier 2 or IR peer, or the SOC Manager. The harness obtains that approval
+(so the process can match each SOC); the SDK call records it with `confirm=True`.
+
 **Adjacent inputs (consumed, not owned):** vulnerability and exposure management,
 identity, asset inventory, red and purple team, GRC. The SDK consumes identity and
 asset context through the UDM entity graph.

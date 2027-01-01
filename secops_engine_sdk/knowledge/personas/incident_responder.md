@@ -7,6 +7,15 @@ scope:
 - secops_siem
 authority_level: L2_OPERATIONS
 primary_tasks: []
+agent_writes:
+- case.set_incident
+- case.set_stage
+- case.assign
+- case.comment
+- case.evidence.attach
+- alert.remediation_plan.generate
+- case.close
+- case.reopen
 status: stable
 description: "Owns declared incidents end to end: scope, containment proposals, eradication and recovery."
 generated:
@@ -26,8 +35,8 @@ Owns declared incidents: establishes blast radius, proposes containment and
 eradication, coordinates execution, and closes the incident with a root cause.
 
 **Functions:** responsible for incident response; contributes to triage &
-investigation, threat hunting and threat intelligence. The SOC Manager is accountable
-and approves response actions.
+investigation, threat hunting and threat intelligence. The SOC Manager is accountable;
+response actions need a second analyst's approval (Tier 2, IR or SOC Manager).
 
 ## 2. Operational Cadence
 - **Incident-triggered:** scope affected users, hosts and related cases; review and
@@ -36,10 +45,12 @@ and approves response actions.
   Threat Hunting.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
-- **Agent autonomous scope:** analysis only: scoping searches, timelines, remediation
-  plan generation and review.
-- **Approval required (SOC Manager):** executing remediation plans or any action that
-  changes an endpoint, identity or network control. Agents propose; humans execute.
+- **Agent autonomous scope:** all reads, plus the writes in `agent_writes`: declaring the
+  incident, moving the stage, assigning, commenting, attaching evidence, requesting a
+  remediation plan, and closing or reopening the case.
+- **Approval required:** executing remediation plans or any action that changes an endpoint,
+  identity or network control (`case.remediation_plan.execute`, `.actions.add`; not in
+  `agent_writes`). Approval comes from a second analyst (Tier 2, IR or SOC Manager) other than the one proposing. The harness obtains that approval; `confirm=True` on the SDK call records that it was given. Agents propose; people approve.
 
 ## 4. Key Metrics Owned
 - Time to contain and time to recover.

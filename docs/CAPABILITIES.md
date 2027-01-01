@@ -3,7 +3,7 @@
 
 # Capability Reference
 
-_Generated 2026-12-31 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
+_Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
 **279 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
@@ -43,7 +43,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `case.orchestrate_triage` | case | Batched retrieval, parallel investigation, and automated initial triage assessment for SOAR cases. |
 | `case.related_by_entity` | case | Correlates a SOAR case's involved entities across active and historical SOAR cases. |
 | `case.timeline` | case | Synthesizes a chronologically ordered event timeline across Case Creation, Alert Detections, Playbook Milestones, Analyst Comments, and Case Updates. |
-| `case.triage` | case | End-to-end single case triage: deep investigation, Gemini AI summary, title and entity precedent correlation, novelty assessment, and stage transitions. |
+| `case.triage` | case | End-to-end single case triage: deep investigation, Gemini AI summary, each alert's latest Gemini investigation verdict, title and entity precedent correlation, novelty assessment, and stage transitions. |
 | `case_alert.get_recommendation` | case | End-to-end workflow to trigger Gemini AI recommendation generation and poll until completion or failure. |
 | `curated_detections.audit_health` | curated_detections | Performs a comprehensive deployment posture audit, detects misconfigurations like broad alerting, identifies top firing rules, and ranks newest/oldest content. |
 | `curated_detections.tuning.diagnose` | curated_detections | End-to-end autonomous workflow that analyzes noisy rules, profiles cardinality, cross-references SOAR cases, formulates exclusions, and dry-run tests suppression. |
@@ -105,7 +105,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `case.orchestrate_triage` | workflow | — | `orchestrate_case_triage` | Batched retrieval, parallel investigation, and automated initial triage assessment for SOAR cases. |
 | `case.related_by_entity` | workflow | — | `find_related_cases_by_entity` | Correlates a SOAR case's involved entities across active and historical SOAR cases. |
 | `case.timeline` | workflow | — | `get_case_timeline` | Synthesizes a chronologically ordered event timeline across Case Creation, Alert Detections, Playbook Milestones, Analyst Comments, and Case Updates. |
-| `case.triage` | workflow | — | `triage_case` | End-to-end single case triage: deep investigation, Gemini AI summary, title and entity precedent correlation, novelty assessment, and stage transitions. |
+| `case.triage` | workflow | — | `triage_case` | End-to-end single case triage: deep investigation, Gemini AI summary, each alert's latest Gemini investigation verdict, title and entity precedent correlation, novelty assessment, and stage transitions. |
 | `case_alert.get_recommendation` | workflow | — | `get_case_alert_recommendation` | End-to-end workflow to trigger Gemini AI recommendation generation and poll until completion or failure. |
 | `case.assign` | primitive | — | `assign_case` | Assigns a SOAR case to a SOC role (@Role) or user GUID. |
 | `case.close` | primitive | — | `execute_bulk_close_case` | Closes one or more cases with a close reason, a root cause configured for that reason, and a comment; closes their open alerts. Skips cases already closed and reads back each case's status. |

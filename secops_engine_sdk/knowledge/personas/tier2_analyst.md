@@ -7,6 +7,21 @@ scope:
 - secops_siem
 authority_level: L2_OPERATIONS
 primary_tasks: []
+agent_writes:
+- case.triage
+- case.orchestrate_triage
+- case.get_summary
+- case.related_by_entity
+- case.detection.correlate
+- case.ai_investigate
+- case_alert.get_recommendation
+- case.comment
+- case.assign
+- case.evidence.attach
+- case.close
+- case.reopen
+- investigation.trigger
+- alert.enrich
 status: stable
 description: "Investigator who takes escalated cases, establishes scope and decides on incident declaration."
 generated:
@@ -34,10 +49,9 @@ response and threat intelligence.
 - **Daily:** review cases reopened or regrouped overnight.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
-- **Agent autonomous scope:** all read and search capabilities, Gemini investigation
-  trigger, enrichment action catalog lookups.
-- **Approval required:** running enrichment actions that call third parties, attaching
-  evidence to cases, declaring an incident, any response action.
+- **Agent autonomous scope:** all reads, the Tier 1 writes (including closing cases), plus triggering a
+  Gemini investigation and running enrichment actions (`agent_writes`).
+- **Approval required:** declaring an incident, any response action.
 
 ## 4. Key Metrics Owned
 - Time to verdict on escalated cases.

@@ -39,7 +39,6 @@ from secops_engine_sdk.engine.domain import (
     TinaInvestigation,
     TinaInvestigationBatch,
     TinaTriggerResult,
-    coerce_case_priority,
 )
 from secops_engine_sdk.engine.workflows.alert_enrichment import (
     ListEnrichmentActionsWorkflow,
@@ -105,7 +104,7 @@ from secops_engine_sdk.engine.workflows.related_cases_by_entity import (
     RelatedCasesByEntityWorkflow,
 )
 from secops_engine_sdk.engine.facade._base import capability
-from secops_engine_sdk.engine.facade._helpers import _normalize_case_id, _resolve_case_alert_name
+from secops_engine_sdk.engine.facade._helpers import _filter_priorities, _normalize_case_id, _resolve_case_alert_name
 
 
 class CasesMixin:
@@ -316,7 +315,7 @@ class CasesMixin:
         lookback_hours: int = 24,
         attach_to_case: bool = False,
         attach_entities: bool = True,
-        post_wall_comment: bool = True,
+        post_wall_comment: bool = False,
         entity_filter: Optional[List[str]] = None,
         max_events: int = 1000,
     ) -> CaseDetectionCorrelationResult:
@@ -1113,7 +1112,7 @@ class CasesMixin:
         if isinstance(query, CaseSearchQuery):
             return self._search_cases_wf.execute(query)
         norm_priorities = [priorities] if isinstance(priorities, (str, CasePriority)) else (priorities or [])
-        p_strings = [coerce_case_priority(p).value for p in norm_priorities]
+        p_strings = _filter_priorities(norm_priorities)
         norm_tags = [tags] if isinstance(tags, str) else (tags or [])
         norm_stages = [stages] if isinstance(stages, str) else (stages or [])
         norm_envs = [environments] if isinstance(environments, str) else (environments or [])
@@ -1246,11 +1245,11 @@ class CasesMixin:
     @capability(
         capability_id="case.triage",
         name="Triage Single Case",
-        description="End-to-end single case triage: deep investigation, Gemini AI summary, title and entity precedent correlation, novelty assessment, and stage transitions.",
+        description="End-to-end single case triage: deep investigation, Gemini AI summary, each alert's latest Gemini investigation verdict, title and entity precedent correlation, novelty assessment, and stage transitions.",
         category="case",
         mcp_tool_name="triage_case",
         composed=True,
-        uses=("case.investigate", "case.get_summary", "case.search"),
+        uses=("case.investigate", "case.get_summary", "case.search", "alert.tina.latest"),
         side_effects=["updates_case_stage", "writes_case_comment", "creates_case_summary"],
         evidence_path="discovery/observations/03_case_triage_first_touch.md",
     )
@@ -1262,6 +1261,7 @@ class CasesMixin:
         summary_timeout_sec: float = 15.0,
         apply_stage_update: bool = False,
         post_comment: bool = False,
+        include_tina: bool = True,
     ) -> CaseTriageAssessment:
         """Executes full analyst triage workflow for a single specific case (`case.triage`).
 
@@ -1277,6 +1277,7 @@ class CasesMixin:
             summary_timeout_sec=summary_timeout_sec,
             apply_stage_update=apply_stage_update,
             post_comment=post_comment,
+            include_tina=include_tina,
         )
 
     @capability(
@@ -1362,6 +1363,7 @@ class CasesMixin:
         page_number: int = 0,
         search_precedents: bool = True,
         fetch_summary: bool = False,
+        include_tina: bool = True,
     ) -> CaseTriageBatch:
         """Executes the Case Orchestrate Triage workflow (`case.orchestrate_triage`).
 
@@ -1377,7 +1379,7 @@ class CasesMixin:
             norm_case_ids = None
 
         norm_priorities = [priorities] if isinstance(priorities, (str, CasePriority)) else (priorities or [])
-        p_strings = [coerce_case_priority(p).value for p in norm_priorities] if priorities is not None else None
+        p_strings = _filter_priorities(norm_priorities) if priorities is not None else None
         norm_tags = [tags] if isinstance(tags, str) else tags
         norm_stages = [stages] if isinstance(stages, str) else stages
         norm_envs = [environments] if isinstance(environments, str) else environments
@@ -1397,6 +1399,7 @@ class CasesMixin:
             page_number=page_number,
             search_precedents=search_precedents,
             fetch_summary=fetch_summary,
+            include_tina=include_tina,
         )
 
     def get_case_filter_values(

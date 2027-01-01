@@ -30,6 +30,9 @@ from secops_engine_sdk.engine.workflows.case_actions import (
 from secops_engine_sdk.engine.workflows.case_investigation import InvestigateCaseWorkflow
 from secops_engine_sdk.engine.workflows.search_udm import SearchUDMWorkflow
 
+# CaseSummary.state when a dry run skips summary generation (no summary was created or read).
+SUMMARY_SKIPPED_DRY_RUN = "SKIPPED_DRY_RUN"
+
 
 def extract_indicators(text: str) -> Tuple[List[str], List[str], List[str]]:
     """Extracts IPv4/IPv6 addresses, user identities, and file hashes from text."""
@@ -115,11 +118,15 @@ class InvestigateCaseWithAIWorkflow:
         # Stage 1: Deep case investigation (metadata, alerts, entities, comments)
         inv: CaseInvestigation = self.investigate_workflow.execute(clean_case_id)
 
-        # Stage 2: Gemini AI Case Summary retrieval
-        summary: CaseSummary = self.case_summary_workflow.execute(
-            case_id=clean_case_id,
-            timeout_sec=summary_timeout_sec,
-        )
+        # Stage 2: Gemini AI Case Summary. The only endpoint is getOrCreateCaseSummary (POST),
+        # which can create a summary on the case, so a dry run skips it and says so.
+        if dry_run:
+            summary = CaseSummary(case_id=clean_case_id, state=SUMMARY_SKIPPED_DRY_RUN)
+        else:
+            summary = self.case_summary_workflow.execute(
+                case_id=clean_case_id,
+                timeout_sec=summary_timeout_sec,
+            )
 
         # Stage 3: Indicator extraction (combines entities from investigation and AI narrative)
         text_corpus = " ".join(summary.reasons + summary.next_steps + [summary.summary or ""])

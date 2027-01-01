@@ -211,7 +211,7 @@ class TestPhase1SearchSessionPropagation(unittest.TestCase):
             update_alert_workflow=MagicMock(),
             add_comment_workflow=MagicMock(),
         )
-        res = wf.execute(case_id="500", dry_run=True)
+        res = wf.execute(case_id="500")  # summary feeds the hunt; a dry run skips it
         self.assertEqual(res.hunt_results.get("198.51.100.77"), -1)
         self.assertIn("198.51.100.77", res.hunt_errors)
         self.assertIn("UDM quota exhausted", res.hunt_errors["198.51.100.77"])

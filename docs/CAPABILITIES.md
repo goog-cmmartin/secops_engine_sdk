@@ -5,7 +5,7 @@
 
 _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**279 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**280 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -16,17 +16,17 @@ _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabiliti
 
 | kind | count |
 | :--- | ----: |
-| workflow | 47 |
+| workflow | 48 |
 | primitive | 64 |
 | query | 168 |
-| **total** | **279** |
+| **total** | **280** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 65 |
 | bounded | 46 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 111 |
+| (n/a — workflows/primitive) | 112 |
 
 ## Workflows
 
@@ -52,6 +52,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `dashboard.get` | dashboard | Retrieves complete composite dashboard graph with layout, batch-resolved charts, and queries. |
 | `dashboard.health_check` | dashboard | Executes comprehensive health check for a named dashboard by resolving configuration, executing all widget queries, and generating operational ingestion health summary. |
 | `data_table.audit_health` | data_table | Audits Data Tables across the tenant for lifecycle recency, schema integrity, and detection false-negative risks. |
+| `entity.identities.resolve` | entity | Groups a case's involved entities into real-world identities (person, host, IP, resource, file) using the Entity Context Graph's merged records, with SecOps alias priority for the canonical key; reports skipped entities (noisy, shared local accounts, not pivotable) and lookup errors. Read-only; bounded lookups for quota. |
 | `entity.investigate` | entity | Correlates an indicator across UDM Entity Graph, UDM Events, Enterprise IoC Intelligence, and SOAR Cases. |
 | `entity.search_udm` | entity | Executes streaming searches across the native UDM entity graph (graph.entity.*). |
 | `event.investigate` | event | Retrieves canonical UDM fields and raw log payload with complete provenance. |
@@ -239,10 +240,11 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `enrichment.control.get` | query | `single` | `get_enrichment_control` | Retrieves full configuration and timing rules for a deployed enrichment control. |
 | `enrichment.control.search` | query | `unbounded` | `search_enrichment_controls` | Discovers and filters deployed enrichment controls that restrict entity enrichments. |
 
-### entity  (3: workflow=2, query=1)
+### entity  (4: workflow=3, query=1)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
+| `entity.identities.resolve` | workflow | — | `resolve_case_identities` | Groups a case's involved entities into real-world identities (person, host, IP, resource, file) using the Entity Context Graph's merged records, with SecOps alias priority for the canonical key; reports skipped entities (noisy, shared local accounts, not pivotable) and lookup errors. Read-only; bounded lookups for quota. |
 | `entity.investigate` | workflow | — | `investigate_entity` | Correlates an indicator across UDM Entity Graph, UDM Events, Enterprise IoC Intelligence, and SOAR Cases. |
 | `entity.search_udm` | workflow | — | `search_entity_udm` | Executes streaming searches across the native UDM entity graph (graph.entity.*). |
 | `entity.summarize` | query | `single` | `summarize_entity` | Retrieves entity timeline intervals, prevalence metrics, and metadata. |

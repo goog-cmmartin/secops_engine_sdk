@@ -84,6 +84,8 @@ from secops_engine_sdk.engine.workflows.case_investigation import (
 from secops_engine_sdk.engine.workflows.case_closure import CaseClosureWorkflow
 from secops_engine_sdk.engine.workflows.case_list import ListCasesWorkflow
 from secops_engine_sdk.engine.workflows.case_search import SearchCasesWorkflow
+from secops_engine_sdk.engine.domain.identity import IdentityResolution
+from secops_engine_sdk.engine.workflows.entity_identity import ResolveIdentitiesWorkflow
 from secops_engine_sdk.engine.workflows.case_triage import (
     CaseTriageWorkflow,
     GetCaseTimelineWorkflow,
@@ -155,6 +157,7 @@ class CasesMixin:
         "_list_cases_wf": lambda e: ListCasesWorkflow(e.adapter),
         "_case_triage_wf": lambda e: CaseTriageWorkflow(e.adapter),
         "_get_case_timeline_wf": lambda e: GetCaseTimelineWorkflow(e.adapter),
+        "_resolve_identities_wf": lambda e: ResolveIdentitiesWorkflow(e.investigate_case, e._summarize_entity_wf, e._search_udm_wf),
         "_orchestrate_case_triage_wf": lambda e: OrchestrateCaseTriageWorkflow(e.adapter, triage_workflow=e._case_triage_wf),
         "_case_ai_investigate_wf": lambda e: InvestigateCaseWithAIWorkflow(
             e.adapter,
@@ -1321,6 +1324,30 @@ class CasesMixin:
             dry_run=dry_run,
             escalate_only_on_findings=escalate_only_on_findings,
         )
+
+    @capability(
+        capability_id="entity.identities.resolve",
+        name="Resolve Case Entity Identities",
+        description="Groups a case's involved entities into real-world identities (person, host, IP, resource, file) using the Entity Context Graph's merged records, with SecOps alias priority for the canonical key; reports skipped entities (noisy, shared local accounts, not pivotable) and lookup errors. Read-only; bounded lookups for quota.",
+        category="entity",
+        mcp_tool_name="resolve_case_identities",
+        composed=True,
+        uses=("case.investigate", "entity.summarize", "entity.search_udm"),
+        evidence_path="evidence/entity/identities",
+    )
+    def resolve_case_identities(self, case_id: Union[str, int], lookback_days: int = 30,
+                                use_ecg: bool = True) -> IdentityResolution:
+        """Resolves a case's involved entities into identity groups (``entity.identities.resolve``).
+
+        One person can appear as a display name, a userid and an email; one host as a short
+        name in two cases. Groups are confirmed against the Entity Context Graph
+        (``summarizeEntity`` and an entity graph search for users, a graph search for hosts)
+        over ``lookback_days`` (at least the case creation time minus 7 days). Use
+        ``scope_forms(group)`` from ``engine.workflows.entity_identity`` to get every alias
+        and case variant to query. Coverage over speed: expect about 10-35 s per case.
+        """
+        return self._resolve_identities_wf.execute(case_id=_normalize_case_id(case_id),
+                                                   lookback_days=lookback_days, use_ecg=use_ecg)
 
     @capability(
         capability_id="case.timeline",

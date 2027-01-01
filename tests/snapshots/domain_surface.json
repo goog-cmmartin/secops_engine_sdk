@@ -12161,6 +12161,158 @@
    "__setattr__": "(self, name, value)"
   }
  },
+ "IdentityGroup": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "kind",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "canonical",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "aliases",
+    "repr": true,
+    "type": "Dict[builtins.str, List[builtins.str]]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "soar_entities",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "'exact'",
+    "init": true,
+    "name": "resolved_by",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "log_types",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "namespaces",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "notes",
+    "repr": true,
+    "type": "List[builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, kind: builtins.str, canonical: builtins.str, aliases: Dict[builtins.str, List[builtins.str]] = <factory>, soar_entities: List[builtins.str] = <factory>, resolved_by: builtins.str = 'exact', log_types: List[builtins.str] = <factory>, namespaces: List[builtins.str] = <factory>, notes: List[builtins.str] = <factory>) -> None",
+   "__repr__": "(self)",
+   "values": "(self, *alias_types: builtins.str) -> List[builtins.str]"
+  }
+ },
+ "IdentityResolution": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "case_id",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "groups",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.IdentityGroup]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "skipped",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "over_limit",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "window_start",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "window_end",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "ecg_lookups",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "lookup_errors",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.str]"
+   },
+   {
+    "default": "0.0",
+    "init": true,
+    "name": "duration_s",
+    "repr": true,
+    "type": "builtins.float"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, case_id: Union[None, builtins.str], groups: List[secops_engine_sdk.engine.domain.IdentityGroup] = <factory>, skipped: Dict[builtins.str, builtins.str] = <factory>, over_limit: List[builtins.str] = <factory>, window_start: Union[None, builtins.str] = None, window_end: Union[None, builtins.str] = None, ecg_lookups: builtins.int = 0, lookup_errors: Dict[builtins.str, builtins.str] = <factory>, duration_s: builtins.float = 0.0) -> None",
+   "__repr__": "(self)",
+   "groups_of": "(self, kind: builtins.str) -> List[secops_engine_sdk.engine.domain.IdentityGroup]"
+  }
+ },
  "IngestionLabelMetric": {
   "bases": [
    "object"

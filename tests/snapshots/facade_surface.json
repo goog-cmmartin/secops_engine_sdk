@@ -2394,6 +2394,30 @@
    "side_effects": [],
    "uses": []
   },
+  "entity.identities.resolve": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "entity.identities.resolve",
+   "cardinality": null,
+   "category": "entity",
+   "composed": true,
+   "description": "Groups a case's involved entities into real-world identities (person, host, IP, resource, file) using the Entity Context Graph's merged records, with SecOps alias priority for the canonical key; reports skipped entities (noisy, shared local accounts, not pivotable) and lookup errors. Read-only; bounded lookups for quota.",
+   "domain": "entity",
+   "evidence_path": "evidence/entity/identities",
+   "filter_params": null,
+   "handler_signature": "(case_id: Union[builtins.int, builtins.str], lookback_days: builtins.int = 30, use_ecg: builtins.bool = True) -> secops_engine_sdk.engine.domain.IdentityResolution",
+   "input_schema": null,
+   "kind": "workflow",
+   "mcp_tool_name": "resolve_case_identities",
+   "name": "Resolve Case Entity Identities",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": [
+    "case.investigate",
+    "entity.summarize",
+    "entity.search_udm"
+   ]
+  },
   "entity.investigate": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -8534,6 +8558,31 @@
    "side_effects": [],
    "uses": []
   },
+  "entity.identities.resolve": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "entity.identities.resolve",
+   "cardinality": null,
+   "category": "entity",
+   "composed": true,
+   "description": "Groups a case's involved entities into real-world identities (person, host, IP, resource, file) using the Entity Context Graph's merged records, with SecOps alias priority for the canonical key; reports skipped entities (noisy, shared local accounts, not pivotable) and lookup errors. Read-only; bounded lookups for quota.",
+   "domain": "entity",
+   "evidence_path": "evidence/entity/identities",
+   "filter_params": null,
+   "handler_name": "resolve_case_identities",
+   "handler_signature": "(case_id: Union[builtins.int, builtins.str], lookback_days: builtins.int = 30, use_ecg: builtins.bool = True) -> secops_engine_sdk.engine.domain.IdentityResolution",
+   "input_schema": null,
+   "kind": "workflow",
+   "mcp_tool_name": "resolve_case_identities",
+   "name": "Resolve Case Entity Identities",
+   "output_schema": null,
+   "side_effects": [],
+   "uses": [
+    "case.investigate",
+    "entity.summarize",
+    "entity.search_udm"
+   ]
+  },
   "entity.investigate": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -12574,6 +12623,7 @@
   "refine_search": "(base: Union[builtins.str, secops_engine_sdk.engine.domain.SearchSession], filters: Union[Dict[builtins.str, typing.Any], List[Union[Dict[builtins.str, typing.Any], Tuple[typing.Any, Ellipsis], secops_engine_sdk.engine.domain.FieldFilter]], Tuple[typing.Any, Ellipsis], secops_engine_sdk.engine.domain.FieldFilter], start_time: Union[None, builtins.str] = None, end_time: Union[None, builtins.str] = None, receive_limit: builtins.int = 10000, batch_size: builtins.int = 2000, parent_event_id: Union[None, builtins.str] = None, on_batch: Union[Callable[[secops_engine_sdk.engine.domain.SearchBatchResult, secops_engine_sdk.engine.domain.SearchSession], None], None] = None, on_state_change: Union[Callable[[secops_engine_sdk.engine.domain.SearchSession], None], None] = None, cancel_token: Union[Callable[[], builtins.bool], None] = None) -> secops_engine_sdk.engine.domain.SearchSession",
   "remove_dashboard_chart": "(dashboard_id: builtins.str, chart_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "reopen_cases": "(case_ids: Union[List[Union[builtins.int, builtins.str]], builtins.int, builtins.str], comment: builtins.str, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.CaseClosureResult",
+  "resolve_case_identities": "(case_id: Union[builtins.int, builtins.str], lookback_days: builtins.int = 30, use_ecg: builtins.bool = True) -> secops_engine_sdk.engine.domain.IdentityResolution",
   "run_dashboard_health_check": "(dashboard_name: builtins.str) -> secops_engine_sdk.engine.domain.DashboardHealthCheckResult",
   "run_parser": "(log_type: builtins.str, raw_log_text: builtins.str, parser_cbn: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.ParserRunResult",
   "sample_detection_events": "(rule_id: builtins.str, lookback_days: builtins.int = 14, limit: builtins.int = 20) -> secops_engine_sdk.engine.domain.CorrelatedSamplingBatch",
@@ -12827,6 +12877,7 @@
   "_refine_search_wf",
   "_related_cases_by_entity_wf",
   "_remove_dashboard_chart_wf",
+  "_resolve_identities_wf",
   "_rule_case_environments_wf",
   "_run_enrichment_actions_wf",
   "_run_parser_wf",

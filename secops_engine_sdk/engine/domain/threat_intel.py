@@ -120,3 +120,40 @@ class IocAssociation:
     display_name: str
     description: str = ""
     raw: Dict[str, Any] = field(default_factory=dict)
+
+
+# Verdicts are SDK-defined (not API fields or a published standard); see concept.emerging_threats.
+ASSESSMENT_VERDICTS = ("ACT_NOW", "INVESTIGATE", "GAP", "COVERED", "MONITOR")
+
+
+@dataclass
+class ThreatAssessmentItem:
+    """One collection's assessment: API facts plus the SDK verdict and the reason for it."""
+
+    collection: ThreatCollection
+    verdict: str
+    reason: str
+    ioc_matches: int = 0
+    affected_entities: List[AffectedEntity] = field(default_factory=list)
+    max_entity_risk: Optional[int] = None
+    cases: List[Dict[str, Any]] = field(default_factory=list)
+    covering_rule_ids: List[str] = field(default_factory=list)
+    targets_profile: bool = False
+    last_seen: Optional[str] = None  # latest affected-entity detection time
+    case_values_total: int = 0  # matched IOC values plus entity indicators available to search
+    case_values_searched: int = 0  # how many of those were searched without error
+    suggested_next_steps: List[str] = field(default_factory=list)
+    errors: List[str] = field(default_factory=list)
+
+
+@dataclass
+class EmergingThreatsAssessment:
+    """``ti.emerging_threats.assess``: which Emerging Threats apply to this tenant."""
+
+    items: List[ThreatAssessmentItem] = field(default_factory=list)
+    counts: Dict[str, int] = field(default_factory=dict)
+    parameters: Dict[str, Any] = field(default_factory=dict)
+    candidates_considered: int = 0
+    truncated: bool = False
+    notes: List[str] = field(default_factory=list)
+    duration_s: float = 0.0

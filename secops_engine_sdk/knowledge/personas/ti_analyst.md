@@ -30,7 +30,8 @@ intel into indicators, hunt hypotheses and detection requirements.
 triage & investigation (context on actors and indicators).
 
 ## 2. Operational Cadence
-- **Daily:** review new IoC matches and breach intelligence against the tenant.
+- **Daily:** run `ti.emerging_threats.assess` with the organisation's industries and
+  regions; work ACT_NOW items first, then INVESTIGATE, then GAP.
 - **Intel-triggered:** assess a new report: observables, required log sources,
   existing coverage; brief Hunter and Detect Eng.
 - **Monthly:** review threat profiles against MITRE coverage.
@@ -48,7 +49,7 @@ triage & investigation (context on actors and indicators).
 - Share of priority threats with detection coverage.
 
 ## 5. Core SDK capabilities
-`ti.collections.list`, `ti.collections.filters`, `ti.collection.get`,
+`ti.emerging_threats.assess`, `ti.collections.list`, `ti.collections.filters`, `ti.collection.get`,
 `ti.collections.tenant_impact`, `ti.collection.coverage`, `ti.iocs.find`, `ti.ioc.get`,
 `ti.association.get`, `ti.collections.related`, `ioc.search_enterprise`,
 `entity.investigate`, `mitre.list_threat_profiles`, `mitre.analyze_coverage`,

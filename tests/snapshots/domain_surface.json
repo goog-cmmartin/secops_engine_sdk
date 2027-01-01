@@ -9002,6 +9002,72 @@
    "__repr__": "(self)"
   }
  },
+ "EmergingThreatsAssessment": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "items",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.ThreatAssessmentItem]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "counts",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.int]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "parameters",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "candidates_considered",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "truncated",
+    "repr": true,
+    "type": "builtins.bool"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "notes",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "0.0",
+    "init": true,
+    "name": "duration_s",
+    "repr": true,
+    "type": "builtins.float"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, items: List[secops_engine_sdk.engine.domain.ThreatAssessmentItem] = <factory>, counts: Dict[builtins.str, builtins.int] = <factory>, parameters: Dict[builtins.str, typing.Any] = <factory>, candidates_considered: builtins.int = 0, truncated: builtins.bool = False, notes: List[builtins.str] = <factory>, duration_s: builtins.float = 0.0) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "EnrichmentAction": {
   "bases": [
    "object"
@@ -26296,6 +26362,118 @@
    "__repr__": "(self)",
    "from_dict": "classmethod(cls, data: Dict[str, Any]) -> TenantTelemetryProfile",
    "to_dict": "(self) -> Dict[str, Any]"
+  }
+ },
+ "ThreatAssessmentItem": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "collection",
+    "repr": true,
+    "type": "secops_engine_sdk.engine.domain.ThreatCollection"
+   },
+   {
+    "init": true,
+    "name": "verdict",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "reason",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "ioc_matches",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "affected_entities",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.AffectedEntity]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "max_entity_risk",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "cases",
+    "repr": true,
+    "type": "List[Dict[builtins.str, typing.Any]]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "covering_rule_ids",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "False",
+    "init": true,
+    "name": "targets_profile",
+    "repr": true,
+    "type": "builtins.bool"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "last_seen",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "case_values_total",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "case_values_searched",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "suggested_next_steps",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "errors",
+    "repr": true,
+    "type": "List[builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, collection: secops_engine_sdk.engine.domain.ThreatCollection, verdict: builtins.str, reason: builtins.str, ioc_matches: builtins.int = 0, affected_entities: List[secops_engine_sdk.engine.domain.AffectedEntity] = <factory>, max_entity_risk: Union[None, builtins.int] = None, cases: List[Dict[builtins.str, typing.Any]] = <factory>, covering_rule_ids: List[builtins.str] = <factory>, targets_profile: builtins.bool = False, last_seen: Union[None, builtins.str] = None, case_values_total: builtins.int = 0, case_values_searched: builtins.int = 0, suggested_next_steps: List[builtins.str] = <factory>, errors: List[builtins.str] = <factory>) -> None",
+   "__repr__": "(self)"
   }
  },
  "ThreatCollection": {

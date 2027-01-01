@@ -478,6 +478,13 @@ from secops_engine_sdk.engine.domain.threat_intel import (
     ThreatCollectionFilter,
     ThreatAssessmentItem,
 )
+from secops_engine_sdk.engine.domain.soc_metrics import (
+    CaseMetrics,
+    KpiStat,
+    MttxDefinitions,
+    RuleSignal,
+    SocMetrics,
+)
 from secops_engine_sdk.engine.domain.threat_hunt import (
     THREAT_HUNT_TARGETS,
     CallerIdentity,
@@ -486,6 +493,11 @@ from secops_engine_sdk.engine.domain.threat_hunt import (
 )
 
 __all__ = [
+    "CaseMetrics",
+    "KpiStat",
+    "MttxDefinitions",
+    "RuleSignal",
+    "SocMetrics",
     "THREAT_HUNT_TARGETS",
     "CallerIdentity",
     "ThreatHuntRun",

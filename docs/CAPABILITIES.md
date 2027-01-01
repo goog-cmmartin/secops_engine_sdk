@@ -5,7 +5,7 @@
 
 _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**294 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**295 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -18,13 +18,13 @@ _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabiliti
 | :--- | ----: |
 | workflow | 51 |
 | primitive | 65 |
-| query | 178 |
-| **total** | **294** |
+| query | 179 |
+| **total** | **295** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 70 |
-| bounded | 51 |
+| bounded | 52 |
 | unbounded | 57 |
 | (n/a — workflows/primitive) | 116 |
 
@@ -378,13 +378,14 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `marketplace_integration.get` | query | `single` | `get_marketplace_integration` | Retrieves complete integration composite, actions, connectors, jobs, managers, and release notes. |
 | `marketplace_integration.search` | query | `unbounded` | `search_marketplace_integrations` | Discovers, searches, and filters Marketplace Response Integrations across categories and update states. |
 
-### operational_intelligence  (3: query=3)
+### operational_intelligence  (4: query=4)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `soc.briefing.entity_dossier` | query | `single` | `get_composite_entity_dossier` | Synthesizes cross-agent factual assertions, health statuses, linked issues, and knowledge gaps for a specific operational entity. |
 | `soc.briefing.posture_snapshot` | query | `single` | `generate_posture_snapshot` | Compiles complete tenant operational posture, subsystem health indicators, assertion freshness distributions, and surfaced Knowledge Gaps. |
 | `soc.briefing.shift_handover` | query | `single` | `generate_shift_briefing` | Deterministically aggregates work queue deltas, resolved issues, active agent leases, applied changes, and verified healthy baselines into a shift briefing. |
+| `soc.metrics` | query | `bounded` | `get_soc_metrics` | SOC KPIs for cases created in the last N days (default 7, up to 90): MTTD, MTTA, MTTC, MTTR and ingestion latency (median, p90, mean, completion rate), split by priority, with outcome mix, signal-to-noise per rule, automation rate, closure mix, reopens, SLA breaches, open workload per assignee or role queue, and the built-in SOAR MTTA/MTTR for reference. Definitions (first action, containment and resolved stages, outcome tags) are configurable and checked against the tenant's stages and tags. Filters: environment, priority, outcome, rule. |
 
 ### parser  (17: workflow=2, primitive=8, query=7)
 

@@ -20,7 +20,9 @@ from secops_engine_sdk.engine.workflows.briefing_aggregation import (
     compute_shift_delta,
     compute_knowledge_snapshot,
 )
+from secops_engine_sdk.engine.domain.soc_metrics import SocMetrics
 from secops_engine_sdk.engine.facade._base import capability
+from secops_engine_sdk.engine.workflows.soc_metrics import SocMetricsWorkflow
 
 
 class OperationsMixin:
@@ -29,7 +31,37 @@ class OperationsMixin:
     _WORKFLOWS = {
         "_query_cloud_logging_wf": lambda e: GcpLoggingQueryWorkflow(e.adapter),
         "_query_cloud_monitoring_wf": lambda e: GcpMonitoringQueryWorkflow(e.adapter),
+        "_soc_metrics_wf": lambda e: SocMetricsWorkflow(
+            e.adapter, list_open_cases=lambda: e.list_cases(status="OPENED", max_results=10000)),
     }
+
+    @capability(
+        capability_id="soc.metrics",
+        name="SOC MTTx Metrics",
+        description="SOC KPIs for cases created in the last N days (default 7, up to 90): MTTD, MTTA, MTTC, MTTR and ingestion latency (median, p90, mean, completion rate), split by priority, with outcome mix, signal-to-noise per rule, automation rate, closure mix, reopens, SLA breaches, open workload per assignee or role queue, and the built-in SOAR MTTA/MTTR for reference. Definitions (first action, containment and resolved stages, outcome tags) are configurable and checked against the tenant's stages and tags. Filters: environment, priority, outcome, rule.",
+        category="operational_intelligence",
+        mcp_tool_name="get_soc_metrics",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/operational_intelligence/soc_metrics",
+    )
+    def get_soc_metrics(self, days: int = 7, definitions: Optional[Dict[str, Any]] = None,
+                        environments: Optional[List[str]] = None, priorities: Optional[List[str]] = None,
+                        outcomes: Optional[List[str]] = None, rules: Optional[List[str]] = None,
+                        include_cases: bool = False, include_workload: bool = True) -> SocMetrics:
+        """MTTx KPIs and SOC context for cases created in the last ``days`` days.
+
+        ``definitions`` overrides the defaults (see ``MttxDefinitions``), for example
+        ``{"contained_stages": ["Contain"], "outcome_tags": {"Triage Agent:TRUE_POSITIVE":
+        "TRUE_POSITIVE", "Triage Agent:FALSE_POSITIVE": "FALSE_POSITIVE"}}``. Stages and tags
+        that don't exist in the tenant are reported in ``warnings``, never silently ignored.
+        Median and p90 are the headline figures: replayed or late data skews the mean.
+        ``include_cases`` adds per-case timings (can be thousands of rows).
+        """
+        return self._soc_metrics_wf.execute(days=days, definitions=definitions, environments=environments,
+                                            priorities=priorities, outcomes=outcomes, rules=rules,
+                                            include_cases=include_cases, include_workload=include_workload)
 
     @capability(
         capability_id="gcp_logging.search",

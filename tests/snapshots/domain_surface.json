@@ -2354,6 +2354,148 @@
    "title": "property"
   }
  },
+ "CaseMetrics": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "case_id",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "created",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "environment",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "priority",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "status",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "outcome",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "tags",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "rules",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "closure_reason",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "root_cause",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "''",
+    "init": true,
+    "name": "closed_action",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "mttd",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "mtta",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "mttc",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "mttr",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "ingest_latency",
+    "repr": true,
+    "type": "Union[None, builtins.int]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "reopens",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "sla_breaches",
+    "repr": true,
+    "type": "builtins.int"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, case_id: builtins.str, created: Union[None, builtins.int] = None, environment: builtins.str = '', priority: builtins.str = '', status: builtins.str = '', outcome: Union[None, builtins.str] = None, tags: List[builtins.str] = <factory>, rules: List[builtins.str] = <factory>, closure_reason: builtins.str = '', root_cause: builtins.str = '', closed_action: builtins.str = '', mttd: Union[None, builtins.int] = None, mtta: Union[None, builtins.int] = None, mttc: Union[None, builtins.int] = None, mttr: Union[None, builtins.int] = None, ingest_latency: Union[None, builtins.int] = None, reopens: builtins.int = 0, sla_breaches: builtins.int = 0) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "CasePrecedentSummary": {
   "bases": [
    "object"
@@ -14850,6 +14992,84 @@
    "to_dict": "(self) -> Dict[str, Any]"
   }
  },
+ "KpiStat": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "name",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "definition",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "count",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "eligible",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "completion_rate",
+    "repr": true,
+    "type": "Union[None, builtins.float]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "median_s",
+    "repr": true,
+    "type": "Union[None, builtins.float]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "p90_s",
+    "repr": true,
+    "type": "Union[None, builtins.float]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "mean_s",
+    "repr": true,
+    "type": "Union[None, builtins.float]"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "skipped",
+    "repr": true,
+    "type": "Union[None, builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, name: builtins.str, definition: builtins.str, count: builtins.int = 0, eligible: builtins.int = 0, completion_rate: Union[None, builtins.float] = None, median_s: Union[None, builtins.float] = None, p90_s: Union[None, builtins.float] = None, mean_s: Union[None, builtins.float] = None, skipped: Union[None, builtins.str] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "Lease": {
   "bases": [
    "object"
@@ -16340,6 +16560,66 @@
    "__repr__": "(self)",
    "from_dict": "classmethod(cls, data: Dict[str, Any]) -> MitreCoverageAssessment",
    "to_dict": "(self) -> Dict[str, Any]"
+  }
+ },
+ "MttxDefinitions": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "default_factory": "MttxDefinitions.<lambda>",
+    "init": true,
+    "name": "first_action_activities",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "MttxDefinitions.<lambda>",
+    "init": true,
+    "name": "contained_stages",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "MttxDefinitions.<lambda>",
+    "init": true,
+    "name": "resolved_stages",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default": "True",
+    "init": true,
+    "name": "resolved_on_close",
+    "repr": true,
+    "type": "builtins.bool"
+   },
+   {
+    "default_factory": "MttxDefinitions.<lambda>",
+    "init": true,
+    "name": "outcome_tags",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "outcome_from_closure",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.str]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, first_action_activities: List[builtins.str] = <factory>, contained_stages: List[builtins.str] = <factory>, resolved_stages: List[builtins.str] = <factory>, resolved_on_close: builtins.bool = True, outcome_tags: Dict[builtins.str, builtins.str] = <factory>, outcome_from_closure: Dict[builtins.str, builtins.str] = <factory>) -> None",
+   "__repr__": "(self)",
+   "from_value": "classmethod(cls, value: typing.Any) -> MttxDefinitions"
   }
  },
  "MultiFactorExclusion": {
@@ -23291,6 +23571,71 @@
    "__repr__": "(self)"
   }
  },
+ "RuleSignal": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "rule",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "cases",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "true_positive",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "benign",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "false_positive",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "unknown",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default": "None",
+    "init": true,
+    "name": "signal_ratio",
+    "repr": true,
+    "type": "Union[None, builtins.float]"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, rule: builtins.str, cases: builtins.int = 0, true_positive: builtins.int = 0, benign: builtins.int = 0, false_positive: builtins.int = 0, unknown: builtins.int = 0, signal_ratio: Union[None, builtins.float] = None) -> None",
+   "__repr__": "(self)"
+  }
+ },
  "RuleSourceType": {
   "bases": [
    "str",
@@ -25358,6 +25703,174 @@
   "members": {
    "__eq__": "(self, other)",
    "__init__": "(self, id: str, name: str, display_name: str, environment: str = '', enabled: bool = False, description: str = '', raw: Dict[str, Any] = <factory>) -> None",
+   "__repr__": "(self)"
+  }
+ },
+ "SocMetrics": {
+  "bases": [
+   "object"
+  ],
+  "dataclass": {
+   "eq": true,
+   "frozen": false,
+   "order": false
+  },
+  "fields": [
+   {
+    "init": true,
+    "name": "window_days",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "init": true,
+    "name": "start_time",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "init": true,
+    "name": "end_time",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "definitions",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "filters",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   },
+   {
+    "default": "0",
+    "init": true,
+    "name": "cases",
+    "repr": true,
+    "type": "builtins.int"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "kpis",
+    "repr": true,
+    "type": "Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "by_priority",
+    "repr": true,
+    "type": "Dict[builtins.str, Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat]]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "by_outcome",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.int]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "by_environment",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.int]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "volume",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "automation",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "closure_mix",
+    "repr": true,
+    "type": "List[Dict[builtins.str, typing.Any]]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "sla",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "workload",
+    "repr": true,
+    "type": "List[Dict[builtins.str, typing.Any]]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "rule_signal",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.RuleSignal]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "google_reference",
+    "repr": true,
+    "type": "Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "validation",
+    "repr": true,
+    "type": "Dict[builtins.str, typing.Any]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "warnings",
+    "repr": true,
+    "type": "List[builtins.str]"
+   },
+   {
+    "default_factory": "dict",
+    "init": true,
+    "name": "queries",
+    "repr": true,
+    "type": "Dict[builtins.str, builtins.str]"
+   },
+   {
+    "default_factory": "list",
+    "init": true,
+    "name": "case_metrics",
+    "repr": true,
+    "type": "List[secops_engine_sdk.engine.domain.CaseMetrics]"
+   },
+   {
+    "default": "0.0",
+    "init": true,
+    "name": "duration_s",
+    "repr": true,
+    "type": "builtins.float"
+   }
+  ],
+  "members": {
+   "__eq__": "(self, other)",
+   "__init__": "(self, window_days: builtins.int, start_time: builtins.str, end_time: builtins.str, definitions: Dict[builtins.str, typing.Any] = <factory>, filters: Dict[builtins.str, typing.Any] = <factory>, cases: builtins.int = 0, kpis: Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat] = <factory>, by_priority: Dict[builtins.str, Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat]] = <factory>, by_outcome: Dict[builtins.str, builtins.int] = <factory>, by_environment: Dict[builtins.str, builtins.int] = <factory>, volume: Dict[builtins.str, typing.Any] = <factory>, automation: Dict[builtins.str, typing.Any] = <factory>, closure_mix: List[Dict[builtins.str, typing.Any]] = <factory>, sla: Dict[builtins.str, typing.Any] = <factory>, workload: List[Dict[builtins.str, typing.Any]] = <factory>, rule_signal: List[secops_engine_sdk.engine.domain.RuleSignal] = <factory>, google_reference: Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat] = <factory>, validation: Dict[builtins.str, typing.Any] = <factory>, warnings: List[builtins.str] = <factory>, queries: Dict[builtins.str, builtins.str] = <factory>, case_metrics: List[secops_engine_sdk.engine.domain.CaseMetrics] = <factory>, duration_s: builtins.float = 0.0) -> None",
    "__repr__": "(self)"
   }
  },

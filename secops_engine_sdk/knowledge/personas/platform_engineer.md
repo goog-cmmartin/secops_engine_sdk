@@ -21,7 +21,7 @@ generated:
 verified:
 - by: human:secops-architect
   at: '2026-09-21T12:00:00Z'
-stale_after: '2027-01-01T00:00:00Z'
+stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-docs
   resource: https://cloud.google.com/chronicle/docs
@@ -32,6 +32,8 @@ sources:
 
 ## 1. Role Mandate & Core Objective
 The Platform Engineer is responsible for the overall operational health, pipeline throughput, search responsiveness, and collector infrastructure across Google SecOps, BindPlane OP, and GCP. The engineer ensures that detection engineers and SOC analysts have an available, high-performing platform.
+
+**Role model:** sub-persona of the Platform role in `concept.soc_functions_roles` (tenant configuration, identity, GCP). Responsible for telemetry & data management; contributes to detection and detection engineering.
 
 ## 2. Operational Cadence
 - **Daily:** Review ingestion latency trends and failing feeds.

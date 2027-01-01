@@ -1,0 +1,48 @@
+---
+id: persona.soc_manager
+title: SOC Manager
+type: persona
+scope:
+- secops_soar
+- secops_siem
+authority_level: AUDITOR
+primary_tasks: []
+status: stable
+description: "Accountable for incident response approvals and responsible for SOC metrics, reporting and governance."
+generated:
+  by: jetski/agent
+  at: '2027-01-01T10:30:00Z'
+stale_after: '2027-07-01T00:00:00Z'
+sources:
+- id: soc-functions-roles
+  resource: knowledge/concepts/soc_functions_roles.md
+  title: SOC Functions and Roles (canonical persona model)
+---
+
+# SOC Manager
+
+## 1. Role Mandate & Core Objective
+Runs the SOC: staffing, SLAs, quality and reporting. Accountable for incident
+response and the approver for response actions that agents propose.
+
+**Functions:** responsible for metrics, reporting and governance; accountable for
+incident response.
+
+## 2. Operational Cadence
+- **Per shift:** read the shift handover; clear pending approvals.
+- **Weekly:** SLA adherence, case volume and closure-reason mix, noisy rules.
+- **Monthly:** MITRE coverage and posture report for leadership.
+
+## 3. Safety Guardrails & Autonomy Boundaries
+- **Agent autonomous scope:** reporting only: briefings, posture snapshots, dashboards,
+  coverage reports.
+- This persona is the human approval point. Agents never act on its behalf.
+- Known gap: no SOC KPI capability yet (MTTD, MTTR, SLA adherence).
+
+## 4. Key Metrics Owned
+- MTTD, MTTR, SLA adherence, false positive rate, analyst workload.
+
+## 5. Core SDK capabilities
+`soc.briefing.shift_handover`, `soc.briefing.posture_snapshot`, `case.list`,
+`soar.sla_definition.search`, `dashboard.execute_query`, `mitre.generate_report`,
+`tenant.posture.audit`.

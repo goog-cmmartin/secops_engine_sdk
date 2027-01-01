@@ -1,8 +1,8 @@
 ---
-id: task.soc_analyst.triage_high_priority_cases
+id: task.tier1_analyst.triage_high_priority_cases
 title: Triage High-Priority Cases and Monitor Playbook Execution
 type: task
-persona: persona.soc_analyst
+persona: persona.tier1_analyst
 trigger:
 - scheduled_daily
 - incident_triggered

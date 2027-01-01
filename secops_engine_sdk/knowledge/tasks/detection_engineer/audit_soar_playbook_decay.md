@@ -1,8 +1,8 @@
 ---
-id: task.soc_analyst.audit_soar_playbook_decay
+id: task.detection_engineer.audit_soar_playbook_decay
 title: Audit SOAR Playbook Inventory, Resilience Scoring & Decay
 type: task
-persona: persona.soc_analyst
+persona: persona.detection_engineer
 trigger:
 - scheduled_daily
 - on_demand

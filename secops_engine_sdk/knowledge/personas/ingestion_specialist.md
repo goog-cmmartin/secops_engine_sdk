@@ -19,7 +19,7 @@ generated:
 verified:
 - by: human:secops-architect
   at: '2026-09-21T12:00:00Z'
-stale_after: '2027-01-01T00:00:00Z'
+stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-docs
   resource: https://cloud.google.com/chronicle/docs
@@ -30,6 +30,8 @@ sources:
 
 ## 1. Role Mandate & Core Objective
 The Ingestion Specialist owns log pipelines, telemetry forwarders, BindPlane collectors, and Chronicle feed health. They guarantee that all critical data sources ingest reliably, normalize cleanly into UDM, and stay within latency bounds.
+
+**Role model:** sub-persona of the Platform role in `concept.soc_functions_roles` (feeds, parsers, collectors). Responsible for telemetry & data management; contributes to detection and detection engineering.
 
 ## 2. Operational Cadence
 - **Daily:** Audit failing feeds, ingestion latency spikes, and unparsed log volume.

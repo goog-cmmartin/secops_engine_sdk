@@ -6,6 +6,8 @@ scope:
 - secops_siem
 authority_level: L2_OPERATIONS
 primary_tasks: []
+agent_writes:
+- ti.threat_hunt.run
 status: stable
 description: "Finds threats no rule caught, using hypothesis, baseline and model-assisted hunts."
 generated:
@@ -35,7 +37,8 @@ intelligence and detection engineering.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
 - **Agent autonomous scope:** all read, search, statistics and translation
-  capabilities; TDO generation; MITRE coverage lookups.
+  capabilities; TDO generation; MITRE coverage lookups; starting Gemini threat hunts
+  (`ti.threat_hunt.run`, `agent_writes`: it creates a SOAR case and reads data only).
 - **Approval required:** creating or enabling rules, writing to data tables, attaching
   evidence to cases.
 - Known gaps: no retrohunt, no UEBA risk or watchlist hunting, no free-form threat
@@ -48,4 +51,5 @@ intelligence and detection engineering.
 ## 5. Core SDK capabilities
 `tenant.profile.generate`, `search.udm.translate`, `search.udm`, `search.udm.stats`,
 `search.udm.aggregate`, `dashboard.execute_query`, `entity.summarize`,
-`ioc.search_enterprise`, `mitre.get_technique_rules`, `detection.tdo.generate`.
+`ioc.search_enterprise`, `mitre.get_technique_rules`, `detection.tdo.generate`,
+`ti.threat_hunt.run`, `ti.threat_hunt.get`, `identity.caller`.

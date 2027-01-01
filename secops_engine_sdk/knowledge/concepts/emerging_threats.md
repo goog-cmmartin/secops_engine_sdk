@@ -17,7 +17,7 @@ description: What Emerging Threats entries are, the three ID forms, the silent-f
   tenant impact, campaign coverage and bulk IOC lookup, as verified on a live tenant.
 generated:
   by: jetski/agent
-  at: '2027-01-01T18:10:00Z'
+  at: '2027-01-01T18:55:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: chronicle-v1beta-threat-collection
@@ -70,8 +70,7 @@ A found IOC is not necessarily malicious in context (`google.com` has 99 associa
 ## 6. Related
 `ti.association.get` gives the actor or malware profile (UNC7455 for CAMP.26.273);
 `ti.collections.related` lists campaigns or reports for an IOC, actor or collection.
-Threat hunts on a campaign, actor, malware, technique or tool run for 1-2 hours and create a
-SOAR case; they need a SOAR environment and the caller's SOAR user (its GUID).
+Threat hunts: see section 8.
 
 ## 7. The daily assessment (`ti.emerging_threats.assess`)
 One call answers "does this apply to us, are we covered, what next". Two groups of
@@ -105,3 +104,21 @@ Verdicts are **defined by the SDK**, not the API. Each item carries the facts an
 window), when the case search budget runs out, or when every search fails. These items are
 INVESTIGATE, never ACT_NOW. Suggested next steps may name `ti.threat_hunt.run`, the
 campaign hunt capability.
+
+## 8. Threat hunts (`ti.threat_hunt.run`, `ti.threat_hunt.get`)
+A Gemini threat hunt searches the tenant's data for a **campaign** (alias, for example
+CAMP.26.273; the SDK resolves GTI IDs to the alias), **actor**, **malware**, MITRE
+**technique** or **tool** over a time window (default 7 days).
+- It needs a SOAR **environment**, which decides where the result case is created (default
+  "Default Environment", a system environment on every tenant), and a **SOAR user** (default
+  the caller, resolved by `identity.caller` from the verified ADC email to the SOAR user
+  GUID). Without an environment the API returns 400; without a user, 500.
+- v1alpha only, with the project number.
+- It creates case `<n>` at once ("Threat Hunt for Campaign CAMP.26.273") and returns
+  operation `th-<n>`. The SDK reads the case ID from the operation ID and checks the case
+  title before reporting it.
+- It runs 1-2 hours (th-28856 on gus-sdl: up to about 64 minutes), then the operation is
+  SUCCEEDED. A hunt that finds nothing succeeds with an empty case: `ti.threat_hunt.get`
+  reports "no findings". Its response names the case in a UUID form the cases API rejects.
+- The SDK never waits for a hunt: `run` returns once the case exists; poll `get` later.
+- Custom-intel hunts and hunt automations are not in the SDK (internal and v1alpha-only).

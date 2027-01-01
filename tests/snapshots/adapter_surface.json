@@ -7,6 +7,7 @@
   "_RETRYABLE_STATUS_CODES": "frozenset([429, 500, 502, 503, 504])"
  },
  "methods": {
+  "_alpha_instance": "(self) -> builtins.str",
   "_build_pooled_session": "staticmethod(pool_maxsize: builtins.int = 32) -> requests.sessions.Session",
   "_compute_backoff": "(self, base_seconds: builtins.float, retry_after_header: Union[None, builtins.str] = None, kw:deterministic: builtins.bool = False) -> builtins.float",
   "_de_instance": "(self) -> builtins.str",
@@ -170,6 +171,7 @@
   "get_tenant_rule_metrics": "(self) -> Dict[builtins.str, typing.Any]",
   "get_threat_collection": "(self, collection_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_threat_collection_filter_set": "(self) -> Dict[builtins.str, typing.Any]",
+  "get_threat_hunt_operation": "(self, operation_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_view": "(self, view_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_workflow_instance": "(self, case_id: builtins.str, alert_identifier: builtins.str, definition_identifier: builtins.str, should_fetch_steps: builtins.bool = True, collapse_blocks: builtins.bool = True, loops_requested_iterations: Union[List[typing.Any], None] = None) -> Dict[builtins.str, typing.Any]",
   "get_workflow_instances_cards": "(self, case_id: builtins.str, alert_identifier: builtins.str) -> List[Dict[builtins.str, typing.Any]]",
@@ -260,6 +262,7 @@
   "retry_marker": "(self) -> builtins.int",
   "run_parser": "(self, log_type: builtins.str, parser_cbn_b64: builtins.str, raw_log_text: builtins.str) -> Dict[builtins.str, typing.Any]",
   "run_parser_batch": "(self, log_type: builtins.str, parser_cbn_b64: builtins.str, logs: List[builtins.str], extension_cbn_b64: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
+  "run_threat_hunt": "(self, body: Dict[builtins.str, typing.Any]) -> Dict[builtins.str, typing.Any]",
   "save_playbook": "(self, playbook_payload: Dict[builtins.str, typing.Any]) -> Dict[builtins.str, typing.Any]",
   "search_cases": "(self, query_text: builtins.str = '', start_time: Union[None, datetime.datetime] = None, end_time: Union[None, datetime.datetime] = None, tags: Union[List[builtins.str], None] = None, priorities: Union[List[builtins.str], None] = None, stages: Union[List[builtins.str], None] = None, environments: Union[List[builtins.str], None] = None, assigned_users: Union[List[builtins.str], None] = None, is_important: Union[None, builtins.bool] = None, page_size: builtins.int = 50, page_number: builtins.int = 0) -> Dict[builtins.str, typing.Any]",
   "search_enterprise_iocs": "(self, value: builtins.str, value_type: builtins.str, start_time: builtins.str, end_time: builtins.str, max_matches: builtins.int = 10000, add_mandiant_attributes: builtins.bool = True) -> Dict[builtins.str, typing.Any]",

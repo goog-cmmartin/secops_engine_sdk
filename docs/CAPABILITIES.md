@@ -5,7 +5,7 @@
 
 _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**291 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**294 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 51 |
-| primitive | 64 |
-| query | 176 |
-| **total** | **291** |
+| primitive | 65 |
+| query | 178 |
+| **total** | **294** |
 
 | cardinality | count |
 | :--- | ----: |
-| single | 68 |
+| single | 70 |
 | bounded | 51 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 115 |
+| (n/a — workflows/primitive) | 116 |
 
 ## Workflows
 
@@ -486,10 +486,11 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `siem.risk_config.get` | query | `single` | `get_entity_risk_config` | Retrieves UEBA entity risk scoring defaults, detection/alert scores, and weighting coefficients. |
 | `siem.tenant.get` | query | `single` | `get_tenant_instance` | Retrieves root tenant instance details, active URLs, feature flags, and workforce pool providers. |
 
-### soar_settings  (30: query=30)
+### soar_settings  (31: query=31)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
+| `identity.caller` | query | `single` | `get_caller_identity` | Resolves the caller (the verified Application Default Credentials email) or a given email or GUID to its SOAR user: SOAR user GUID (what case assignment and threat hunts expect), full name, SOC roles and environment access. Use it for 'assign to me' and 'my cases'. |
 | `soar.company.get` | query | `single` | `get_company_settings` | Retrieves tenant branding, report customizations, and system email settings. |
 | `soar.custom_list.get` | query | `single` | `get_soar_custom_list` | Retrieves complete configuration for a single SOAR custom list record. |
 | `soar.custom_list.search` | query | `unbounded` | `search_soar_custom_lists` | Discovers and filters SOAR custom key-value style retention lists by query, category, and environment. |
@@ -530,7 +531,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `tenant.profile.identity_fidelity` | workflow | — | `get_identity_fidelity` | Executes native GoogleSQL pipe aggregation against live events to measure distinct user identity density per log type. |
 | `tenant.profile.volume_pareto` | workflow | — | `get_log_source_volume_pareto` | Executes native GoogleSQL pipe aggregation against live events to rank log sources by raw ingestion volume. |
 
-### threat_intelligence  (14: workflow=4, query=10)
+### threat_intelligence  (16: workflow=4, primitive=1, query=11)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -538,6 +539,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `mitre.generate_report` | workflow | — | `generate_mitre_report` | Generates an executive Markdown report and tactical gap analysis for MITRE ATT&CK posture. |
 | `ti.collection.coverage` | workflow | — | `get_threat_collection_coverage` | Lists the curated detection rules that cover a GTI campaign or report, with each rule's title, severity, MITRE tactics and techniques. |
 | `ti.emerging_threats.assess` | workflow | — | `assess_emerging_threats` | Which Emerging Threats apply to this tenant: collections with tenant IOC matches (ranked by last sighting) plus collections created in the last N days that target the given industries or regions, each with IOC matches, affected entities (UEBA risk), existing cases, covering curated rules, an SDK-defined verdict (ACT_NOW, INVESTIGATE, GAP, COVERED, MONITOR) with a one-line reason, and suggested next steps. |
+| `ti.threat_hunt.run` | primitive | — | `run_threat_hunt` | Starts a Gemini threat hunt for a campaign (alias or GTI ID), threat actor, malware, MITRE technique or tool over a time window, in a SOAR environment (default 'Default Environment') as a SOAR user (default the caller). Creates a SOAR case at once; the hunt runs 1-2 hours. Returns the operation and case; poll ti.threat_hunt.get. |
 | `mitre.get_technique_rules` | query | `bounded` | `get_technique_rules` | Retrieves all custom and curated detection rules mapped to a specific MITRE ATT&CK technique ID. |
 | `mitre.list_threat_profiles` | query | `bounded` | `list_mitre_threat_profiles` | Lists available threat profiles with baseline technique counts and high-risk weight mappings. |
 | `ti.association.get` | query | `single` | `get_ioc_association` | Gets a Google Threat Intelligence threat actor or malware family profile by association ID (for example threat-actor--<uuid>). |
@@ -548,3 +550,4 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `ti.collections.tenant_impact` | query | `bounded` | `get_threat_collection_tenant_impact` | For GTI collections, the number of IOC matches in this tenant and, for matched collections, the affected assets and users with UEBA risk score, detections and the matched IOCs. |
 | `ti.ioc.get` | query | `single` | `get_ioc` | Gets one Google Threat Intelligence IOC by resource ID (for example GTI~IOC_TYPE_FILE_HASH_MD5~<hash>), with its associations. |
 | `ti.iocs.find` | query | `bounded` | `find_iocs` | Bulk lookup of up to 1000 hashes (MD5, SHA1, SHA256), IP addresses and domains against Google Threat Intelligence IOCs; results matched by value, with not-found and unsupported values listed. |
+| `ti.threat_hunt.get` | query | `single` | `get_threat_hunt` | Gets a threat hunt's state (RUNNING, SUCCEEDED, FAILED), its SOAR case and the case's alert count; a finished hunt with no alerts is reported as 'no findings'. |

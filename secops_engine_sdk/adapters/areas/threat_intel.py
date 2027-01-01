@@ -2,7 +2,8 @@
 
 Public API (``google/cloud/chronicle/v1beta``; ``v1`` also serves these on tenants checked
 2027-01-01). Calls use ``v1`` and fall back to ``v1beta`` when ``v1`` answers 404.
-All calls here are reads; ``iocs:find`` is a read-only POST.
+All calls here are reads (``iocs:find`` is a read-only POST) except ``runThreatHunt``, which
+starts a hunt and creates a SOAR case. Hunts are v1alpha only and need the project number.
 """
 
 from typing import Any, Dict, List, Optional
@@ -96,3 +97,19 @@ class ThreatIntelApi(AdapterTransport):
 
     def get_ioc_association(self, association_id: str) -> Dict[str, Any]:
         return self._ti_request("GET", f"/iocAssociations/{association_id}")
+
+    # -- threat hunts (v1alpha only; the project number is required) -------------
+
+    def _alpha_instance(self) -> str:
+        return f"projects/{self.project_number}/locations/{self.location}/instances/{self.customer_id}"
+
+    def run_threat_hunt(self, body: Dict[str, Any]) -> Dict[str, Any]:
+        """Starts a hunt (``:runThreatHunt``); returns the long-running operation. Creates a case."""
+        res = self._request("POST", f"/v1alpha/{self._alpha_instance()}:runThreatHunt", body=body)
+        return res if isinstance(res, dict) else {}
+
+    def get_threat_hunt_operation(self, operation_id: str) -> Dict[str, Any]:
+        """The hunt's operation by ID (``th-<n>``)."""
+        op = self._encode_segment(operation_id, "operation_id")
+        res = self._request("GET", f"/v1alpha/{self._alpha_instance()}/operations/{op}")
+        return res if isinstance(res, dict) else {}

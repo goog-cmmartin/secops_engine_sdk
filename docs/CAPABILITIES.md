@@ -5,7 +5,7 @@
 
 _Generated 2027-01-02 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**298 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**299 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -17,16 +17,16 @@ _Generated 2027-01-02 from `engine/registry.py` via `scripts/generate_capabiliti
 | kind | count |
 | :--- | ----: |
 | workflow | 51 |
-| primitive | 66 |
+| primitive | 67 |
 | query | 181 |
-| **total** | **298** |
+| **total** | **299** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 71 |
 | bounded | 53 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 117 |
+| (n/a — workflows/primitive) | 118 |
 
 ## Workflows
 
@@ -216,7 +216,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `data_rbac.scope.get` | query | `single` | `get_data_access_scope` | Retrieves deep configuration of a Data Access Scope including label attachments. |
 | `data_rbac.scope.search` | query | `unbounded` | `search_data_access_scopes` | Discovers and filters Data Access RBAC Scopes and allow/deny label counts. |
 
-### data_table  (9: workflow=1, primitive=5, query=3)
+### data_table  (10: workflow=1, primitive=6, query=3)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -225,6 +225,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `data_table.create` | primitive | — | `create_data_table` | Creates a new structured Data Table with typed column definitions in Chronicle SIEM. |
 | `data_table.delete` | primitive | — | `delete_data_table` | Deletes a structured Data Table from Chronicle SIEM. |
 | `data_table.delete_row` | primitive | — | `delete_data_table_row` | Deletes a single row from a Chronicle SIEM Data Table by row ID. |
+| `data_table.delete_rows` | primitive | — | `delete_data_table_rows` | Deletes many rows from a Chronicle SIEM Data Table by row ID or row name, 1,000 per bulkDelete request (v1beta). Use it instead of data_table.delete_row for more than a few rows: per-row deletes have a per-minute quota. |
 | `data_table.patch` | primitive | — | `patch_data_table` | Updates description, TTL, or scope info of an existing Chronicle SIEM Data Table. |
 | `data_table.get` | query | `single` | `get_data_table` | Retrieves schema, columns, TTL, and metadata for a Chronicle SIEM Data Table. |
 | `data_table.list` | query | `bounded` | `list_data_tables` | Lists all structured Data Tables defined in Chronicle SIEM. |
@@ -385,7 +386,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `soc.briefing.entity_dossier` | query | `single` | `get_composite_entity_dossier` | Synthesizes cross-agent factual assertions, health statuses, linked issues, and knowledge gaps for a specific operational entity. |
 | `soc.briefing.posture_snapshot` | query | `single` | `generate_posture_snapshot` | Compiles complete tenant operational posture, subsystem health indicators, assertion freshness distributions, and surfaced Knowledge Gaps. |
 | `soc.briefing.shift_handover` | query | `single` | `generate_shift_briefing` | Deterministically aggregates work queue deltas, resolved issues, active agent leases, applied changes, and verified healthy baselines into a shift briefing. |
-| `soc.metrics` | query | `bounded` | `get_soc_metrics` | SOC KPIs for cases created in the last N days (default 7, up to 90): MTTD, MTTA, MTTC, MTTR and ingestion latency (median, p90, mean, completion rate), split by priority, with outcome mix, signal-to-noise per rule, automation rate, closure mix, reopens, SLA breaches, open workload per assignee or role queue, and the built-in SOAR MTTA/MTTR for reference. Definitions (first action, containment and resolved stages, outcome tags) are configurable and checked against the tenant's stages and tags. Filters: environment, priority, outcome, rule. |
+| `soc.metrics` | query | `bounded` | `get_soc_metrics` | SOC KPIs for cases created in the last N days (default 7, up to 90): MTTD, MTTA, MTTC, MTTR and ingestion latency (median, p90, mean, completion rate), split by priority, with outcome mix, signal-to-noise per rule, automation rate, closure mix, reopens, SLA breaches, open workload per assignee or role queue, and the built-in SOAR MTTA/MTTR for reference. Definitions (first action, containment and resolved stages, outcome tags) are configurable and checked against the tenant's stages and tags. Filters: environment, priority, outcome, rule. end_time (ISO 8601) ends the window for calendar-week reports; later actions on those cases still count. |
 
 ### parser  (17: workflow=2, primitive=8, query=7)
 

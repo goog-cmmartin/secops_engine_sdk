@@ -38,7 +38,7 @@ class OperationsMixin:
     @capability(
         capability_id="soc.metrics",
         name="SOC MTTx Metrics",
-        description="SOC KPIs for cases created in the last N days (default 7, up to 90): MTTD, MTTA, MTTC, MTTR and ingestion latency (median, p90, mean, completion rate), split by priority, with outcome mix, signal-to-noise per rule, automation rate, closure mix, reopens, SLA breaches, open workload per assignee or role queue, and the built-in SOAR MTTA/MTTR for reference. Definitions (first action, containment and resolved stages, outcome tags) are configurable and checked against the tenant's stages and tags. Filters: environment, priority, outcome, rule.",
+        description="SOC KPIs for cases created in the last N days (default 7, up to 90): MTTD, MTTA, MTTC, MTTR and ingestion latency (median, p90, mean, completion rate), split by priority, with outcome mix, signal-to-noise per rule, automation rate, closure mix, reopens, SLA breaches, open workload per assignee or role queue, and the built-in SOAR MTTA/MTTR for reference. Definitions (first action, containment and resolved stages, outcome tags) are configurable and checked against the tenant's stages and tags. Filters: environment, priority, outcome, rule. end_time (ISO 8601) ends the window for calendar-week reports; later actions on those cases still count.",
         category="operational_intelligence",
         mcp_tool_name="get_soc_metrics",
         composed=False,
@@ -49,7 +49,8 @@ class OperationsMixin:
     def get_soc_metrics(self, days: int = 7, definitions: Optional[Dict[str, Any]] = None,
                         environments: Optional[List[str]] = None, priorities: Optional[List[str]] = None,
                         outcomes: Optional[List[str]] = None, rules: Optional[List[str]] = None,
-                        include_cases: bool = False, include_workload: bool = True) -> SocMetrics:
+                        include_cases: bool = False, include_workload: bool = True,
+                        end_time: Optional[str] = None) -> SocMetrics:
         """MTTx KPIs and SOC context for cases created in the last ``days`` days.
 
         ``definitions`` overrides the defaults (see ``MttxDefinitions``), for example
@@ -58,10 +59,13 @@ class OperationsMixin:
         that don't exist in the tenant are reported in ``warnings``, never silently ignored.
         Median and p90 are the headline figures: replayed or late data skews the mean.
         ``include_cases`` adds per-case timings (can be thousands of rows).
+        ``end_time`` (ISO 8601, default now) ends the window, for calendar weeks: cases created
+        in ``[end_time - days, end_time)`` are measured, with their actions counted up to now.
         """
         return self._soc_metrics_wf.execute(days=days, definitions=definitions, environments=environments,
                                             priorities=priorities, outcomes=outcomes, rules=rules,
-                                            include_cases=include_cases, include_workload=include_workload)
+                                            include_cases=include_cases, include_workload=include_workload,
+                                            end_time=end_time)
 
     @capability(
         capability_id="gcp_logging.search",

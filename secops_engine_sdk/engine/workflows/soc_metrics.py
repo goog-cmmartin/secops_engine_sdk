@@ -66,6 +66,22 @@ def _iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def parse_end_time(value: Optional[str], now: datetime) -> datetime:
+    """Parses an ISO 8601 ``end_time`` (UTC if no offset); ``None`` means now. Never after now."""
+    if value is None or str(value).strip() == "":
+        return now
+    text = str(value).strip().replace("Z", "+00:00")
+    try:
+        end = datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError(f"end_time must be ISO 8601, for example 2026-12-28T00:00:00Z; got {value!r}.") from exc
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=timezone.utc)
+    if end > now:
+        raise ValueError(f"end_time {value!r} is in the future.")
+    return end
+
+
 def _first(values: Any) -> str:
     vals = [str(v) for v in (values or []) if v not in (None, "")]
     return vals[0] if vals else ""
@@ -213,7 +229,7 @@ limit:
     def execute(self, days: int = 7, definitions: Any = None, environments: Optional[List[str]] = None,
                 priorities: Optional[List[str]] = None, outcomes: Optional[List[str]] = None,
                 rules: Optional[List[str]] = None, include_cases: bool = False,
-                include_workload: bool = True) -> SocMetrics:
+                include_workload: bool = True, end_time: Optional[str] = None) -> SocMetrics:
         t0 = time.time()
         n = int(days)
         if not 1 <= n <= MAX_DAYS:
@@ -221,9 +237,12 @@ limit:
         defs = MttxDefinitions.from_value(definitions)
         if not defs.first_action_activities:
             raise ValueError("first_action_activities must name at least one case-history activity.")
-        end = self.now()
+        now = self.now()
+        end = parse_end_time(end_time, now)
         start = end - timedelta(days=n)
-        out = SocMetrics(window_days=n, start_time=_iso(start), end_time=_iso(end),
+        if (now - start).days > MAX_DAYS:
+            raise ValueError(f"The window must start within the last {MAX_DAYS} days; it starts {_iso(start)}.")
+        out = SocMetrics(window_days=n, start_time=_iso(start), end_time=_iso(end), observed_until=_iso(now),
                          definitions={k: getattr(defs, k) for k in defs.__dataclass_fields__},
                          filters={"environments": environments or [], "priorities": priorities or [],
                                   "outcomes": outcomes or [], "rules": rules or []})
@@ -231,7 +250,7 @@ limit:
         hq, cq = self.history_query(defs, contained, resolved), self.case_query()
         out.queries = {"case_history": hq, "case": cq}
 
-        windows = self._windows(start, end)
+        windows = self._windows(start, now)  # to now: later actions on the cohort still count
         jobs = [(name, text, w) for w in windows for name, text in (("case_history", hq), ("case", cq))]
         with ThreadPoolExecutor(max_workers=WORKERS) as pool:
             results = list(pool.map(lambda j: self._query(j[1], j[2]), jobs))
@@ -248,7 +267,8 @@ limit:
                     merge_case(cases, r)
 
         start_s = int(start.timestamp())
-        cohort = [cid for cid, h in history.items() if start_s <= h["created"] < BIG]
+        end_s = int(end.timestamp())
+        cohort = [cid for cid, h in history.items() if start_s <= h["created"] < end_s]
         metrics = [self._case(cid, history[cid], cases.get(cid, {}), defs) for cid in cohort]
         missing_case = sum(1 for cid in cohort if cid not in cases)
         if missing_case:

@@ -36,6 +36,8 @@ def add_runbook_parser(subparsers):
             "playbook-health",
             "curated-detections-health",
             "curated_detections_health",
+            "weekly-soc-report",
+            "weekly_soc_report",
         ],
         help="Name of the runbook to execute",
     )
@@ -53,6 +55,8 @@ def add_runbook_parser(subparsers):
         "--apply", "--no-dry-run", dest="dry_run", action="store_false",
         help="Apply live case mutations (case-ai-triage escalates only when hunt hits corroborate)",
     )
+    runbook_run.add_argument("--week-start", help="weekly-soc-report: Monday of the week (YYYY-MM-DD); default last full week")
+    runbook_run.add_argument("--tz", default="UTC", help="weekly-soc-report: SOC timezone for week boundaries (default UTC)")
     runbook_run.add_argument(
         "--force-escalate", action="store_true",
         help="case-ai-triage: escalate even without hunt hits (requires --apply)",
@@ -724,6 +728,12 @@ def run_runbook_cli(args):
         print("     Summary  : Comprehensive SOAR Playbook Health Check: failure rates, faulted connector actions, queue latency, and Playbook Dashboard (SOAR) telemetry")
         print("     Usage    : secops runbook run soar-playbook-health [--lookback-days <N>] [--out <FILE>]")
         print()
+        print("  8. weekly-soc-report (weekly_soc_report)")
+        print("     Category : Metrics & Reporting (SOC Manager)")
+        print("     Summary  : Calendar-week MTTx KPIs vs the week before, outcomes, noisy rules, SLA, workload; CSV/data table export via the module CLI")
+        print("     Usage    : secops runbook run weekly-soc-report [--week-start YYYY-MM-DD] [--tz <ZONE>] [--out <FILE>]")
+        print("     Export   : python -m secops_engine_sdk.runbooks.operations.weekly_soc_report --help")
+        print()
     elif args.runbook_action == "run":
         if args.name in ("case-ai-triage", "autonomous_case_ai_triage"):
             if not (args.case_id or "").strip():
@@ -819,3 +829,11 @@ def run_runbook_cli(args):
                 print(f"[+] SOAR Playbook health audit written to {args.out}")
             else:
                 print_soar_playbook_health_console(report)
+        elif args.name in ("weekly-soc-report", "weekly_soc_report"):
+            from secops_engine_sdk.runbooks.operations.weekly_soc_report import main as weekly_main
+            argv = ["--tz", args.tz or "UTC"]
+            if getattr(args, "week_start", None):
+                argv += ["--week-start", args.week_start]
+            if getattr(args, "out", None):
+                argv += ["--out", args.out]
+            weekly_main(argv)

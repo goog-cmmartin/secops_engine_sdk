@@ -25947,6 +25947,13 @@
     "type": "builtins.str"
    },
    {
+    "default": "''",
+    "init": true,
+    "name": "observed_until",
+    "repr": true,
+    "type": "builtins.str"
+   },
+   {
     "default_factory": "dict",
     "init": true,
     "name": "definitions",
@@ -26082,7 +26089,7 @@
   ],
   "members": {
    "__eq__": "(self, other)",
-   "__init__": "(self, window_days: builtins.int, start_time: builtins.str, end_time: builtins.str, definitions: Dict[builtins.str, typing.Any] = <factory>, filters: Dict[builtins.str, typing.Any] = <factory>, cases: builtins.int = 0, kpis: Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat] = <factory>, by_priority: Dict[builtins.str, Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat]] = <factory>, by_outcome: Dict[builtins.str, builtins.int] = <factory>, by_environment: Dict[builtins.str, builtins.int] = <factory>, volume: Dict[builtins.str, typing.Any] = <factory>, automation: Dict[builtins.str, typing.Any] = <factory>, closure_mix: List[Dict[builtins.str, typing.Any]] = <factory>, sla: Dict[builtins.str, typing.Any] = <factory>, workload: List[Dict[builtins.str, typing.Any]] = <factory>, rule_signal: List[secops_engine_sdk.engine.domain.RuleSignal] = <factory>, google_reference: Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat] = <factory>, validation: Dict[builtins.str, typing.Any] = <factory>, warnings: List[builtins.str] = <factory>, queries: Dict[builtins.str, builtins.str] = <factory>, case_metrics: List[secops_engine_sdk.engine.domain.CaseMetrics] = <factory>, duration_s: builtins.float = 0.0) -> None",
+   "__init__": "(self, window_days: builtins.int, start_time: builtins.str, end_time: builtins.str, observed_until: builtins.str = '', definitions: Dict[builtins.str, typing.Any] = <factory>, filters: Dict[builtins.str, typing.Any] = <factory>, cases: builtins.int = 0, kpis: Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat] = <factory>, by_priority: Dict[builtins.str, Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat]] = <factory>, by_outcome: Dict[builtins.str, builtins.int] = <factory>, by_environment: Dict[builtins.str, builtins.int] = <factory>, volume: Dict[builtins.str, typing.Any] = <factory>, automation: Dict[builtins.str, typing.Any] = <factory>, closure_mix: List[Dict[builtins.str, typing.Any]] = <factory>, sla: Dict[builtins.str, typing.Any] = <factory>, workload: List[Dict[builtins.str, typing.Any]] = <factory>, rule_signal: List[secops_engine_sdk.engine.domain.RuleSignal] = <factory>, google_reference: Dict[builtins.str, secops_engine_sdk.engine.domain.KpiStat] = <factory>, validation: Dict[builtins.str, typing.Any] = <factory>, warnings: List[builtins.str] = <factory>, queries: Dict[builtins.str, builtins.str] = <factory>, case_metrics: List[secops_engine_sdk.engine.domain.CaseMetrics] = <factory>, duration_s: builtins.float = 0.0) -> None",
    "__repr__": "(self)"
   }
  },

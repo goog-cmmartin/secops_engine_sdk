@@ -18426,7 +18426,9 @@
       "'soar_playbook_health'",
       "'playbook-health'",
       "'curated-detections-health'",
-      "'curated_detections_health'"
+      "'curated_detections_health'",
+      "'weekly-soc-report'",
+      "'weekly_soc_report'"
      ],
      "const": "None",
      "default": "None",
@@ -18536,6 +18538,34 @@
      "option_strings": [
       "--apply",
       "--no-dry-run"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "week_start",
+     "help": "weekly-soc-report: Monday of the week (YYYY-MM-DD); default last full week",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--week-start"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "const": "None",
+     "default": "'UTC'",
+     "dest": "tz",
+     "help": "weekly-soc-report: SOC timezone for week boundaries (default UTC)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--tz"
      ],
      "required": false,
      "type": null

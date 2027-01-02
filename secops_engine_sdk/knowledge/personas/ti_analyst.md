@@ -9,6 +9,9 @@ primary_tasks: []
 agent_writes:
 - ti.threat_hunt.run
 - data_table.add_rows
+agent_pinned_params:
+  ti.threat_hunt.run:
+    soar_user: null
 status: stable
 description: "Decides which threats apply to the organisation and turns intel into actionable indicators and hypotheses."
 generated:
@@ -42,7 +45,8 @@ triage & investigation (context on actors and indicators).
   tenant impact, coverage, GTI IOC lookups, actor and malware profiles), IoC match search,
   entity correlation, MITRE threat profile and coverage lookups, TDO generation; adding
   rows to data tables for custom IOC watch lists and starting threat hunts on campaigns,
-  actors, malware or techniques (`agent_writes`).
+  actors, malware or techniques (`agent_writes`; hunts always run as the caller, because the
+  toolset pins `soar_user`).
 - **Approval required:** creating or changing rules that use those data tables.
 - See `concept.emerging_threats` for the filter and ID traps.
 

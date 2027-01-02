@@ -111,7 +111,8 @@ CAMP.26.273; the SDK resolves GTI IDs to the alias), **actor**, **malware**, MIT
 **technique** or **tool** over a time window (default 7 days).
 - It needs a SOAR **environment**, which decides where the result case is created (default
   "Default Environment", a system environment on every tenant), and a **SOAR user** (default
-  the caller, resolved by `identity.caller` from the verified ADC email to the SOAR user
+  the caller, and pinned to the caller in the Hunter and TI analyst agent toolsets; resolved by
+  `identity.caller` from the verified ADC email to the SOAR user
   GUID). Without an environment the API returns 400; without a user, 500.
 - v1alpha only, with the project number.
 - It creates case `<n>` at once ("Threat Hunt for Campaign CAMP.26.273") and returns

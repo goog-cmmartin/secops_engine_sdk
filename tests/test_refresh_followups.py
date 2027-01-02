@@ -71,6 +71,17 @@ class Pinning(unittest.TestCase):
         self.assertIn("sets_incident_flag", effects)
         self.assertIn("changes_alert_priority", effects)
 
+    def test_tier2_can_set_alert_priority_and_hunts_run_as_caller(self) -> None:
+        from secops_engine_sdk.engine.agent_tools import load_persona_agent_writes
+        self.assertIn("case_alert.set_priority", load_persona_agent_writes("tier2_analyst"))
+        self.assertNotIn("case_alert.set_priority", load_persona_agent_writes("tier1_analyst"))
+        for persona in ("threat_hunter", "ti_analyst"):
+            tool = {t.__name__: t for t in build_persona_toolset(_engine(), persona)}["run_threat_hunt"]
+            self.assertNotIn("soar_user", inspect.signature(tool).parameters)
+            self.assertEqual(tool._pinned_params, {"soar_user": None})
+            with self.assertRaises(PermissionError):
+                tool(target_type="campaign", target="CAMP.26.273", soar_user="someone@example.com", confirm=True)
+
     def test_unknown_pinned_parameter_raises(self) -> None:
         from secops_engine_sdk.engine.agent_tools import build_registry_toolset
         with self.assertRaises(ValueError):

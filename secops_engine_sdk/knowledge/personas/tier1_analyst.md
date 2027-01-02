@@ -18,6 +18,7 @@ agent_writes:
 - case_alert.get_recommendation
 - case.comment
 - case.assign
+- case.set_stage
 - case.evidence.attach
 - case.close
 - case.reopen

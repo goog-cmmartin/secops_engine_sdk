@@ -229,8 +229,8 @@ class DeleteDataTableWorkflow:
             adapter = GoogleSecOpsAdapter()
         self.adapter = adapter
 
-    def execute(self, table_name_or_id: str) -> Dict[str, Any]:
-        return self.adapter.delete_data_table(table_name_or_id=table_name_or_id)
+    def execute(self, table_name_or_id: str, force: bool = False) -> Dict[str, Any]:
+        return self.adapter.delete_data_table(table_name_or_id=table_name_or_id, force=force)
 
 
 class ListDataTableRowsWorkflow:

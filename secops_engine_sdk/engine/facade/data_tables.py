@@ -143,16 +143,16 @@ class DataTablesMixin:
     @capability(
         capability_id="data_table.delete",
         name="Delete Data Table",
-        description="Deletes a structured Data Table from Chronicle SIEM.",
+        description="Deletes a structured Data Table from Chronicle SIEM. The API refuses a table that still has rows unless force=True, which deletes the rows too.",
         category="data_table",
         mcp_tool_name="delete_data_table",
         composed=False,
         side_effects=["delete_data_table"],
         evidence_path="evidence/data_table/delete",
     )
-    def delete_data_table(self, table_name_or_id: str) -> Dict[str, Any]:
-        """Deletes a Chronicle SIEM Data Table."""
-        return self._delete_data_table_wf.execute(table_name_or_id=table_name_or_id)
+    def delete_data_table(self, table_name_or_id: str, force: bool = False) -> Dict[str, Any]:
+        """Deletes a Chronicle SIEM Data Table; ``force=True`` also deletes a table that has rows."""
+        return self._delete_data_table_wf.execute(table_name_or_id=table_name_or_id, force=force)
 
     @capability(
         capability_id="data_table.list_rows",

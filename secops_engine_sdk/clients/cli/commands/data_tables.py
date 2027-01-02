@@ -32,6 +32,7 @@ def add_data_table_parser(subparsers):
 
     dt_delete = dt_sub.add_parser("delete", help="Delete a Data Table")
     dt_delete.add_argument("table", help="Name or ID of the Data Table to delete")
+    dt_delete.add_argument("--force", action="store_true", help="Delete the table even if it still has rows")
 
     dt_rows = dt_sub.add_parser("rows", help="List rows inside a Data Table")
     dt_rows.add_argument("table", help="Name or ID of the Data Table")
@@ -137,7 +138,7 @@ def run_data_table_cli(args):
     elif action == "delete":
         print(f"\n[CLI] Deleting Data Table '{args.table}'...")
         try:
-            res = engine.delete_data_table(args.table)
+            res = engine.delete_data_table(args.table, force=getattr(args, "force", False))
             print(f"[+] Successfully deleted Data Table '{args.table}'")
             print()
         except Exception as e:

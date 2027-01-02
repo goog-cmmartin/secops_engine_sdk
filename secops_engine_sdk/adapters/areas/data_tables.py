@@ -95,11 +95,14 @@ class DataTablesApi(AdapterTransport):
 
         return self._request("PATCH", path, params=params if params else None, body=body)
 
-    def delete_data_table(self, table_name_or_id: str) -> Dict[str, Any]:
-        """Deletes a Chronicle SIEM Data Table."""
+    def delete_data_table(self, table_name_or_id: str, force: bool = False) -> Dict[str, Any]:
+        """Deletes a Chronicle SIEM Data Table.
+
+        The API refuses a table that still has rows (failed_precondition) unless ``force``.
+        """
         clean_id = self._encode_segment(table_name_or_id, "table_name_or_id")
         path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_id}"
-        return self._request("DELETE", path)
+        return self._request("DELETE", path, params={"force": "true"} if force else None)
 
     def list_data_table_rows(
         self,

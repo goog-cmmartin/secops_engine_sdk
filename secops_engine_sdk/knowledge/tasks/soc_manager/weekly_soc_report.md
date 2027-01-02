@@ -20,7 +20,7 @@ related_concepts:
 related_features:
 - feature.siem.data_tables
 evaluation_rules:
-  calendar_week: monday_to_monday_in_soc_timezone
+  calendar_week: monday_to_monday_utc
   never_duplicate_a_week: true
   create_tables_only_when_asked: true
 status: stable
@@ -60,10 +60,11 @@ MTTx definitions, and keep a weekly history that can be charted.
 ## 3. Procedure
 
 ### Step 1: Build the report
-`build_weekly_report(engine, tz=..., definitions=..., targets=...)` runs `soc.metrics` for the last
-full calendar week (Monday 00:00 to Monday 00:00 in the SOC's timezone) and the week before, then
+`build_weekly_report(engine, definitions=..., targets=...)` runs `soc.metrics` for the last
+full calendar week (Monday 00:00 to Monday 00:00 UTC) and the week before, then
 `render_markdown(report)`. Pass `week_start` (a Monday) for another week. CLI:
-`python -m secops_engine_sdk.runbooks.operations.weekly_soc_report --tz Europe/Amsterdam`.
+`python -m secops_engine_sdk.runbooks.operations.weekly_soc_report`. Weeks are always UTC, so
+exports from different runs and people line up; there is no timezone option.
 
 ### Step 2: Read it honestly
 - Median and p90 are the headline figures; the mean is skewed by replayed or late data.

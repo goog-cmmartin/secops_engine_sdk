@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Weekly SOC report: calendar-week MTTx KPIs with week-over-week change and optional export.
 
-Builds on ``soc.metrics``. For a calendar week (Monday 00:00 to Monday 00:00 in the SOC's
-timezone; default the last full week) it reports MTTD, MTTA, MTTC, MTTR and ingestion latency
+Builds on ``soc.metrics``. For a calendar week (Monday 00:00 to Monday 00:00 UTC; default the
+last full week) it reports MTTD, MTTA, MTTC, MTTR and ingestion latency
 (median, p90, mean, completion rate) overall and per priority, compares them with the week
 before, and lists outcome mix, noisiest rules, SLA breaches, automation and workload.
 
@@ -24,7 +24,7 @@ week's figures keep maturing while its cases are still open. Each row records
 Usage:
     python -m secops_engine_sdk.runbooks.operations.weekly_soc_report --out report.md
     python -m secops_engine_sdk.runbooks.operations.weekly_soc_report --week-start 2026-12-21 \\
-        --tz Europe/Amsterdam --csv ./mttx --data-table mttx --create-tables
+        --csv ./mttx --data-table mttx --create-tables
 """
 
 from __future__ import annotations
@@ -38,7 +38,6 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from itertools import zip_longest
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
-from zoneinfo import ZoneInfo
 
 KPIS: Tuple[str, ...] = ("mttd", "mtta", "mttc", "mttr", "ingest_latency")
 KPI_LABELS = {"mttd": "MTTD", "mtta": "MTTA", "mttc": "MTTC", "mttr": "MTTR", "ingest_latency": "Ingestion latency"}
@@ -50,7 +49,7 @@ ROW_CHUNK = 500
 # always present are NUMBER; the rest are STRING, where an empty value means "not available".
 # Cast them to numbers in queries and spreadsheets.
 SUMMARY_COLUMNS: List[Tuple[str, str]] = (
-    [("week_start", "STRING"), ("week_end", "STRING"), ("timezone", "STRING"), ("priority", "STRING"),
+    [("week_start", "STRING"), ("week_end", "STRING"), ("priority", "STRING"),
      ("cases", "NUMBER")]
     + [(f"{k}_{s}", "STRING") for k in KPIS for s in ("median_s", "p90_s", "mean_s", "completion")]
     + [("closed", "STRING"), ("true_positive", "STRING"), ("benign", "STRING"), ("false_positive", "STRING"),
@@ -76,13 +75,12 @@ EXAMPLE_TARGETS: Dict[str, Dict[str, Any]] = {
 
 # -- calendar weeks ------------------------------------------------------------------------
 
-def week_bounds(week_start: Optional[str] = None, tz: str = "UTC",
-                now: Optional[datetime] = None) -> Tuple[datetime, datetime]:
-    """Returns (start, end) in UTC for the calendar week (Monday 00:00 to Monday 00:00 in ``tz``).
+def week_bounds(week_start: Optional[str] = None, now: Optional[datetime] = None) -> Tuple[datetime, datetime]:
+    """Returns (start, end) for the calendar week, Monday 00:00 UTC to Monday 00:00 UTC.
 
-    ``week_start`` is a date (YYYY-MM-DD) that must be a Monday; default the last full week.
+    Weeks are always UTC, so every export lines up. ``week_start`` is a date (YYYY-MM-DD) that
+    must be a Monday; default the last full week.
     """
-    zone = ZoneInfo(tz)
     now = now or datetime.now(timezone.utc)
     if week_start:
         try:
@@ -92,14 +90,13 @@ def week_bounds(week_start: Optional[str] = None, tz: str = "UTC",
         if day.weekday() != 0:
             raise ValueError(f"week_start {week_start} is a {day.strftime('%A')}; weeks start on Monday.")
     else:
-        local_today = now.astimezone(zone).date()
-        day = local_today - timedelta(days=local_today.weekday() + 7)
-    start = datetime(day.year, day.month, day.day, tzinfo=zone)
-    end_day = day + timedelta(days=7)
-    end = datetime(end_day.year, end_day.month, end_day.day, tzinfo=zone)
-    if end.astimezone(timezone.utc) > now:
-        raise ValueError(f"The week starting {day} has not ended yet (ends {end.isoformat()}).")
-    return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+        today = now.astimezone(timezone.utc).date()
+        day = today - timedelta(days=today.weekday() + 7)
+    start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+    end = start + timedelta(days=7)
+    if end > now:
+        raise ValueError(f"The week starting {day} has not ended yet (ends {_iso(end)}).")
+    return start, end
 
 
 def _iso(dt: datetime) -> str:
@@ -110,9 +107,8 @@ def _iso(dt: datetime) -> str:
 
 @dataclass
 class WeeklySocReport:
-    week_start: str  # local date, YYYY-MM-DD
+    week_start: str  # Monday, YYYY-MM-DD (UTC)
     week_end: str
-    timezone: str
     tenant: str
     generated_at: str
     current: Any  # SocMetrics
@@ -156,15 +152,15 @@ def _tenant(engine: Any) -> str:
     return str(getattr(adapter, "customer_id", "") or "")
 
 
-def build_weekly_report(engine: Any, week_start: Optional[str] = None, tz: str = "UTC",
+def build_weekly_report(engine: Any, week_start: Optional[str] = None,
                         definitions: Optional[Dict[str, Any]] = None,
                         targets: Optional[Dict[str, Dict[str, Any]]] = None,
                         environments: Optional[List[str]] = None, include_cases: bool = False,
                         now: Optional[datetime] = None) -> WeeklySocReport:
     """Runs ``soc.metrics`` for the calendar week and the week before, and assembles the report."""
     checked = _validate_targets(targets)
-    start, end = week_bounds(week_start, tz, now)
-    local_start = start.astimezone(ZoneInfo(tz)).date()
+    start, end = week_bounds(week_start, now)
+    local_start = start.date()
     current = engine.get_soc_metrics(days=7, end_time=_iso(end), definitions=definitions,
                                      environments=environments, include_cases=include_cases,
                                      include_workload=True)
@@ -172,7 +168,7 @@ def build_weekly_report(engine: Any, week_start: Optional[str] = None, tz: str =
                                       environments=environments, include_workload=False)
     report = WeeklySocReport(
         week_start=local_start.isoformat(), week_end=(local_start + timedelta(days=7)).isoformat(),
-        timezone=tz, tenant=_tenant(engine), generated_at=_iso(now or datetime.now(timezone.utc)),
+        tenant=_tenant(engine), generated_at=_iso(now or datetime.now(timezone.utc)),
         current=current, previous=previous, targets=checked,
     )
     for kpi, t in checked.items():
@@ -204,7 +200,7 @@ def summary_rows(report: WeeklySocReport, exported_at: str) -> List[Dict[str, st
     rows = []
     for prio, kpis in groups:
         row: Dict[str, str] = {"week_start": report.week_start, "week_end": report.week_end,
-                               "timezone": report.timezone, "priority": prio}
+                               "priority": prio}
         any_stat = next(iter(kpis.values()), None)
         row["cases"] = _num(_val(any_stat, "eligible") if prio != ALL else m.cases)
         for k in KPIS:
@@ -273,7 +269,7 @@ def _delta(cur: Optional[float], prev: Optional[float]) -> str:
 def render_markdown(report: WeeklySocReport) -> str:
     m, p = report.current, report.previous
     lines = [f"# Weekly SOC report: week of {report.week_start}", "",
-             f"- Week: {report.week_start} to {report.week_end} ({report.timezone}); tenant {report.tenant or 'n/a'}",
+             f"- Week: {report.week_start} to {report.week_end} (Monday 00:00 UTC); tenant {report.tenant or 'n/a'}",
              f"- Cases created: {m.cases} (previous week {p.cases}); figures as of {m.observed_until}",
              "- Lower is better for every time KPI. Median and p90 are the headline figures.", ""]
     head = "| KPI | Median | p90 | Completion | Median vs previous week |"
@@ -447,7 +443,6 @@ def _load_json_arg(value: Optional[str]) -> Optional[Dict[str, Any]]:
 def main(argv: Optional[Iterable[str]] = None, engine_factory: Optional[Callable[[], Any]] = None) -> int:
     ap = argparse.ArgumentParser(description="Weekly SOC report (calendar-week MTTx KPIs) with optional export.")
     ap.add_argument("--week-start", help="Monday of the week (YYYY-MM-DD); default the last full week")
-    ap.add_argument("--tz", default="UTC", help="SOC timezone for week boundaries (default UTC)")
     ap.add_argument("--definitions", help="MTTx definitions as JSON or a JSON file path")
     ap.add_argument("--targets", help="KPI targets as JSON or a JSON file path, e.g. "
                                       '\'{"mtta": {"good": 900, "ok": 3600}}\'')
@@ -465,7 +460,7 @@ def main(argv: Optional[Iterable[str]] = None, engine_factory: Optional[Callable
         from secops_engine_sdk.engine.facade import SecOpsEngine
         engine_factory = SecOpsEngine
     engine = engine_factory()
-    report = build_weekly_report(engine, week_start=args.week_start, tz=args.tz,
+    report = build_weekly_report(engine, week_start=args.week_start,
                                  definitions=_load_json_arg(args.definitions), targets=_load_json_arg(args.targets),
                                  environments=args.environments, include_cases=args.include_cases)
     md = render_markdown(report)

@@ -6934,6 +6934,20 @@
      "option_strings": [],
      "required": true,
      "type": null
+    },
+    {
+     "const": "True",
+     "default": "False",
+     "dest": "force",
+     "help": "Delete the table even if it still has rows",
+     "kind": "_StoreTrueAction",
+     "metavar": null,
+     "nargs": 0,
+     "option_strings": [
+      "--force"
+     ],
+     "required": false,
+     "type": null
     }
    ],
    "description": null,
@@ -18546,26 +18560,12 @@
      "const": "None",
      "default": "None",
      "dest": "week_start",
-     "help": "weekly-soc-report: Monday of the week (YYYY-MM-DD); default last full week",
+     "help": "weekly-soc-report: Monday of the week (YYYY-MM-DD, UTC); default last full week",
      "kind": "_StoreAction",
      "metavar": null,
      "nargs": null,
      "option_strings": [
       "--week-start"
-     ],
-     "required": false,
-     "type": null
-    },
-    {
-     "const": "None",
-     "default": "'UTC'",
-     "dest": "tz",
-     "help": "weekly-soc-report: SOC timezone for week boundaries (default UTC)",
-     "kind": "_StoreAction",
-     "metavar": null,
-     "nargs": null,
-     "option_strings": [
-      "--tz"
      ],
      "required": false,
      "type": null

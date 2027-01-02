@@ -71,10 +71,12 @@ class WeekBoundsTest(unittest.TestCase):
         start, end = w.week_bounds(now=NOW)
         self.assertEqual((w._iso(start), w._iso(end)), ("2026-12-21T00:00:00Z", "2026-12-28T00:00:00Z"))
 
-    def test_timezone_shifts_boundaries(self):
-        start, end = w.week_bounds(tz="Europe/Amsterdam", now=NOW)
-        self.assertEqual(w._iso(start), "2026-12-20T23:00:00Z")
-        self.assertEqual(w._iso(end), "2026-12-27T23:00:00Z")
+    def test_explicit_week_is_utc(self):
+        start, end = w.week_bounds("2026-12-14", now=NOW)
+        self.assertEqual((w._iso(start), w._iso(end)), ("2026-12-14T00:00:00Z", "2026-12-21T00:00:00Z"))
+        # Monday 00:30 UTC: the week that just ended is the default
+        start, _ = w.week_bounds(now=datetime(2026, 12, 28, 0, 30, tzinfo=timezone.utc))
+        self.assertEqual(w._iso(start), "2026-12-21T00:00:00Z")
 
     def test_rejects_non_monday_and_unfinished_week(self):
         with self.assertRaisesRegex(ValueError, "Tuesday"):
@@ -164,7 +166,7 @@ class ExportTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             done = w.export_report(self.eng, self.rep, csv_base=os.path.join(d, "x"))
             with open(done["csv"][0], encoding="utf-8") as fh:
-                self.assertTrue(fh.readline().startswith("week_start,week_end,timezone,priority,cases"))
+                self.assertTrue(fh.readline().startswith("week_start,week_end,priority,cases"))
 
 
 class AdapterBulkRowsTest(unittest.TestCase):
@@ -196,6 +198,13 @@ class AdapterBulkRowsTest(unittest.TestCase):
                          "projects/p/locations/us/instances/c/dataTables/t/dataTableRows/r1")
         with self.assertRaisesRegex(ValueError, "not in data table"):
             a.bulk_delete_data_table_rows("t", ["projects/p/locations/us/instances/c/dataTables/other/dataTableRows/r"])
+
+    def test_delete_table_force_param(self):
+        a = self._adapter()
+        a.delete_data_table("t")
+        self.assertIsNone(a._request.call_args.kwargs.get("params"))
+        a.delete_data_table("t", force=True)
+        self.assertEqual(a._request.call_args.kwargs["params"], {"force": "true"})
 
 
 if __name__ == "__main__":

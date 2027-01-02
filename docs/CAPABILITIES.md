@@ -223,7 +223,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `data_table.audit_health` | workflow | — | `audit_data_tables` | Audits Data Tables across the tenant for lifecycle recency, schema integrity, and detection false-negative risks. |
 | `data_table.add_rows` | primitive | — | `add_data_table_rows` | Creates or appends rows in bulk to a Chronicle SIEM Data Table. |
 | `data_table.create` | primitive | — | `create_data_table` | Creates a new structured Data Table with typed column definitions in Chronicle SIEM. |
-| `data_table.delete` | primitive | — | `delete_data_table` | Deletes a structured Data Table from Chronicle SIEM. |
+| `data_table.delete` | primitive | — | `delete_data_table` | Deletes a structured Data Table from Chronicle SIEM. The API refuses a table that still has rows unless force=True, which deletes the rows too. |
 | `data_table.delete_row` | primitive | — | `delete_data_table_row` | Deletes a single row from a Chronicle SIEM Data Table by row ID. |
 | `data_table.delete_rows` | primitive | — | `delete_data_table_rows` | Deletes many rows from a Chronicle SIEM Data Table by row ID or row name, 1,000 per bulkDelete request (v1beta). Use it instead of data_table.delete_row for more than a few rows: per-row deletes have a per-minute quota. |
 | `data_table.patch` | primitive | — | `patch_data_table` | Updates description, TTL, or scope info of an existing Chronicle SIEM Data Table. |

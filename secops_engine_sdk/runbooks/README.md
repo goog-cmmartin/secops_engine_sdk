@@ -44,7 +44,7 @@ secops runbook run case-ai-triage --case-id 104655
 
 ### `operations.weekly_soc_report`
 The SOC Manager's weekly report, built on `soc.metrics`:
-1. **Calendar week**: Monday 00:00 to Monday 00:00 in the SOC's timezone (default the last full week), compared with the week before.
+1. **Calendar week**: Monday 00:00 to Monday 00:00 UTC (default the last full week), compared with the week before. Weeks are always UTC so every export lines up.
 2. **Report**: MTTD, MTTA, MTTC, MTTR and ingestion latency (median, p90, completion rate) overall and per priority, with week-over-week change, outcome mix, noisiest rules, closure reasons, SLA breaches, automation rate, open workload and every warning from `soc.metrics`.
 3. **Template, not a standard**: pass your MTTx `definitions` (stages, outcome tags) and optional `targets` (good and OK thresholds per KPI). Without targets no status is shown.
 4. **Export**: CSV or data tables `<base>_summary` (one row per week and priority) and `<base>_cases` (one row per case). Tables are created only with `--create-tables`; columns are checked first; a week already exported is refused unless `--replace`, which deletes and rewrites that week; rows are read back after writing. Metric columns are STRING, since an empty value means "not available" and NUMBER columns reject it.
@@ -53,9 +53,9 @@ Cases are those created in the week, with their actions counted up to the run ti
 
 #### Execution:
 ```bash
-secops runbook run weekly-soc-report --tz Europe/Amsterdam --out weekly.md
+secops runbook run weekly-soc-report --out weekly.md
 
-python3 -m secops_engine_sdk.runbooks.operations.weekly_soc_report --tz Europe/Amsterdam \
+python3 -m secops_engine_sdk.runbooks.operations.weekly_soc_report \
     --definitions '{"outcome_tags": {"Triage Agent:TRUE_POSITIVE": "TRUE_POSITIVE", "Triage Agent:FALSE_POSITIVE": "FALSE_POSITIVE"}}' \
     --targets '{"mtta": {"good": 900, "ok": 3600}}' --csv ./mttx --data-table mttx --create-tables --include-cases
 ```

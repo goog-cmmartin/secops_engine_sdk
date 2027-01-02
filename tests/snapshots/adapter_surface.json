@@ -62,7 +62,7 @@
   "create_retrohunt": "(self, rule_id: builtins.str, start_time: builtins.str, end_time: builtins.str) -> Dict[builtins.str, typing.Any]",
   "create_rule": "(self, rule_text: builtins.str) -> Dict[builtins.str, typing.Any]",
   "deactivate_parser": "(self, log_type: builtins.str, parser_id: builtins.str) -> Dict[builtins.str, typing.Any]",
-  "delete_data_table": "(self, table_name_or_id: builtins.str) -> Dict[builtins.str, typing.Any]",
+  "delete_data_table": "(self, table_name_or_id: builtins.str, force: builtins.bool = False) -> Dict[builtins.str, typing.Any]",
   "delete_data_table_row": "(self, table_name_or_id: builtins.str, row_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "delete_feed": "(self, feed_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "delete_findings_refinement": "(self, refinement_id: builtins.str) -> Dict[builtins.str, typing.Any]",

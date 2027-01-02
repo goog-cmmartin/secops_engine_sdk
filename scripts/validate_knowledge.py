@@ -49,6 +49,75 @@ ID_PATTERNS = {
     "Attested Computation": re.compile(r"^computation\.[a-z0-9_]+$"),
 }
 
+# Persona side-effect guard. Applies only to the persona docs bundled in knowledge/personas;
+# it never runs when the SDK is used, and callers who build their own toolsets are not affected.
+#
+# A workflow in a persona's agent_writes can perform a write that another capability owns
+# (for example case.ai_investigate can change alert priority). Granting the workflow must not
+# quietly grant that write: the persona must also list an owning capability, or pin the
+# workflow parameter that controls the write to an off value (False, None, "", 0).
+SIDE_EFFECT_OWNERS: Dict[str, Tuple[str, ...]] = {
+    "writes_case_comment": ("case.comment",),
+    "attaches_case_evidence": ("case.evidence.attach",),
+    "sets_incident_flag": ("case.set_incident",),
+    "changes_alert_priority": ("case_alert.set_priority",),
+    "updates_case_stage": ("case.set_stage",),
+}
+# (workflow, side effect) -> the parameter that turns the side effect on.
+SIDE_EFFECT_PARAMS: Dict[Tuple[str, str], str] = {
+    ("case.ai_investigate", "writes_case_comment"): "post_comment",
+    ("case.ai_investigate", "sets_incident_flag"): "escalate_incident",
+    ("case.ai_investigate", "changes_alert_priority"): "escalate_alert_priority",
+    ("case.triage", "writes_case_comment"): "post_comment",
+    ("case.triage", "updates_case_stage"): "apply_stage_update",
+    ("case.detection.correlate", "attaches_case_evidence"): "attach_to_case",
+    ("case.detection.correlate", "writes_case_comment"): "post_wall_comment",
+    ("case.related_by_entity", "writes_case_comment"): "post_wall_comment",
+}
+
+
+def check_persona_side_effects(
+    rel: str,
+    writes: List[str],
+    pins: Dict[str, Dict[str, Any]],
+    registry: WorkflowRegistry,
+) -> List[str]:
+    """Returns errors for workflow side effects a persona reaches without holding the owning write."""
+    import inspect as _inspect
+
+    errors: List[str] = []
+    granted = {cap.capability_id for cap in (registry.get(w) for w in writes) if cap is not None}
+    for cap_id in sorted(granted):
+        cap = registry.get(cap_id)
+        for effect in cap.side_effects or ():
+            owners = SIDE_EFFECT_OWNERS.get(effect)
+            if not owners or cap_id in owners or granted.intersection(owners):
+                continue
+            param = SIDE_EFFECT_PARAMS.get((cap_id, effect))
+            owner_list = " or ".join(owners)
+            if param is None:
+                errors.append(
+                    f"{rel}: '{cap_id}' has side effect '{effect}', which needs {owner_list} in "
+                    f"'agent_writes'; no controlling parameter is mapped in SIDE_EFFECT_PARAMS, so it "
+                    f"can't be pinned off instead"
+                )
+                continue
+            if param not in _inspect.signature(cap.handler).parameters:
+                errors.append(
+                    f"{rel}: SIDE_EFFECT_PARAMS maps ('{cap_id}', '{effect}') to '{param}', "
+                    f"which is not a parameter of '{cap_id}'"
+                )
+                continue
+            cap_pins = pins.get(cap_id) or {}
+            if param in cap_pins and not cap_pins[param]:
+                continue
+            errors.append(
+                f"{rel}: '{cap_id}' can perform '{effect}' (parameter '{param}'), but the persona has "
+                f"no {owner_list} in 'agent_writes'. Add it, or pin '{param}' off in "
+                f"'agent_pinned_params.{cap_id}'"
+            )
+    return errors
+
 
 def validate_knowledge(verbose: bool = False) -> List[str]:
     errors: List[str] = []
@@ -210,6 +279,8 @@ def validate_knowledge(verbose: bool = False) -> List[str]:
                     for pname in params:
                         if pname not in names:
                             errors.append(f"{rel}: 'agent_pinned_params.{cap_id}' pins unknown parameter '{pname}'")
+            if isinstance(writes, list) and isinstance(pins, dict):
+                errors.extend(check_persona_side_effects(rel, [str(w) for w in writes], pins, registry))
 
         # Task specific
         elif doc_type == "task":

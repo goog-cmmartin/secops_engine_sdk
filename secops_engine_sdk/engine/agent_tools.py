@@ -126,9 +126,11 @@ def build_capability_tool(
         blocked = sorted(set(kwargs) & set(pins))
         if blocked:
             raise PermissionError(f"Parameters {blocked} of '{cap.capability_id}' are pinned for this toolset.")
-        if enforce_agent_policy:
-            engine.registry.validate_agent_call(cap, *args, **kwargs)
+        # Bind against the tool signature (pinned and callback parameters removed) first, so
+        # positional arguments land on the same parameters for the policy check and the call.
         bound = sig.bind(*args, **kwargs)
+        if enforce_agent_policy:
+            engine.registry.validate_agent_call(cap, **{**bound.arguments, **pins})
         bound.apply_defaults()
         result = handler(**{**bound.arguments, **pins})
         if serialize_result:

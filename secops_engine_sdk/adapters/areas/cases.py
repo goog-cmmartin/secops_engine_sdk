@@ -204,6 +204,16 @@ class CasesApi(AdapterTransport):
             raise RuntimeError(f"Failed to get/create summary for case {case_id}: invalid response.")
         return res
 
+    def create_manual_case(self, body: Dict[str, Any]) -> Dict[str, Any]:
+        """Creates a SOAR case by hand (``legacyCases:createManualCase``, v1alpha only).
+
+        Verified on gus-sdl (2027-01-02): v1 and v1beta return 404; v1alpha with an empty
+        body returns 400 "'Title' must not be empty., 'Assigned User' must not be empty.".
+        """
+        path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/legacyCases:createManualCase"
+        res = self._request("POST", path, body=body)
+        return res if isinstance(res, dict) else {}
+
     def batch_attach_case_evidence(
         self,
         case_id: Union[str, int],

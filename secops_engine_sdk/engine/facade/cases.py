@@ -40,6 +40,8 @@ from secops_engine_sdk.engine.domain import (
     TinaInvestigationBatch,
     TinaTriggerResult,
 )
+from secops_engine_sdk.engine.domain.manual_case import ManualCaseResult
+from secops_engine_sdk.engine.workflows.case_create import CreateManualCaseWorkflow
 from secops_engine_sdk.engine.workflows.alert_enrichment import (
     ListEnrichmentActionsWorkflow,
     RunEnrichmentActionsWorkflow,
@@ -115,6 +117,9 @@ class CasesMixin:
     """Cases, alerts, remediation plans, Triage agent investigations."""
 
     _WORKFLOWS = {
+        "_create_manual_case_wf": lambda e: CreateManualCaseWorkflow(
+            e.adapter, caller_soar_user=lambda: e.get_caller_identity().soar_user_id,
+            attach=lambda cid, ids: e.attach_case_evidence(cid, ids, default_evidence_type="EVIDENCE_TYPE_DETECTION")),
         "_investigate_case_wf": lambda e: InvestigateCaseWorkflow(e.adapter),
         "_add_case_comment_wf": lambda e: AddCaseCommentWorkflow(e.adapter),
         "_list_case_comments_wf": lambda e: ListCaseCommentsWorkflow(e.adapter),
@@ -513,6 +518,27 @@ class CasesMixin:
     def set_case_stage(self, case_id: Union[str, int], stage: str) -> CaseUpdateResult:
         """Executes the Set Case Stage workflow."""
         return self._set_case_stage_wf.execute(case_id=_normalize_case_id(case_id), stage=stage)
+
+    @capability(
+        capability_id="case.create_manual",
+        name="Create Manual SOAR Case",
+        description="Creates a SOAR case by hand (legacyCases:createManualCase): title, assignee (default the caller's SOAR user), environment (default 'Default Environment'), priority (INFORMATIVE, LOW, MEDIUM, HIGH, CRITICAL), reason, tags and an alert name; optionally attaches detection IDs (up to 100), for example a curated-copy retrohunt's detections. Use it for findings that did not raise an alert.",
+        category="case",
+        mcp_tool_name="create_manual_case",
+        composed=True,
+        uses=("identity.caller", "case.evidence.attach"),
+        side_effects=["create_case", "attaches_case_evidence"],
+        kind="workflow",
+        evidence_path="evidence/case/create_manual",
+    )
+    def create_manual_case(self, title: str, reason: str = "", assigned_user: Optional[str] = None,
+                           environment: str = "Default Environment", priority: str = "MEDIUM",
+                           tags: Optional[List[str]] = None, alert_name: Optional[str] = None,
+                           evidence_ids: Optional[List[str]] = None, confirm: bool = False) -> ManualCaseResult:
+        """Creates a manual SOAR case and optionally attaches detections. ``confirm=True`` is required."""
+        return self._create_manual_case_wf.execute(title=title, reason=reason, assigned_user=assigned_user,
+                                                   environment=environment, priority=priority, tags=tags,
+                                                   alert_name=alert_name, evidence_ids=evidence_ids, confirm=confirm)
 
     @capability(
         capability_id="case.set_incident",

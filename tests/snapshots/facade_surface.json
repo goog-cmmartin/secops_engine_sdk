@@ -228,6 +228,32 @@
    ],
    "uses": []
   },
+  "case.create_manual": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.create_manual",
+   "cardinality": null,
+   "category": "case",
+   "composed": true,
+   "description": "Creates a SOAR case by hand (legacyCases:createManualCase): title, assignee (default the caller's SOAR user), environment (default 'Default Environment'), priority (INFORMATIVE, LOW, MEDIUM, HIGH, CRITICAL), reason, tags and an alert name; optionally attaches detection IDs (up to 100), for example a curated-copy retrohunt's detections. Use it for findings that did not raise an alert.",
+   "domain": "case",
+   "evidence_path": "evidence/case/create_manual",
+   "filter_params": null,
+   "handler_signature": "(title: builtins.str, reason: builtins.str = '', assigned_user: Union[None, builtins.str] = None, environment: builtins.str = 'Default Environment', priority: builtins.str = 'MEDIUM', tags: Union[List[builtins.str], None] = None, alert_name: Union[None, builtins.str] = None, evidence_ids: Union[List[builtins.str], None] = None, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.ManualCaseResult",
+   "input_schema": null,
+   "kind": "workflow",
+   "mcp_tool_name": "create_manual_case",
+   "name": "Create Manual SOAR Case",
+   "output_schema": null,
+   "side_effects": [
+    "create_case",
+    "attaches_case_evidence"
+   ],
+   "uses": [
+    "identity.caller",
+    "case.evidence.attach"
+   ]
+  },
   "case.detection.correlate": {
    "agent": {},
    "api_status": "VERIFIED",
@@ -6798,6 +6824,33 @@
     "write_case_comment"
    ],
    "uses": []
+  },
+  "case.create_manual": {
+   "agent": {},
+   "api_status": "VERIFIED",
+   "capability_id": "case.create_manual",
+   "cardinality": null,
+   "category": "case",
+   "composed": true,
+   "description": "Creates a SOAR case by hand (legacyCases:createManualCase): title, assignee (default the caller's SOAR user), environment (default 'Default Environment'), priority (INFORMATIVE, LOW, MEDIUM, HIGH, CRITICAL), reason, tags and an alert name; optionally attaches detection IDs (up to 100), for example a curated-copy retrohunt's detections. Use it for findings that did not raise an alert.",
+   "domain": "case",
+   "evidence_path": "evidence/case/create_manual",
+   "filter_params": null,
+   "handler_name": "create_manual_case",
+   "handler_signature": "(title: builtins.str, reason: builtins.str = '', assigned_user: Union[None, builtins.str] = None, environment: builtins.str = 'Default Environment', priority: builtins.str = 'MEDIUM', tags: Union[List[builtins.str], None] = None, alert_name: Union[None, builtins.str] = None, evidence_ids: Union[List[builtins.str], None] = None, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.ManualCaseResult",
+   "input_schema": null,
+   "kind": "workflow",
+   "mcp_tool_name": "create_manual_case",
+   "name": "Create Manual SOAR Case",
+   "output_schema": null,
+   "side_effects": [
+    "create_case",
+    "attaches_case_evidence"
+   ],
+   "uses": [
+    "identity.caller",
+    "case.evidence.attach"
+   ]
   },
   "case.detection.correlate": {
    "agent": {},
@@ -13476,6 +13529,7 @@
   "create_findings_refinement": "(display_name: builtins.str, query: builtins.str, curated_rule_ids: Union[List[builtins.str], None, builtins.str] = None) -> secops_engine_sdk.engine.domain.FindingsRefinementSummary",
   "create_integration_instance": "(integration_id: builtins.str, environment: builtins.str, display_name: builtins.str, description: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.IntegrationInstanceWriteResult",
   "create_job_instance": "(integration: builtins.str, job_id: builtins.str, instance_payload: Dict[builtins.str, typing.Any]) -> Dict[builtins.str, typing.Any]",
+  "create_manual_case": "(title: builtins.str, reason: builtins.str = '', assigned_user: Union[None, builtins.str] = None, environment: builtins.str = 'Default Environment', priority: builtins.str = 'MEDIUM', tags: Union[List[builtins.str], None] = None, alert_name: Union[None, builtins.str] = None, evidence_ids: Union[List[builtins.str], None] = None, confirm: builtins.bool = False) -> secops_engine_sdk.engine.domain.ManualCaseResult",
   "create_parser": "(log_type: builtins.str, parser_code: builtins.str, validated_on_empty_logs: builtins.bool = True, wait_for_validation: builtins.bool = True, timeout_s: builtins.float = 60.0, sample_logs: Union[List[builtins.str], None] = None, validation_skipped: builtins.bool = False) -> secops_engine_sdk.engine.domain.ParserWriteResult",
   "create_parser_extension": "(log_type: builtins.str, cbn_snippet: builtins.str, sample_log: builtins.str, extra_sample_logs: Union[List[builtins.str], None] = None, validation_skipped: builtins.bool = False, dry_run: builtins.bool = True, wait_for_validation: builtins.bool = True, timeout_s: builtins.float = 180.0, force: builtins.bool = False, dry_run_parser_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.ParserExtensionWriteResult",
   "create_rule": "(rule_text: builtins.str) -> secops_engine_sdk.engine.domain.RuleDetail",
@@ -13800,6 +13854,7 @@
   "_create_data_table_wf",
   "_create_integration_instance_wf",
   "_create_job_instance_wf",
+  "_create_manual_case_wf",
   "_create_rule_wf",
   "_cross_reference_rule_cases_wf",
   "_curated_copy_wf",

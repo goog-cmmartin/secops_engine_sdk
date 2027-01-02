@@ -74,6 +74,7 @@ SIDE_EFFECT_PARAMS: Dict[Tuple[str, str], str] = {
     ("case.detection.correlate", "writes_case_comment"): "post_wall_comment",
     ("case.related_by_entity", "writes_case_comment"): "post_wall_comment",
     ("rule.curated_copy.retrohunt", "attaches_case_evidence"): "attach_to_case",
+    ("case.create_manual", "attaches_case_evidence"): "evidence_ids",
 }
 
 

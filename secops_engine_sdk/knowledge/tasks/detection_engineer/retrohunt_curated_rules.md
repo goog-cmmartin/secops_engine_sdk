@@ -14,6 +14,8 @@ capabilities_used:
 - rule.retrohunt.get
 - rule.detections.list
 - case.evidence.attach
+- case.create_manual
+- ti.collection.coverage
 related_concepts:
 - concept.detection_lifecycle
 - concept.emerging_threats
@@ -79,7 +81,13 @@ retrohunt (waits up to `wait_s`), lists the copy's detections in the window and,
 `attach_to_case`, attaches them (up to 100) to that case, for example the case a threat hunt
 created. If the retrohunt is still running, list the detections later with `rule.detections.list`.
 
-### Step 4: Keep or refresh
+### Step 4: Put the findings in a case
+- With a case already open (for example the threat hunt's case), pass `attach_to_case`.
+- Otherwise create one: `case.create_manual(title=..., reason=..., alert_name=..., evidence_ids=<the
+  detection IDs>, confirm=True)`. It is assigned to the caller's SOAR user by default, opens in
+  Triage in "Default Environment", and attaches up to 100 detections.
+
+### Step 5: Keep or refresh
 Copies are reused by source ID (`curated_copy_source` in `meta`). When Content Hub has a newer
 version (`curated_copy_source_updated` is older), `rule.curated_copy.create(update=True)` refreshes
 the copy.
@@ -91,3 +99,7 @@ the copy.
   of 99 unpruned copies compiled with `rule.verify` (`verifyRuleText` is rate limited; the
   transport retries 429s).
 - A copy retrohunt over 7 days on a disabled copy finished in about 111 seconds.
+- End to end (CAMP.26.281, 18 covering rules): 3 hidden, 15 copyable (6 pruned); 5 copies
+  retrohunted over 7 days (108 to 142 s each); "Wmic Process Call Create" matched (100 detections
+  listed, the listing cap); manual case 28943 created and the detections attached.
+- `legacyCases:createManualCase` exists on v1alpha only; `priority` takes the bare enum (`MEDIUM`).

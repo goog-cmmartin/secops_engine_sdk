@@ -5,7 +5,7 @@
 
 _Generated 2027-01-02 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**303 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**304 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -16,17 +16,17 @@ _Generated 2027-01-02 from `engine/registry.py` via `scripts/generate_capabiliti
 
 | kind | count |
 | :--- | ----: |
-| workflow | 54 |
+| workflow | 55 |
 | primitive | 67 |
 | query | 182 |
-| **total** | **303** |
+| **total** | **304** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 71 |
 | bounded | 54 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 121 |
+| (n/a — workflows/primitive) | 122 |
 
 ## Workflows
 
@@ -37,6 +37,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `alert.investigate` | alert | Retrieves a SOAR case alert with its involved entities and, by default, the detection's enriched UDM events from the linked SIEM alert. |
 | `case.agentic_response_plan.get` | case | Resolves an AI-driven agentic response plan by either case ID or plan ID. |
 | `case.ai_investigate` | case | Executes deep AI-driven case investigation: fetches AI summary, extracts network and user indicators, runs automated UDM searches across Chronicle event logs, and assesses enterprise impact. |
+| `case.create_manual` | case | Creates a SOAR case by hand (legacyCases:createManualCase): title, assignee (default the caller's SOAR user), environment (default 'Default Environment'), priority (INFORMATIVE, LOW, MEDIUM, HIGH, CRITICAL), reason, tags and an alert name; optionally attaches detection IDs (up to 100), for example a curated-copy retrohunt's detections. Use it for findings that did not raise an alert. |
 | `case.detection.correlate` | case | Pivots across all entities involved in a case, searches UDM for non-alerting detections or matching events, and attaches them as case evidence. |
 | `case.get_summary` | case | Requests Gemini AI case summary and polls until generation is complete or timeout. |
 | `case.investigate` | case | Aggregates case metadata, security alerts, involved entities, and analyst comments. |
@@ -100,12 +101,13 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `alert.remediation_plan.generate` | primitive | — | `generate_remediation_plan` | Asks the Remediation Agent (REMa) for a remediation plan for a SIEM alert; returns the existing active plan if there is one, and can wait until the plan is suggested. Runs no actions. |
 | `alert.enrichment_actions.list` | query | `bounded` | `fetch_enrichment_actions` | Lists the SOAR enrichment actions configured for a SIEM alert's environment, with parameters, descriptions and supported entity types. |
 
-### case  (35: workflow=11, primitive=15, query=9)
+### case  (36: workflow=12, primitive=15, query=9)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
 | `case.agentic_response_plan.get` | workflow | — | `get_agentic_response_plan` | Resolves an AI-driven agentic response plan by either case ID or plan ID. |
 | `case.ai_investigate` | workflow | — | `ai_investigate_case` | Executes deep AI-driven case investigation: fetches AI summary, extracts network and user indicators, runs automated UDM searches across Chronicle event logs, and assesses enterprise impact. |
+| `case.create_manual` | workflow | — | `create_manual_case` | Creates a SOAR case by hand (legacyCases:createManualCase): title, assignee (default the caller's SOAR user), environment (default 'Default Environment'), priority (INFORMATIVE, LOW, MEDIUM, HIGH, CRITICAL), reason, tags and an alert name; optionally attaches detection IDs (up to 100), for example a curated-copy retrohunt's detections. Use it for findings that did not raise an alert. |
 | `case.detection.correlate` | workflow | — | `correlate_silent_detections` | Pivots across all entities involved in a case, searches UDM for non-alerting detections or matching events, and attaches them as case evidence. |
 | `case.get_summary` | workflow | — | `get_case_summary` | Requests Gemini AI case summary and polls until generation is complete or timeout. |
 | `case.investigate` | workflow | — | `investigate_case` | Aggregates case metadata, security alerts, involved entities, and analyst comments. |

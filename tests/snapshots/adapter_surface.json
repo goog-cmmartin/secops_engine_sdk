@@ -56,6 +56,7 @@
   "create_findings_refinement": "(self, display_name: builtins.str, query: builtins.str, curated_rule_ids: Union[List[builtins.str], None] = None, refinement_type: builtins.str = 'DETECTION_EXCLUSION') -> Dict[builtins.str, typing.Any]",
   "create_integration_instance": "(self, integration_id: builtins.str, environment: builtins.str, display_name: builtins.str, description: Union[None, builtins.str] = None) -> Dict[builtins.str, typing.Any]",
   "create_job_instance": "(self, integration: builtins.str, job_id: builtins.str, instance_payload: Dict[builtins.str, typing.Any]) -> Dict[builtins.str, typing.Any]",
+  "create_manual_case": "(self, body: Dict[builtins.str, typing.Any]) -> Dict[builtins.str, typing.Any]",
   "create_native_dashboard": "(self, display_name: builtins.str, description: Union[None, builtins.str] = None, dashboard_type: builtins.str = 'CUSTOM', access: builtins.str = 'DASHBOARD_PUBLIC', filters: Union[List[Dict[builtins.str, typing.Any]], None] = None, charts: Union[List[Dict[builtins.str, typing.Any]], None] = None) -> Dict[builtins.str, typing.Any]",
   "create_parser": "(self, log_type: builtins.str, cbn_b64: builtins.str, validated_on_empty_logs: builtins.bool = True, validation_skipped: builtins.bool = False) -> Dict[builtins.str, typing.Any]",
   "create_parser_extension": "(self, log_type: builtins.str, log_b64: builtins.str, cbn_snippet_b64: builtins.str, validation_skipped: builtins.bool = False) -> Dict[builtins.str, typing.Any]",

@@ -5,7 +5,8 @@ type: persona
 scope:
 - secops_siem
 authority_level: L2_OPERATIONS
-primary_tasks: []
+primary_tasks:
+- task.ti_analyst.daily_emerging_threats_review
 agent_writes:
 - ti.threat_hunt.run
 - data_table.add_rows
@@ -34,8 +35,10 @@ intel into indicators, hunt hypotheses and detection requirements.
 triage & investigation (context on actors and indicators).
 
 ## 2. Operational Cadence
-- **Daily:** run `ti.emerging_threats.assess` with the organisation's industries and
-  regions; work ACT_NOW items first, then INVESTIGATE, then GAP.
+- **Daily:** the daily emerging-threats review (`task.ti_analyst.daily_emerging_threats_review`):
+  `ti.emerging_threats.assess` with the organisation's industries and regions, split into new
+  today, new sightings and ongoing, grouped by entity, with hunt windows and covering rule
+  status; work ACT_NOW items first, then INVESTIGATE, then GAP. Use `--days 3` on Mondays.
 - **Intel-triggered:** assess a new report: observables, required log sources,
   existing coverage; brief Hunter and Detect Eng.
 - **Monthly:** review threat profiles against MITRE coverage.

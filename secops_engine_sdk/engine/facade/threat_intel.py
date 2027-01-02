@@ -49,7 +49,8 @@ class ThreatIntelMixin:
         ``target_type`` is campaign, actor, malware, technique or tool. ``environment`` is a SOAR
         environment name, ID or alias: it decides where the hunt's case is created.
         ``soar_user`` (email or GUID) defaults to the caller's SOAR user. The window is the last
-        ``days`` days, or ``start_time``/``end_time`` (timezone-aware). Waits up to 2 minutes
+        ``days`` days, or ``start_time``/``end_time`` (timezone-aware); at most 30 days, the
+        SecOps limit (shorter windows focus the hunt). Waits up to 2 minutes
         for the case, not for the hunt.
         """
         return self._threat_hunt_wf.run(target_type=target_type, target=target, environment=environment,

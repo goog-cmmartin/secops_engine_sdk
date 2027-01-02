@@ -38,6 +38,8 @@ def add_runbook_parser(subparsers):
             "curated_detections_health",
             "weekly-soc-report",
             "weekly_soc_report",
+            "daily-emerging-threats",
+            "daily_emerging_threats_review",
         ],
         help="Name of the runbook to execute",
     )
@@ -55,6 +57,7 @@ def add_runbook_parser(subparsers):
         "--apply", "--no-dry-run", dest="dry_run", action="store_false",
         help="Apply live case mutations (case-ai-triage escalates only when hunt hits corroborate)",
     )
+    runbook_run.add_argument("--days", type=int, help="daily-emerging-threats: new collections from the last N days (default 1; 3 on Mondays)")
     runbook_run.add_argument("--week-start", help="weekly-soc-report: Monday of the week (YYYY-MM-DD, UTC); default last full week")
     runbook_run.add_argument(
         "--force-escalate", action="store_true",
@@ -733,6 +736,12 @@ def run_runbook_cli(args):
         print("     Usage    : secops runbook run weekly-soc-report [--week-start YYYY-MM-DD] [--out <FILE>]")
         print("     Export   : python -m secops_engine_sdk.runbooks.operations.weekly_soc_report --help")
         print()
+        print("  9. daily-emerging-threats (daily_emerging_threats_review)")
+        print("     Category : Threat Intelligence (TI Analyst)")
+        print("     Summary  : Daily Emerging Threats brief: new vs ongoing, entities, hunt windows, covering rule status")
+        print("     Usage    : secops runbook run daily-emerging-threats [--days <N>] [--out <FILE>]")
+        print("     Actions  : python -m secops_engine_sdk.runbooks.threat_intel.daily_emerging_threats_review --help")
+        print()
     elif args.runbook_action == "run":
         if args.name in ("case-ai-triage", "autonomous_case_ai_triage"):
             if not (args.case_id or "").strip():
@@ -836,3 +845,9 @@ def run_runbook_cli(args):
             if getattr(args, "out", None):
                 argv += ["--out", args.out]
             weekly_main(argv)
+        elif args.name in ("daily-emerging-threats", "daily_emerging_threats_review"):
+            from secops_engine_sdk.runbooks.threat_intel.daily_emerging_threats_review import main as daily_main
+            daily_argv = ["--days", str(getattr(args, "days", None) or 1)]
+            if getattr(args, "out", None):
+                daily_argv += ["--out", args.out]
+            daily_main(daily_argv)

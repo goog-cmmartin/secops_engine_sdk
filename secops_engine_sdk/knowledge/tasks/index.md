@@ -25,6 +25,10 @@ Step-by-step procedures for agents and analysts, built on SDK capabilities, with
 
 - [Produce the weekly SOC report and export the metrics](soc_manager/weekly_soc_report.md): Report last calendar week's MTTx KPIs against the week before, with outcomes, noisy rules, SLA and workload, and export one row per week and priority to CSV or data...
 
+## Threat intelligence analyst
+
+- [Review emerging threats daily and route them to triage, hunting and detection](ti_analyst/daily_emerging_threats_review.md): Each morning, find which emerging threats touch the tenant, separate new from ongoing, group matches by entity, recommend hunt windows from the tenant's own...
+
 ## Tier 1 analyst
 
 - [Triage open Critical and High cases](tier1_analyst/triage_high_priority_cases.md): Work the queue of open Critical and High cases - triage each with the SDK's verdict and the Gemini investigation, close benign ones with a validated reason and root...

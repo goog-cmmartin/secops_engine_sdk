@@ -14,6 +14,7 @@ primary_tasks:
 agent_writes:
 - rule.curated_copy.create
 - rule.curated_copy.retrohunt
+- case.create_manual
 agent_pinned_params:
   rule.curated_copy.retrohunt:
     attach_to_case: null
@@ -43,5 +44,6 @@ The Detection Engineer builds, tests, deploys, and tunes YARA-L detection rules.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
 - **Autonomous Scope:** Validate rules, list revisions, audit execution health, run UDM searches over historical data. Retrohunts (`rule.retrohunt.list/get`) are reads; `rule.retrohunt.run` needs approval, because on a rule with alerting on its detections can raise alerts and SOAR cases (turn alerting off first to test quietly).
-- **Curated rule copies (`agent_writes`):** `rule.curated_copy.create` and `rule.curated_copy.retrohunt` create or reuse custom-rule copies of curated rules, always disabled and not alerting, and retrohunt them. The copies never run live or alert, so these writes cannot change production detection. The toolset pins `attach_to_case` off: attaching detections to a case needs approval.
+- **Curated rule copies (`agent_writes`):** `rule.curated_copy.create` and `rule.curated_copy.retrohunt` create or reuse custom-rule copies of curated rules, always disabled and not alerting, and retrohunt them. The copies never run live or alert, so these writes cannot change production detection. The toolset pins `attach_to_case` off: attaching detections to an existing case needs approval.
+- **Manual cases (`agent_writes`):** `case.create_manual` opens a case for findings that did not come from an alerting rule (a copy retrohunt, a hunt, an out-of-band report), optionally with the detections attached to that new case. It is assigned to the caller by default.
 - **Approval Required:** Disabling production detection rules, modifying curated rule exclusion sets, editing alerting thresholds.

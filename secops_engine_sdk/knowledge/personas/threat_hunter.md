@@ -10,6 +10,7 @@ agent_writes:
 - ti.threat_hunt.run
 - rule.curated_copy.create
 - rule.curated_copy.retrohunt
+- case.create_manual
 agent_pinned_params:
   ti.threat_hunt.run:
     soar_user: null
@@ -49,9 +50,12 @@ intelligence and detection engineering.
   toolset pins `soar_user` to the caller, so an agent can't start a hunt as someone else.
   Retrohunting curated rules through disabled custom copies (`rule.curated_copy.create`,
   `rule.curated_copy.retrohunt`): the copies are always disabled and not alerting, so they never
-  run live or raise alerts; `attach_to_case` is pinned off.
+  run live or raise alerts; `attach_to_case` is pinned off. Opening manual cases
+  (`case.create_manual`) for findings that did not come from an alerting rule (hunt results,
+  copy retrohunts, out-of-band reports), optionally with the detections attached to that new
+  case.
 - **Approval required:** creating or enabling live rules, writing to data tables, attaching
-  evidence to cases.
+  evidence to existing cases.
 - `rule.retrohunt.run` (testing a hunt-derived rule over history) needs approval: on an
   alerting rule its detections can raise alerts.
 - Known gaps: no risk-score listing (no public API); watchlists deliberately excluded

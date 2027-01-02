@@ -118,6 +118,28 @@ class ReviewTest(unittest.TestCase):
         self.assertIn("TOOLX", eng.tdo_inputs[0])
 
 
+class BriefFixesTest(unittest.TestCase):
+    def test_placeholders_associations_and_thin_rows(self):
+        null = _item("CAMP.9")
+        null.affected_entities[0].indicators = {"windowsSid": ["S-1-0-0"]}
+        op = _item("OP.1", verdict="INVESTIGATE", ctype="OPERATION")
+        op.collection.associations = ["threat-actor--1", "malware--2"]
+        thin = _item("CAMP.8", verdict="INVESTIGATE", last="2026-12-20T00:00:00Z")
+        thin.affected_entities = []
+        thin.cases = []
+        eng = FakeEngine([null, op, thin])
+        names = {"threat-actor--1": "UNC1", "malware--2": "DARKGATE"}
+        eng.get_ioc_association = lambda aid: SimpleNamespace(display_name=names[aid], association_type="X")
+        r = d.build_review(eng, now=NOW, check_rules=False)
+        self.assertEqual(r.entities[-1].placeholder, "null SID placeholder")
+        opi = next(i for i in r.items if i.alias == "OP.1")
+        self.assertIn("actor: UNC1; malware: DARKGATE", opi.hunt.note)
+        self.assertFalse(any("Hunt the campaign" in s for s in opi.next_steps))
+        md = d.render_markdown(r)
+        self.assertIn("(null SID placeholder)", md)
+        self.assertIn("no affected-entity detail, so no case could be checked: CAMP.8", md)
+
+
 class HuntCapTest(unittest.TestCase):
     def test_thirty_day_cap(self):
         from secops_engine_sdk.engine.workflows.threat_hunt import MAX_DAYS, ThreatHuntWorkflow

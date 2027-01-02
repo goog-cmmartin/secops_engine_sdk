@@ -5,6 +5,10 @@ type: feature
 platform: secops_siem
 sdk_capabilities:
 - curated_detections.search_rulesets
+- content_hub.rule.get
+- rule.curated_copy.prepare
+- rule.curated_copy.create
+- rule.curated_copy.retrohunt
 - curated_detections.rulesets.list
 - curated_detections.get_ruleset
 - curated_detections.rules.list
@@ -89,7 +93,7 @@ BROAD: 184 enabled, none alerting, 48 disabled. There were 0 findings refinement
 | `curated_detections.get_rule` | One curated rule: MITRE techniques, known false positives, YARA-L text |
 | `curated_detections.metrics` | Detection counts by rule set for a window, plus tenant rule quotas |
 
-Curated rules cannot be retrohunted, and `rule.detections.list` rejects curated `ur_` IDs.
+Curated rules cannot be retrohunted, and `rule.detections.list` rejects curated `ur_` IDs. To search history with a curated rule, copy its Content Hub logic into a disabled custom rule and retrohunt the copy: `rule.curated_copy.retrohunt` (outcome section pruned to the 20-variable custom-rule limit; 118 of 6,015 Content Hub rules hide their logic and cannot be copied). See `task.detection_engineer.retrohunt_curated_rules`.
 
 ## 3. Curated health audit (`curated_detections.audit_health`)
 `days` (7) sets the metrics window. With `scan_deployments=True` it reads each rule set's

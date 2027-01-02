@@ -5,7 +5,7 @@
 
 _Generated 2027-01-02 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
-**299 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
+**303 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
 ## Classification legend
 
@@ -16,17 +16,17 @@ _Generated 2027-01-02 from `engine/registry.py` via `scripts/generate_capabiliti
 
 | kind | count |
 | :--- | ----: |
-| workflow | 51 |
+| workflow | 54 |
 | primitive | 67 |
-| query | 181 |
-| **total** | **299** |
+| query | 182 |
+| **total** | **303** |
 
 | cardinality | count |
 | :--- | ----: |
 | single | 71 |
-| bounded | 53 |
+| bounded | 54 |
 | unbounded | 57 |
-| (n/a — workflows/primitive) | 118 |
+| (n/a — workflows/primitive) | 121 |
 
 ## Workflows
 
@@ -74,6 +74,9 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `rule.audit_health` | rule | Audits and correlates Chronicle YARA-L rules, execution errors, latency observability, and detection decay. |
 | `rule.conflict.audit` | rule | Performs semantic dual-rule YARA-L logic comparison, identifies REDUNDANCY, OVERLAP, CONTRADICTION, or SCOPE GAPS, and computes Conflict Overlap Score (COS: 0-100). |
 | `rule.conflict.batch_audit` | rule | Discovers and ranks semantic rule conflicts across tenant active rules with batch chunking and Evidence Fabric persistence. |
+| `rule.curated_copy.create` | rule | Creates (or reuses) a custom-rule copy of a curated rule and keeps it disabled: not live and not alerting, so it uses no rule quota and its retrohunts raise no alerts. update=True refreshes a copy when Content Hub has a newer version. Refuses hidden logic, unprunable outcomes and copies that do not compile. |
+| `rule.curated_copy.prepare` | rule | Previews a custom-rule copy of a curated rule (no writes): renamed curated_copy_<name>, source recorded in meta, outcome section pruned to the 20-variable custom-rule limit (condition, risk score and suppression key always kept), compiled with rule.verify, and any existing copy found (outdated if Content Hub changed since). Curated rules cannot be retrohunted; copies can. |
+| `rule.curated_copy.retrohunt` | rule | Retrohunts a curated rule through its disabled custom-rule copy (created or reused): runs the copy over the last N hours or a start and end, lists the detections it found, and optionally attaches them to a SOAR case (attach_to_case, for example the case a threat hunt created). Refuses an alerting copy. |
 | `rule.decay.audit` | rule | Audits detection rules for compilation breakage, silence, staleness, and unpopulated UDM fields with DPS scoring. |
 | `search.from_entity` | search | Translates high-level entity artifacts into canonical UDM query expressions. |
 | `search.refine` | search | Refines existing queries by applying structured inclusion/exclusion filters on UDM paths. |
@@ -432,7 +435,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `preview_feature.get` | query | `single` | `get_preview_feature` | Retrieves specific preview feature configuration, documentation, and retirement dates. |
 | `preview_feature.list` | query | `unbounded` | `list_preview_features` | Discovers customer preview feature flags, enablement states, retirement schedules, and docs. |
 
-### rule  (30: workflow=5, primitive=7, query=18)
+### rule  (34: workflow=8, primitive=7, query=19)
 
 | capability_id | kind | cardinality | mcp_tool (proposed) | description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -440,6 +443,9 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `rule.audit_health` | workflow | — | `audit_rule_health` | Audits and correlates Chronicle YARA-L rules, execution errors, latency observability, and detection decay. |
 | `rule.conflict.audit` | workflow | — | `audit_rule_conflicts` | Performs semantic dual-rule YARA-L logic comparison, identifies REDUNDANCY, OVERLAP, CONTRADICTION, or SCOPE GAPS, and computes Conflict Overlap Score (COS: 0-100). |
 | `rule.conflict.batch_audit` | workflow | — | `batch_audit_rule_conflicts` | Discovers and ranks semantic rule conflicts across tenant active rules with batch chunking and Evidence Fabric persistence. |
+| `rule.curated_copy.create` | workflow | — | `create_curated_rule_copy` | Creates (or reuses) a custom-rule copy of a curated rule and keeps it disabled: not live and not alerting, so it uses no rule quota and its retrohunts raise no alerts. update=True refreshes a copy when Content Hub has a newer version. Refuses hidden logic, unprunable outcomes and copies that do not compile. |
+| `rule.curated_copy.prepare` | workflow | — | `prepare_curated_rule_copy` | Previews a custom-rule copy of a curated rule (no writes): renamed curated_copy_<name>, source recorded in meta, outcome section pruned to the 20-variable custom-rule limit (condition, risk score and suppression key always kept), compiled with rule.verify, and any existing copy found (outdated if Content Hub changed since). Curated rules cannot be retrohunted; copies can. |
+| `rule.curated_copy.retrohunt` | workflow | — | `retrohunt_curated_rule` | Retrohunts a curated rule through its disabled custom-rule copy (created or reused): runs the copy over the last N hours or a start and end, lists the detections it found, and optionally attaches them to a SOAR case (attach_to_case, for example the case a threat hunt created). Refuses an alerting copy. |
 | `rule.decay.audit` | workflow | — | `audit_rule_decay` | Audits detection rules for compilation breakage, silence, staleness, and unpopulated UDM fields with DPS scoring. |
 | `detection.coverage.evaluate` | primitive | — | `evaluate_rule_coverage_long_running` | Evaluates which tenant rules match one TDO's synthetic events (long-running; polls to completion). Ingests the events into the tenant for evaluation. |
 | `rule.create` | primitive | — | `create_rule` | Creates a new YARA-L detection rule in Chronicle SIEM. |
@@ -448,6 +454,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `rule.embeddings.sync` | primitive | — | `sync_rule_embeddings` | Batch computes and stores text-embedding-004 vector embeddings for all active tenant rules. |
 | `rule.patch` | primitive | — | `patch_rule` | Updates the YARA-L logic of an existing detection rule. |
 | `rule.retrohunt.run` | primitive | — | `run_retrohunt` | Runs a custom rule's current version over a past window (last N hours, or start and end) to test it against history. Waits up to wait_s (default 120, at most 600) and, when done, counts the rule version's detections in the window and how many the retrohunt created. On a rule with alerting on, retrohunt detections can raise alerts and SOAR cases (warned). Curated rules cannot be retrohunted. |
+| `content_hub.rule.get` | query | `bounded` | `get_content_hub_rule` | Gets a curated rule (ur_...) as Content Hub publishes it: title, rule set, precision, severity, MITRE tactics and techniques, update time, and its YARA-L when the logic is visible (about 98% of rules; the rest are ruleTextHidden). |
 | `detection.coverage.get` | query | `single` | `get_rule_coverage` | Reads a rule coverage evaluation operation and returns its matches when done. |
 | `detection.rules.generate` | query | `bounded` | `generate_rules` | Generates YARA-L rule drafts for one Threat Detection Opportunity and compiles each with rule verification. Nothing is created in the tenant. |
 | `detection.synthetic_events.generate` | query | `bounded` | `generate_synthetic_events` | Generates synthetic raw logs and UDM events that simulate one Threat Detection Opportunity. Generation only; nothing is ingested. |

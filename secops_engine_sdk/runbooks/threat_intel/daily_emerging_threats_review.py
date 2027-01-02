@@ -135,6 +135,7 @@ class ReviewItem:
 class EntityGroup:
     entity: str
     entity_type: str
+    placeholder: str = ""  # why this identity is not a real entity
     max_risk: Optional[int] = None
     first_seen: str = ""
     last_seen: str = ""
@@ -158,6 +159,11 @@ class DailyReview:
 
 
 # -- building blocks -----------------------------------------------------------------------
+
+# Identities that are placeholders, not real users or hosts (shown last, flagged). Keys are lowercase.
+PLACEHOLDER_ENTITIES = {"windowssid:s-1-0-0": "null SID placeholder", "ip:0.0.0.0": "unspecified address",
+                        "ip:127.0.0.1": "loopback address"}
+
 
 def _entity_label(ent: Any) -> str:
     inds = getattr(ent, "indicators", {}) or {}
@@ -270,7 +276,8 @@ def rule_status(rule_id: str, catalog: Dict[str, Dict[str, Any]]) -> RuleStatus:
     else:
         rs.recommendation = "Enabled and alerting. Live rules do not look back; history is covered by the hunt."
     if rs.logic_visible is True:
-        rs.recommendation += " Logic is visible in Content Hub, so a custom copy can be retrohunted."
+        rs.recommendation += (" Logic is visible in Content Hub: retrohunt it through a disabled custom copy "
+                              "(rule.curated_copy.retrohunt).")
     elif rs.logic_visible is False:
         rs.recommendation += " Logic is hidden in Content Hub: no retrohunt path."
     return rs
@@ -290,6 +297,21 @@ def _bucket(item: Any, now: datetime, days: int) -> str:
 
 
 # -- review --------------------------------------------------------------------------------
+
+def _resolve_associations(engine: Any, ids: List[str], cache: Dict[str, str], limit: int = 6) -> List[str]:
+    """``actor: NAME`` / ``malware: NAME`` labels for association IDs (hunt targets by name)."""
+    out = []
+    for aid in ids[:limit]:
+        if aid not in cache:
+            kind = "actor" if aid.startswith("threat-actor--") else "malware" if aid.startswith("malware--") else ""
+            try:
+                a = engine.get_ioc_association(aid)
+                cache[aid] = f"{kind or a.association_type.lower()}: {a.display_name}" if a.display_name else aid
+            except Exception as exc:  # noqa: BLE001 - shown as unresolved, never hidden
+                cache[aid] = f"{aid} (not resolved: {type(exc).__name__})"
+        out.append(cache[aid])
+    return out
+
 
 def build_review(engine: Any, industries: Optional[List[str]] = None, regions: Optional[List[str]] = None,
                  days: int = 1, max_collections: int = 40, max_case_searches: int = 40,
@@ -315,6 +337,7 @@ def build_review(engine: Any, industries: Optional[List[str]] = None, regions: O
 
     items: List[ReviewItem] = []
     groups: Dict[str, EntityGroup] = {}
+    assoc_cache: Dict[str, str] = {}
     for it in assessment.items:
         c = it.collection
         alias = (c.aliases or [c.gti_id])[0]
@@ -330,12 +353,20 @@ def build_review(engine: Any, industries: Optional[List[str]] = None, regions: O
         )
         if it.verdict in ("ACT_NOW", "INVESTIGATE", "GAP"):
             ri.hunt = hunt_window(it, now, buffer_days)
+            if not ri.hunt.target_type:
+                names = _resolve_associations(engine, ri.associations, assoc_cache) if ri.associations else []
+                ri.hunt.note = (f"Not a campaign ({(c.collection_type or 'unknown').lower()}): hunt an associated "
+                                f"actor or malware instead: {'; '.join(names) or 'none listed'} "
+                                f"(ti.threat_hunt.run with target_type actor or malware and the name).")
+                ri.next_steps = [s for s in ri.next_steps if "Hunt the campaign" not in s] + [
+                    "Hunt an associated actor or malware (see the hunt line)."]
         if checked:
             ri.rules = [rule_status(r, catalog) for r in it.covering_rule_ids]
         items.append(ri)
         for ent in it.affected_entities:
             label = _entity_label(ent)
-            g = groups.setdefault(label, EntityGroup(entity=label, entity_type=getattr(ent, "entity_type", "")))
+            g = groups.setdefault(label, EntityGroup(entity=label, entity_type=getattr(ent, "entity_type", ""),
+                                                     placeholder=PLACEHOLDER_ENTITIES.get(label.lower(), "")))
             risk = getattr(ent, "risk_score", None)
             if risk is not None and (g.max_risk is None or risk > g.max_risk):
                 g.max_risk = risk
@@ -350,7 +381,7 @@ def build_review(engine: Any, industries: Optional[List[str]] = None, regions: O
 
     order = {v: i for i, v in enumerate(VERDICT_ORDER)}
     items.sort(key=lambda x: (order.get(x.verdict, 9), x.last_seen == "", -(_parse(x.last_seen) or now).timestamp()))
-    entity_list = sorted(groups.values(), key=lambda g: (-len(g.collections), -(g.max_risk or 0)))
+    entity_list = sorted(groups.values(), key=lambda g: (bool(g.placeholder), -len(g.collections), -(g.max_risk or 0)))
     counts = {v: sum(1 for i in items if i.verdict == v) for v in VERDICT_ORDER}
     counts.update({b: sum(1 for i in items if i.bucket == b)
                    for b in ("new_today", "new_sighting", "ongoing", "not_matched")})
@@ -431,6 +462,11 @@ def _rules_line(item: ReviewItem) -> str:
     return f"{len(item.rules)} covering rules: {on} enabled, {alert} alerting, {vis} with visible logic"
 
 
+def _mark(label: str) -> str:
+    why = PLACEHOLDER_ENTITIES.get(label.lower())
+    return f"{label} ({why})" if why else label
+
+
 def render_markdown(review: DailyReview) -> str:
     c = review.counts
     lines = [f"# Emerging threats daily review: {review.generated_at[:10]}", "",
@@ -450,21 +486,32 @@ def render_markdown(review: DailyReview) -> str:
                   "Entities behind the matches; cases are listed per collection below (the API does not link "
                   "cases to a single entity).", "",
                   "| Entity | Risk | Collections | Verdicts | First seen | Last seen |", "|---|---|---|---|---|---|"]
-        for g in review.entities[:15]:
-            lines.append(f"| {g.entity} | {g.max_risk if g.max_risk is not None else 'n/a'} | {len(g.collections)} | "
+        real = [g for g in review.entities if not g.placeholder]
+        for g in real[:15]:
+            label = f"{g.entity} ({g.placeholder})" if g.placeholder else g.entity
+            lines.append(f"| {label} | {g.max_risk if g.max_risk is not None else 'n/a'} | {len(g.collections)} | "
                          + ", ".join(f"{k} {v}" for k, v in sorted(g.verdicts.items()))
                          + f" | {g.first_seen[:19] or 'n/a'} | {g.last_seen[:19] or 'n/a'} |")
+        if len(real) > 15:
+            lines.append(f"\n{len(real) - 15} more entities in the JSON output.")
+        placeholders = [g for g in review.entities if g.placeholder]
+        if placeholders:
+            lines.append("\nPlaceholder identities (not real users or hosts; the match is on a default value): "
+                         + "; ".join(f"{g.entity} ({g.placeholder}) in {len(g.collections)} collection(s)"
+                                     for g in placeholders) + ".")
         lines.append("")
     for bucket in ("new_sighting", "new_today", "ongoing", "not_matched"):
         group = [i for i in review.items if i.bucket == bucket]
         if not group:
             continue
         lines += [f"## {_BUCKET_TITLES[bucket]} ({len(group)})", ""]
+        thin = [i for i in group if i.verdict == "INVESTIGATE" and i.ioc_matches and not i.entities and not i.cases]
         detailed = [i for i in group if i.verdict in ("ACT_NOW", "GAP")] + \
-                   [i for i in group if i.verdict == "INVESTIGATE"][:5]
+                   [i for i in group if i.verdict == "INVESTIGATE" and i not in thin][:5]
         for i in detailed:
             lines += [f"### {i.verdict}: {i.alias} {i.title}", "", f"- {i.reason}",
-                      f"- Entities: {', '.join(i.entities[:5]) or 'none'}" + (f" +{len(i.entities) - 5}" if len(i.entities) > 5 else "")]
+                      f"- Entities: {', '.join(_mark(x) for x in i.entities[:5]) or 'none'}"
+                      + (f" +{len(i.entities) - 5}" if len(i.entities) > 5 else "")]
             if i.hunt:
                 h = i.hunt
                 if h.target_type:
@@ -480,7 +527,11 @@ def render_markdown(review: DailyReview) -> str:
                 for r in [r for r in i.rules if not r.enabled or not r.alerting][:5]:
                     lines.append(f"  - {r.title or r.rule_id}: {r.recommendation}")
             lines += [f"- Next: {s}" for s in i.next_steps[:3]] + [""]
-        rest = [i for i in group if i not in detailed]
+        rest = [i for i in group if i not in detailed and i not in thin]
+        if thin:
+            lines += [f"- {len(thin)} collection(s) matched an IOC but the API returned no affected-entity detail, "
+                      "so no case could be checked: " + ", ".join(i.alias for i in thin) + ". Look these up with "
+                      "ti.collections.tenant_impact if they matter.", ""]
         if rest:
             lines += ["| Verdict | Collection | Reason |", "|---|---|---|"]
             lines += [f"| {i.verdict} | {i.alias} {i.title[:60]} | {i.reason[:140]}"

@@ -8,9 +8,13 @@ authority_level: L2_OPERATIONS
 primary_tasks: []
 agent_writes:
 - ti.threat_hunt.run
+- rule.curated_copy.create
+- rule.curated_copy.retrohunt
 agent_pinned_params:
   ti.threat_hunt.run:
     soar_user: null
+  rule.curated_copy.retrohunt:
+    attach_to_case: null
 status: stable
 description: "Finds threats no rule caught, using hypothesis, baseline and model-assisted hunts."
 generated:
@@ -43,7 +47,10 @@ intelligence and detection engineering.
   capabilities; TDO generation; MITRE coverage lookups; starting Gemini threat hunts
   (`ti.threat_hunt.run`, `agent_writes`: it creates a SOAR case and reads data only). The
   toolset pins `soar_user` to the caller, so an agent can't start a hunt as someone else.
-- **Approval required:** creating or enabling rules, writing to data tables, attaching
+  Retrohunting curated rules through disabled custom copies (`rule.curated_copy.create`,
+  `rule.curated_copy.retrohunt`): the copies are always disabled and not alerting, so they never
+  run live or raise alerts; `attach_to_case` is pinned off.
+- **Approval required:** creating or enabling live rules, writing to data tables, attaching
   evidence to cases.
 - `rule.retrohunt.run` (testing a hunt-derived rule over history) needs approval: on an
   alerting rule its detections can raise alerts.

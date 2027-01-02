@@ -61,7 +61,8 @@ class PersonaToolset(unittest.TestCase):
         self.assertTrue({"alert.enrich", "investigation.trigger"} <= set(load_persona_agent_writes("persona.tier2_analyst")))
 
     def test_persona_without_agent_writes_is_read_only(self) -> None:
-        self.assertEqual(load_persona_agent_writes("detection_engineer"), [])  # threat_hunter now starts hunts
+        # detection_engineer now creates curated rule copies; platform_engineer has no writes
+        self.assertEqual(load_persona_agent_writes("platform_engineer"), [])
         with self.assertRaises(KeyError):
             load_persona_agent_writes("persona.nobody")
 

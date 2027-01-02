@@ -10,6 +10,13 @@ primary_tasks:
 - task.detection_engineer.review_rule_health
 - task.detection_engineer.audit_mitre_coverage
 - task.detection_engineer.audit_soar_playbook_decay
+- task.detection_engineer.retrohunt_curated_rules
+agent_writes:
+- rule.curated_copy.create
+- rule.curated_copy.retrohunt
+agent_pinned_params:
+  rule.curated_copy.retrohunt:
+    attach_to_case: null
 status: stable
 description: SecOps Detection Engineer (persona reference in Google SecOps).
 generated:
@@ -36,4 +43,5 @@ The Detection Engineer builds, tests, deploys, and tunes YARA-L detection rules.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
 - **Autonomous Scope:** Validate rules, list revisions, audit execution health, run UDM searches over historical data. Retrohunts (`rule.retrohunt.list/get`) are reads; `rule.retrohunt.run` needs approval, because on a rule with alerting on its detections can raise alerts and SOAR cases (turn alerting off first to test quietly).
+- **Curated rule copies (`agent_writes`):** `rule.curated_copy.create` and `rule.curated_copy.retrohunt` create or reuse custom-rule copies of curated rules, always disabled and not alerting, and retrohunt them. The copies never run live or alert, so these writes cannot change production detection. The toolset pins `attach_to_case` off: attaching detections to a case needs approval.
 - **Approval Required:** Disabling production detection rules, modifying curated rule exclusion sets, editing alerting thresholds.

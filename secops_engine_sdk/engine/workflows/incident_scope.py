@@ -83,7 +83,8 @@ class IncidentScopeWorkflow:
 
         jobs = self._plan(resolution.groups, scope)
         with ThreadPoolExecutor(max_workers=AGGREGATE_WORKERS) as pool:
-            results = list(pool.map(lambda job: self._run(job, hours, scope), jobs))
+            outcomes = list(pool.map(lambda job: self._run(job, hours), jobs))
+        results = self._apply_runs(jobs, outcomes, scope)  # scope is only touched on this thread
         self._footprints(resolution.groups, jobs, results, scope)
 
         if include_related_cases:
@@ -111,25 +112,38 @@ class IncidentScopeWorkflow:
             jobs = jobs[:MAX_AGGREGATE_QUERIES]
         return jobs
 
-    def _run(self, job: Tuple[IdentityGroup, Tuple[Any, ...], List[str]], hours: int, scope: IncidentScope) -> Optional[Any]:
+    def _run(self, job: Tuple[IdentityGroup, Tuple[Any, ...], List[str]], hours: int) -> Tuple[Optional[Any], Optional[str]]:
+        """Worker thread: runs one aggregate and returns (result, error). It does not touch the scope."""
         g, plan, values = job
         flt = _or_filter(plan[2], values)
-        scope.queries_run += 1
         try:
-            res = self.aggregate(filter=flt, group_by=list(plan[3]), time_bucket="day",
-                                 lookback_hours=hours, limit=ROW_LIMIT)
+            return self.aggregate(filter=flt, group_by=list(plan[3]), time_bucket="day",
+                                  lookback_hours=hours, limit=ROW_LIMIT), None
         except Exception as exc:  # noqa: BLE001 - recorded per query, never hidden
-            scope.query_errors[f"{g.canonical} via {plan[2]}"] = f"{type(exc).__name__}: {exc}"
-            return None
-        if getattr(res, "truncated", False):
-            scope.truncated_queries.append(f"{g.canonical} via {plan[2]} (row limit {ROW_LIMIT})")
-        if scope.window_start is None and getattr(res, "time_window", None):
-            scope.window_start = res.time_window.get("startTime")
-            scope.window_end = res.time_window.get("endTime")
-        retries = len(getattr(res, "api_retries", []) or [])
-        if retries:
-            scope.notes.append(f"{g.canonical} via {plan[2]}: {retries} API retr(y/ies) (quota backoff).")
-        return res
+            return None, f"{type(exc).__name__}: {exc}"
+
+    @staticmethod
+    def _apply_runs(jobs: List[Any], outcomes: List[Tuple[Optional[Any], Optional[str]]],
+                    scope: IncidentScope) -> List[Optional[Any]]:
+        """Main thread: records each query's outcome in job order (deterministic notes and lists)."""
+        results: List[Optional[Any]] = []
+        for (g, plan, _values), (res, error) in zip(jobs, outcomes, strict=True):
+            scope.queries_run += 1
+            key = f"{g.canonical} via {plan[2]}"
+            if error is not None:
+                scope.query_errors[key] = error
+                results.append(None)
+                continue
+            if getattr(res, "truncated", False):
+                scope.truncated_queries.append(f"{key} (row limit {ROW_LIMIT})")
+            if scope.window_start is None and getattr(res, "time_window", None):
+                scope.window_start = res.time_window.get("startTime")
+                scope.window_end = res.time_window.get("endTime")
+            retries = len(getattr(res, "api_retries", []) or [])
+            if retries:
+                scope.notes.append(f"{key}: {retries} API retr(y/ies) (quota backoff).")
+            results.append(res)
+        return results
 
     def _footprints(self, groups: List[IdentityGroup], jobs: List[Any], results: List[Any], scope: IncidentScope) -> None:
         known = self._known_aliases(groups)
@@ -204,19 +218,24 @@ class IncidentScopeWorkflow:
             scope.notes.append(f"Related-case search limited to {MAX_CASE_SEARCHES} aliases.")
             probes = probes[:MAX_CASE_SEARCHES]
 
-        def _search(probe: Tuple[IdentityGroup, str]) -> List[Any]:
-            g, value = probe
-            scope.queries_run += 1
+        def _search(probe: Tuple[IdentityGroup, str]) -> Tuple[List[Any], Optional[str]]:
+            """Worker thread: returns (results, error); the scope is updated on the main thread."""
+            _g, value = probe
             try:
                 batch = self.search_cases_wf.execute(CaseSearchQuery(
                     query_text=CaseSearchPrefix.ENTITY.apply(value), page_size=50))
-                return list(batch.results)
+                return list(batch.results), None
             except Exception as exc:  # noqa: BLE001 - recorded per query, never hidden
-                scope.query_errors[f"case search {value}"] = f"{type(exc).__name__}: {exc}"
-                return []
+                return [], f"{type(exc).__name__}: {exc}"
 
         with ThreadPoolExecutor(max_workers=CASE_SEARCH_WORKERS) as pool:
-            hits = list(pool.map(_search, probes))
+            searched = list(pool.map(_search, probes))
+        hits: List[List[Any]] = []
+        for (_g, value), (items, error) in zip(probes, searched, strict=True):
+            scope.queries_run += 1
+            if error is not None:
+                scope.query_errors[f"case search {value}"] = error
+            hits.append(items)
         by_case: Dict[str, Dict[str, Any]] = {}
         for (g, _v), items in zip(probes, hits, strict=True):
             for item in items:

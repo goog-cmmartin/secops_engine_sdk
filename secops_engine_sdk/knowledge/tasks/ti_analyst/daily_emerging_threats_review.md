@@ -14,6 +14,8 @@ capabilities_used:
 - ti.threat_hunt.get
 - detection.tdo.generate
 - case.triage
+- ti.association.get
+- content_hub.rule.get
 related_concepts:
 - concept.emerging_threats
 - concept.detection_lifecycle
@@ -65,6 +67,9 @@ Use `days=3` on Mondays so the weekend's collections are included.
 ### Step 2: Work the buckets
 - **New sightings** (a match last seen in the last 24 hours) first, then **new today**
   (published in the window), then **ongoing** (older matches still without a case).
+- Placeholder identities (the null SID S-1-0-0, 0.0.0.0, loopback) are flagged and listed last.
+  Collections that matched an IOC but came back with no affected-entity detail are collapsed into
+  one line.
 - The **entities** table shows which entities account for most matches; triage the entity once
   rather than each collection. The API does not link cases to single entities, so cases are
   listed per collection.
@@ -76,8 +81,8 @@ Use `days=3` on Mondays so the weekend's collections are included.
   minus 1 day, and ends now; a hunt covers at most 30 days. Older tenant evidence outside the
   window is reported for a second hunt or a UDM search.
 - Dates quoted in the intel are listed for the analyst to confirm; they are never applied.
-- Only campaigns can be hunted as campaigns. For operations and reports, hunt an associated
-  actor, malware or tool.
+- Only campaigns can be hunted as campaigns. For operations and reports the brief resolves the
+  associated actors and malware to names (`ti.association.get`) to hunt instead.
 - `--hunt` starts up to 3 hunts for ACT_NOW campaigns (`--hunt-alias` to choose). Each creates a
   SOAR case at once and runs 1 to 2 hours; check with `ti.threat_hunt.get`. A hunt with no findings
   leaves an empty case open: close it.
@@ -88,8 +93,9 @@ Use `days=3` on Mondays so the weekend's collections are included.
 - Disabled: ask detection engineering to enable the rule set (`curated_detections.set_deployment`).
   Enabled without alerting: detections are recorded silently; review or turn alerting on.
 - Live rules do not look back, and curated rules cannot be retrohunted through the API. History
-  before enablement is covered by the hunt; rules with visible logic can be copied into a custom
-  rule and retrohunted (a detection engineering workflow).
+  before enablement is covered by the hunt; rules with visible logic can be retrohunted through a
+  disabled custom copy (`rule.curated_copy.retrohunt`, see
+  `task.detection_engineer.retrohunt_curated_rules`), attaching any detections to the hunt's case.
 
 ### Step 5: Draft detection opportunities (optional)
 `--draft-tdo` drafts TDOs for up to 2 GAP collections from a short input (title, description,

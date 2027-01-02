@@ -74,6 +74,13 @@ from datetime import datetime
 from secops_engine_sdk.engine.domain.retrohunts import Retrohunt, RetrohuntResult
 from secops_engine_sdk.engine.facade._base import capability
 from secops_engine_sdk.engine.workflows.retrohunts import RetrohuntWorkflow
+from secops_engine_sdk.engine.domain.curated_copy import (
+    ContentHubRule,
+    CuratedCopy,
+    CuratedCopyPlan,
+    CuratedCopyRetrohunt,
+)
+from secops_engine_sdk.engine.workflows.curated_rule_copy import CuratedRuleCopyWorkflow
 
 
 def _log_type_display_names(engine: Any) -> Dict[str, str]:
@@ -99,6 +106,7 @@ class RulesMixin:
     """Detection rules, deployments, errors, health, decay, conflicts."""
 
     _WORKFLOWS = {
+        "_curated_copy_wf": lambda e: CuratedRuleCopyWorkflow(e),
         "_generate_tdo_wf": lambda e: GenerateTdoWorkflow(
             e.adapter,
             ingested_display_names=lambda hours: {s.product_source for s in e.query_product_source_stats(lookback_hours=hours).stats},
@@ -181,6 +189,74 @@ class RulesMixin:
     def list_retrohunts(self, rule: str, max_results: int = 50) -> List[Retrohunt]:
         """Retrohunts of one custom rule."""
         return self._retrohunt_wf.list(rule, max_results=max_results)
+
+    @capability(
+        capability_id="content_hub.rule.get",
+        name="Get Content Hub Curated Rule",
+        description="Gets a curated rule (ur_...) as Content Hub publishes it: title, rule set, precision, severity, MITRE tactics and techniques, update time, and its YARA-L when the logic is visible (about 98% of rules; the rest are ruleTextHidden).",
+        category="rule",
+        mcp_tool_name="get_content_hub_rule",
+        composed=False,
+        kind="query",
+        cardinality="bounded",
+        evidence_path="evidence/rule/content_hub_rule",
+    )
+    def get_content_hub_rule(self, rule_id: str) -> ContentHubRule:
+        """A Content Hub curated rule, with its logic when visible."""
+        return self._curated_copy_wf.get_content_hub_rule(rule_id)
+
+    @capability(
+        capability_id="rule.curated_copy.prepare",
+        name="Prepare Curated Rule Copy",
+        description="Previews a custom-rule copy of a curated rule (no writes): renamed curated_copy_<name>, source recorded in meta, outcome section pruned to the 20-variable custom-rule limit (condition, risk score and suppression key always kept), compiled with rule.verify, and any existing copy found (outdated if Content Hub changed since). Curated rules cannot be retrohunted; copies can.",
+        category="rule",
+        mcp_tool_name="prepare_curated_rule_copy",
+        composed=True,
+        uses=("content_hub.rule.get", "rule.verify", "rule.list", "rule.get"),
+        kind="workflow",
+        evidence_path="evidence/rule/curated_copy_prepare",
+    )
+    def prepare_curated_rule_copy(self, rule_id: str, keep_outcomes: Optional[List[str]] = None) -> CuratedCopyPlan:
+        """Copy preview; ``keep_outcomes`` names outcome variables to keep when pruning."""
+        return self._curated_copy_wf.prepare(rule_id, keep_outcomes=keep_outcomes)
+
+    @capability(
+        capability_id="rule.curated_copy.create",
+        name="Create Curated Rule Copy",
+        description="Creates (or reuses) a custom-rule copy of a curated rule and keeps it disabled: not live and not alerting, so it uses no rule quota and its retrohunts raise no alerts. update=True refreshes a copy when Content Hub has a newer version. Refuses hidden logic, unprunable outcomes and copies that do not compile.",
+        category="rule",
+        mcp_tool_name="create_curated_rule_copy",
+        composed=True,
+        uses=("rule.curated_copy.prepare", "rule.create", "rule.patch", "rule.deployment.update"),
+        side_effects=["create_rule", "write_rule", "write_rule_deployment"],
+        kind="workflow",
+        evidence_path="evidence/rule/curated_copy_create",
+    )
+    def create_curated_rule_copy(self, rule_id: str, keep_outcomes: Optional[List[str]] = None, update: bool = False,
+                                 confirm: bool = False) -> CuratedCopy:
+        """Creates or reuses the disabled copy. ``confirm=True`` is required."""
+        return self._curated_copy_wf.create(rule_id, keep_outcomes=keep_outcomes, update=update, confirm=confirm)
+
+    @capability(
+        capability_id="rule.curated_copy.retrohunt",
+        name="Retrohunt a Curated Rule via a Copy",
+        description="Retrohunts a curated rule through its disabled custom-rule copy (created or reused): runs the copy over the last N hours or a start and end, lists the detections it found, and optionally attaches them to a SOAR case (attach_to_case, for example the case a threat hunt created). Refuses an alerting copy.",
+        category="rule",
+        mcp_tool_name="retrohunt_curated_rule",
+        composed=True,
+        uses=("rule.curated_copy.create", "rule.retrohunt.run", "rule.detections.list", "case.evidence.attach"),
+        side_effects=["create_rule", "write_rule_deployment", "run_retrohunt", "attaches_case_evidence"],
+        kind="workflow",
+        evidence_path="evidence/rule/curated_copy_retrohunt",
+    )
+    def retrohunt_curated_rule(self, rule_id: str, hours: Optional[float] = None, start_time: Optional[datetime] = None,
+                               end_time: Optional[datetime] = None, attach_to_case: Optional[str] = None,
+                               keep_outcomes: Optional[List[str]] = None, wait_s: int = 300,
+                               confirm: bool = False) -> CuratedCopyRetrohunt:
+        """Copy, retrohunt, and optionally attach detections to ``attach_to_case``. ``confirm=True`` is required."""
+        return self._curated_copy_wf.retrohunt(rule_id, hours=hours, start_time=start_time, end_time=end_time,
+                                               attach_to_case=attach_to_case, keep_outcomes=keep_outcomes,
+                                               wait_s=wait_s, confirm=confirm)
 
     @capability(
         capability_id="rule.case_environments",

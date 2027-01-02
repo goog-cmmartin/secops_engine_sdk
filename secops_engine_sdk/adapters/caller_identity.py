@@ -7,11 +7,14 @@ by Google's tokeninfo endpoint (``email_verified``); there is no unverified fall
 """
 
 import json
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
+TOKENINFO_ATTEMPTS = 2  # one retry on a server error or dropped connection
+TOKENINFO_RETRY_S = 1.0
 _ADC_SCOPES = ("https://www.googleapis.com/auth/cloud-platform",)
 
 
@@ -32,13 +35,24 @@ def adc_verified_email(timeout: float = 10.0) -> str:
     except Exception as exc:  # noqa: BLE001 - any ADC failure means "not verifiable"
         raise CallerIdentityError(f"Application Default Credentials unavailable: {exc}") from exc
     body = urllib.parse.urlencode({"access_token": creds.token}).encode()
-    request = urllib.request.Request(TOKENINFO_URL, data=body, method="POST")
-    try:
-        # Fixed https Google endpoint; the token is sent in the POST body, not the URL.
-        with urllib.request.urlopen(request, timeout=timeout) as resp:  # nosec B310
-            info = json.load(resp)
-    except (urllib.error.URLError, ValueError) as exc:
-        raise CallerIdentityError(f"Could not verify the ADC identity with Google: {exc}") from exc
+    info: dict = {}
+    for attempt in range(TOKENINFO_ATTEMPTS):
+        request = urllib.request.Request(TOKENINFO_URL, data=body, method="POST")
+        try:
+            # Fixed https Google endpoint; the token is sent in the POST body, not the URL.
+            with urllib.request.urlopen(request, timeout=timeout) as resp:  # nosec B310
+                info = json.load(resp)
+            break
+        except urllib.error.HTTPError as exc:
+            # 4xx (an invalid or expired token) is final; retry once on a server error.
+            if exc.code < 500 or attempt + 1 == TOKENINFO_ATTEMPTS:
+                raise CallerIdentityError(f"Could not verify the ADC identity with Google: {exc}") from exc
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
+            if attempt + 1 == TOKENINFO_ATTEMPTS:
+                raise CallerIdentityError(f"Could not verify the ADC identity with Google: {exc}") from exc
+        except ValueError as exc:
+            raise CallerIdentityError(f"Could not verify the ADC identity with Google: {exc}") from exc
+        time.sleep(TOKENINFO_RETRY_S)
     email = (info.get("email") or "").strip()
     if not email or str(info.get("email_verified")).lower() != "true":
         raise CallerIdentityError(

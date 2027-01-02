@@ -1,6 +1,6 @@
 ---
 id: feature.siem.data_rbac
-title: SIEM Data RBAC & Scope Permissions
+title: Data RBAC scopes, labels and environment bindings
 type: feature
 platform: secops_siem
 sdk_capabilities:
@@ -10,60 +10,70 @@ sdk_capabilities:
 - data_rbac.label.get
 - data_rbac.environment.search
 mcp_tools:
-- get_data_access_label
+- search_data_access_scopes
 - get_data_access_scope
 - search_data_access_labels
-- search_data_access_scopes
+- get_data_access_label
 - search_environment_scopes
+related_concepts:
+- concept.workforce_identity_federation
+- concept.ingestion_labels_and_namespaces
 status: stable
-description: SIEM Data RBAC & Scope Permissions (feature reference in Google SecOps).
+description: Read Data RBAC configuration - data access scopes, custom data access labels
+  and the scopes bound to SOAR environments - to check who can see which data.
 generated:
-  by: process:secops-sdk-v1
-  at: '2026-09-20T00:00:00Z'
-verified:
-- by: human:secops-architect
-  at: '2026-09-21T12:00:00Z'
-stale_after: '2027-01-01T00:00:00Z'
+  by: jetski/agent
+  at: '2027-01-02T06:28:35Z'
+stale_after: '2027-07-01T00:00:00Z'
 sources:
-- id: google-secops-docs
-  resource: https://cloud.google.com/chronicle/docs
-  title: Google SecOps Official Documentation
+- id: google-secops-datarbac-overview
+  resource: https://cloud.google.com/chronicle/docs/administration/datarbac-overview
+  title: Data RBAC overview (Google SecOps documentation)
+- id: google-secops-datarbac-configure
+  resource: https://cloud.google.com/chronicle/docs/administration/configure-datarbac-users
+  title: Configure Data RBAC for users (Google SecOps documentation)
+- id: sdk-capabilities
+  resource: docs/CAPABILITIES.md
+  title: SDK capability catalogue (data_rbac.*)
 ---
 
-# SIEM Data RBAC & Scope Permissions
+# Data RBAC scopes, labels and environment bindings
 
-## 1. Feature Purpose & Scope
-Provides programmatic operational access to SIEM Data RBAC & Scope Permissions within secops_siem.
+## 1. Model
+Data RBAC limits which events and entities a user can see.
+- **Labels** select data. Default labels come from ingestion (log type, namespace, ingestion
+  labels); custom labels are defined by a UDM query.
+- **Scopes** combine allowed and denied labels. A user gets a scope through an IAM binding of
+  `roles/chronicle.restrictedDataAccess` with an IAM condition naming the scope.
+- Users with `roles/chronicle.globalDataAccess` see all data regardless of scopes.
 
-## 2. Capabilities & SDK Workflows
-### `data_rbac.scope.search`
-- **Description:** Discovers and filters Data Access RBAC Scopes and allow/deny label counts.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_data_access_scopes`
+Data RBAC depends on consistent ingestion labels and namespaces; see
+`concept.ingestion_labels_and_namespaces`.
 
-### `data_rbac.scope.get`
-- **Description:** Retrieves deep configuration of a Data Access Scope including label attachments.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_data_access_scope`
+## 2. SDK capabilities (all read-only)
 
-### `data_rbac.label.search`
-- **Description:** Discovers Data Access Labels and their associated UDM filter query definitions.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_data_access_labels`
+| Capability | Facade method | Returns |
+|---|---|---|
+| `data_rbac.scope.search` | `search_data_access_scopes(query="", limit=100)` | Scopes with `allow_all`, allowed and denied label counts, author, last editor; plus `global_scope_granted` for the caller |
+| `data_rbac.scope.get` | `get_data_access_scope(scope_id)` | One scope with its allowed and denied label lists |
+| `data_rbac.label.search` | `search_data_access_labels(query="", limit=100)` | Custom labels with their UDM query |
+| `data_rbac.label.get` | `get_data_access_label(label_id)` | One label with its UDM query |
+| `data_rbac.environment.search` | `search_environment_scopes(query="", limit=100)` | SOAR environments with the scope names bound to each (parsed from `dataAccessScopesJson`) |
 
-### `data_rbac.label.get`
-- **Description:** Retrieves full configuration of a Data Access Label including UDM filter expression.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_data_access_label`
+Behaviour:
+- Each search reads one API page of up to 1,000 items, then filters client-side: `query` is a
+  case-insensitive substring match on ID, display name, description and (for labels) the UDM
+  query, (scopes) author and (environments) bound scope names. `total_count` is the count after filtering; `limit` truncates the returned list.
+- The SDK has no Data RBAC write capabilities. It cannot read which principals hold a scope:
+  that lives in IAM conditions, visible through `identity.iam.bindings` (the `condition` field).
+- Whether Data RBAC is on for the instance is reported by `siem.tenant.get`
+  (`data_rbac_enabled`).
 
-### `data_rbac.environment.search`
-- **Description:** Discovers SOAR multi-tenant environments and inspects their bound Data Access Scopes.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_environment_scopes`
+## 3. On gus-sdl (2027-01-02)
+- `siem.tenant.get` reported `data_rbac_enabled: true`.
+- `data_rbac.scope.search` and `data_rbac.label.search` returned 0 scopes and 0 custom labels;
+  the caller had global data access (`global_scope_granted: true`).
+- `data_rbac.environment.search` returned 11 SOAR environments, none bound to a scope.
 
-## 3. Operational Invariants & Constraints
-- All queries returning unbounded collections require explicit filtering.
-- Mutation capabilities must specify non-empty payloads and valid target IDs.
-
-## 4. Telemetry & Observable Health Indicators
-- Correlate changes against Native Dashboards and Health Hub.
+So on this tenant Data RBAC is enabled but not used to restrict anyone. Do not report "0 scopes"
+as a misconfiguration without first checking whether the customer intends to segment data.

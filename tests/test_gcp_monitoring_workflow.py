@@ -147,15 +147,21 @@ class GcpMonitoringWorkflowUnitTest(unittest.TestCase):
         self.assertEqual(self.adapter.last_query["page_token"], "tok-prev-1")
 
     def test_query_chronicle_ingestion_metrics_with_log_type(self):
+        # Exact metric type and the resource label: starts_with and metric.label.log_type get HTTP 400 live.
         self.workflow.query_chronicle_ingestion_metrics(hours=6, log_type="PAN_FIREWALL")
         query = self.adapter.last_query["filter_str"]
-        self.assertIn("chronicle.googleapis.com/", query)
-        self.assertIn('metric.label.log_type = "PAN_FIREWALL"', query)
+        self.assertIn('metric.type = "chronicle.googleapis.com/ingestion/log/record_count"', query)
+        self.assertIn('resource.label.log_type = "PAN_FIREWALL"', query)
+        self.assertNotIn("starts_with", query)
+        self.assertEqual(self.adapter.last_query["group_by_fields"], ["resource.label.log_type"])
 
     def test_query_chronicle_normalizer_metrics(self):
         self.workflow.query_chronicle_normalizer_metrics(hours=24)
         query = self.adapter.last_query["filter_str"]
-        self.assertIn("chronicle.googleapis.com/normalizer", query)
+        self.assertIn('metric.type = "chronicle.googleapis.com/normalizer/log/record_count"', query)
+        self.assertNotIn("starts_with", query)
+        self.assertEqual(self.adapter.last_query["group_by_fields"], ["metric.label.state"])
+        self.assertEqual(self.adapter.last_query["cross_series_reducer"], "REDUCE_SUM")
 
     def test_query_chronicle_api_metrics(self):
         self.workflow.query_chronicle_api_metrics(hours=24)
@@ -167,8 +173,18 @@ class GcpMonitoringWorkflowUnitTest(unittest.TestCase):
 
     def test_query_chronicle_agent_metrics(self):
         self.workflow.query_chronicle_agent_metrics(hours=4)
-        query = self.adapter.last_query["filter_str"]
-        self.assertIn("chronicle.googleapis.com/agent/", query)
+        self.assertEqual(self.adapter.last_query["filter_str"], 'metric.type = "chronicle.googleapis.com/agent/process_uptime"')
+        self.assertEqual(self.adapter.last_query["per_series_aligner"], "ALIGN_MEAN")  # GAUGE
+        self.assertEqual(self.adapter.last_query["group_by_fields"], ["resource.label.collector_id"])
+        self.workflow.query_chronicle_agent_metrics(metric="agent/exporter_refused_spans_count")
+        self.assertEqual(self.adapter.last_query["per_series_aligner"], "ALIGN_SUM")  # DELTA
+        with self.assertRaises(ValueError):
+            self.workflow.query_chronicle_agent_metrics(metric="agent/not_a_metric")
+
+    def test_query_chronicle_api_metrics_counts_by_class(self):
+        self.workflow.query_chronicle_api_metrics(per_series_aligner="ALIGN_SUM", group_by_response_class=True)
+        self.assertEqual(self.adapter.last_query["per_series_aligner"], "ALIGN_SUM")
+        self.assertEqual(self.adapter.last_query["group_by_fields"], ["metric.label.response_code_class"])
 
     def test_facade_integration_and_capability_dispatch(self):
         engine = SecOpsEngine(adapter=self.adapter, custom_registry=WorkflowRegistry())

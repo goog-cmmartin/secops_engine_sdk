@@ -10,15 +10,13 @@ authority_level: L2_OPERATIONS
 primary_tasks:
 - task.ingestion_specialist.audit_feed_health
 - task.ingestion_specialist.manage_bindplane_rollout
+- task.ingestion_specialist.search_raw_logs
 status: stable
 description: SecOps Ingestion & Telemetry Specialist (persona reference in Google
   SecOps).
 generated:
-  by: process:secops-sdk-v1
-  at: '2026-09-20T00:00:00Z'
-verified:
-- by: human:secops-architect
-  at: '2026-09-21T12:00:00Z'
+  by: jetski/agent
+  at: '2027-01-02T07:00:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-docs
@@ -35,7 +33,7 @@ The Ingestion Specialist owns log pipelines, telemetry forwarders, BindPlane col
 
 ## 2. Operational Cadence
 - **Daily:** Audit failing feeds, ingestion latency spikes, and unparsed log volume.
-- **Weekly:** Review feed schema additions, collector agent versions, and parser compilation diagnostics.
+- **Weekly:** Review feed schema additions, per-collector ingestion volume and parser diagnostics (collector agent versions are not visible through the SDK).
 
 ## 3. Safety Guardrails & Autonomy Boundaries
 - **Autonomous Scope:** Read feed configurations, run health audits, inspect parser errors, query telemetry dashboards.

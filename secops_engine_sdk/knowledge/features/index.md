@@ -1,32 +1,33 @@
 # Features
 
-System capabilities, API contracts, Looker/Native dashboards, and SDK workflow primitives across Google SecOps, GCP, and BindPlane OP.
+What each Google SecOps, GCP and BindPlane area offers, which SDK capabilities cover it, and the limits verified on a live tenant.
 
 ## Google SecOps SIEM
 
-- [Curated Detections](siem/curated_detections.md): Google-managed detection sets, rule deployment, and precision exceptions.
-- [Data RBAC](siem/data_rbac.md): Scoped access controls, log-type restrictions, and namespace isolation.
-- [Data Tables](siem/data_tables.md): Chronicle reference tables, lookups, threat lists, and enrichment feeds.
-- [Feed Management](siem/feed_management.md): Ingestion feed configurations, source authentications, and schedule intervals.
-- [Native Dashboards](siem/native_dashboards.md): Built-in and Looker-driven telemetry tiles, ingestion health, and audit boards.
-- [Parser Lifecycle](siem/parser_lifecycle.md): Custom and default parsers, CBN snippets, schema validation, and error triage.
-- [Rules Engine](siem/rules_engine.md): YARA-L 2 rule management, versioning, alert dispatch, and live validation.
-- [SIEM Settings](siem/siem_settings.md): Enterprise tenant configuration, retention periods, and system preferences.
+- [Google curated detections and detection tuning](siem/curated_detections.md): Google curated rule sets through the SDK - catalogue, PRECISE and BROAD deployments, the curated health audit, findings refinements (exclusions) and the detection...
+- [Data RBAC scopes, labels and environment bindings](siem/data_rbac.md): Read Data RBAC configuration - data access scopes, custom data access labels and the scopes bound to SOAR environments - to check who can see which data.
+- [SIEM data tables](siem/data_tables.md): Multi-column data tables used by YARA-L rules and searches - reading and changing tables and rows through the SDK, and the health audit that finds empty tables...
+- [Log feeds](siem/feed_management.md): SDK coverage of Google SecOps feeds - inventory, health audit, delay audit, feed schemas and the guarded write operations.
+- [MITRE ATT&CK coverage mapping and gap analysis](siem/mitre_coverage_mapping.md): How the SDK maps custom and curated rules to MITRE ATT&CK techniques, scores coverage against a threat profile, separates visibility gaps from detection gaps, and the...
+- [SIEM native dashboards and dashboard queries](siem/native_dashboards.md): Native dashboards through the SDK - finding dashboards by ID or title, running their chart queries or inline queries, and which SDK workflows depend on specific...
+- [Log parsers and parser extensions](siem/parser_lifecycle.md): SDK coverage of Google SecOps parsers (CBN) and parser extensions - discovery, testing, unparsed-log diagnosis, health audit, and the guarded create and activate...
+- [YARA-L detection rules engine](siem/rules_engine.md): Custom YARA-L rules in Google SecOps through the SDK - rule text, deployments (enabled, alerting, run frequency, execution state), execution errors, detections,...
+- [SIEM tenant settings, Gemini agent settings and processing pipelines](siem/siem_settings.md): Read the SecOps instance record and feature flags, Gemini triage agent settings, UEBA risk scoring defaults, managed email domains and log processing pipelines,...
 
 ## Google SecOps SOAR
 
-- [Case Configuration](soar/case_configuration.md): Case stages, custom fields, taxonomies, and priority mappings.
-- [Case Management](soar/case_management.md): Incident triage, analyst assignments, comments, and timeline histories.
-- [Integrations](soar/integrations.md): Third-party connectors, API keys, action runners, and proxy connections.
-- [Playbooks](soar/playbooks.md): Automated response trees, condition branches, playbook blocks, and run histories.
-- [SOAR Settings](soar/soar_settings.md): SLA timers, environment partitions, notification rules, and webhook receivers.
+- [SOAR case configuration (stages, close definitions, tags, fields, grouping)](soar/case_configuration.md): Read-only view of the tenant's case configuration - stages, close reasons and root causes, tags, title rules, views, custom and calculated fields, and alert grouping...
+- [SOAR case management and triage](soar/case_management.md): The SDK's SOAR case capabilities - listing and searching cases, triage with Gemini verdicts, identity resolution and incident scoping, case writes, validated closure...
+- [SOAR integrations, marketplace, actions and jobs](soar/integrations.md): Reading installed SOAR integrations, their instances, actions and scheduled jobs, checking Content Hub updates, running enrichment actions, and the integration writes...
+- [SOAR playbooks and playbook runs](soar/playbooks.md): Reading SOAR playbooks and their runs on case alerts, auditing playbook health and decay, and the playbook writes the SDK has (none are in any persona's agent_writes).
+- [SOAR settings (users, roles, environments, connectors, SLAs)](soar/soar_settings.md): Read-only view of SOAR tenant settings - caller identity, users, SOC roles, environments, networks and domains, lists, SLAs, ingestion connectors and webhooks.
 
-## BindPlane OP
+## BindPlane
 
-- [Agent Fleet](bindplane/agent_fleet.md): BindPlane agent deployments, configuration rollouts, and health monitoring.
+- [Bindplane collector fleets as seen from Google SecOps](bindplane/agent_fleet.md): What the SDK can observe about Bindplane collectors (data processing pipelines, per-collector ingestion metrics, delay per log type) and what it cannot (collector...
 
-## Google Cloud Platform (GCP)
+## Google Cloud
 
-- [Cloud Logging](gcp/cloud_logging.md): GCP log routers, sinks, log buckets, and export feeds into Chronicle.
-- [Cloud Monitoring](gcp/cloud_monitoring.md): Alert policies, log-based metrics, and telemetry dashboards.
-- [Workforce Identity](gcp/workforce_identity.md): SAML / OIDC pools, attribute mappings, and SecOps role synchronization.
+- [Cloud Logging queries for SecOps audit and error trails](gcp/cloud_logging.md): Query Google Cloud Logging in the SecOps project for Cloud Audit logs of SecOps API calls, SOAR runtime errors and Chronicle ingestion activity logs, with the filter...
+- [Cloud Monitoring metrics for Chronicle ingestion and API health](gcp/cloud_monitoring.md): Query Cloud Monitoring time series for Chronicle ingestion volume, normalizer outcomes and SecOps API response codes, using the exact metric names and filter rules...
+- [SecOps IAM bindings and workforce identity principals](gcp/workforce_identity.md): Read-only view of who holds SecOps access on the Google Cloud project (users, groups, service accounts and workforce pool principals), which custom roles carry...

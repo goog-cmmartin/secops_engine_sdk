@@ -150,13 +150,16 @@
    "output_schema": null,
    "side_effects": [
     "creates_case_summary",
-    "writes_case_comment"
+    "writes_case_comment",
+    "sets_incident_flag",
+    "changes_alert_priority"
    ],
    "uses": [
     "case.investigate",
     "case.get_summary",
     "search.udm",
-    "case.comment"
+    "case.comment",
+    "case.set_incident"
    ]
   },
   "case.assign": {
@@ -5332,7 +5335,7 @@
    "cardinality": "single",
    "category": "siem_settings",
    "composed": false,
-   "description": "Retrieves root tenant instance details, active URLs, feature flags, and workforce pool providers.",
+   "description": "Retrieves the root tenant instance record: state, URLs and feature flags (it does not include identity providers; see identity.iam.bindings).",
    "domain": "siem_settings",
    "evidence_path": "evidence/siem_settings/tenant/get",
    "filter_params": null,
@@ -6589,13 +6592,16 @@
    "output_schema": null,
    "side_effects": [
     "creates_case_summary",
-    "writes_case_comment"
+    "writes_case_comment",
+    "sets_incident_flag",
+    "changes_alert_priority"
    ],
    "uses": [
     "case.investigate",
     "case.get_summary",
     "search.udm",
-    "case.comment"
+    "case.comment",
+    "case.set_incident"
    ]
   },
   "case.assign": {
@@ -12010,7 +12016,7 @@
    "cardinality": "single",
    "category": "siem_settings",
    "composed": false,
-   "description": "Retrieves root tenant instance details, active URLs, feature flags, and workforce pool providers.",
+   "description": "Retrieves the root tenant instance record: state, URLs and feature flags (it does not include identity providers; see identity.iam.bindings).",
    "domain": "siem_settings",
    "evidence_path": "evidence/siem_settings/tenant/get",
    "filter_params": null,
@@ -13276,11 +13282,12 @@
   "get_case_title_settings": "() -> secops_engine_sdk.engine.domain.CaseTitleSettingsBatch",
   "get_case_view": "(view_id: builtins.str) -> secops_engine_sdk.engine.domain.CaseViewDetail",
   "get_case_wall": "(case_id: Union[builtins.int, builtins.str], limit: builtins.int = 50, page_token: Union[None, builtins.str] = None, activity_type: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.CaseWallResult",
-  "get_chronicle_api_metrics": "(hours: builtins.int = 24, alignment_period: builtins.str = '3600s', project_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.GcpMonitoringQueryResult",
+  "get_chronicle_agent_metrics": "(metric: builtins.str = 'agent/process_uptime', hours: builtins.int = 24, alignment_period: builtins.str = '300s', group_by_collector: builtins.bool = True, project_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.GcpMonitoringQueryResult",
+  "get_chronicle_api_metrics": "(hours: builtins.int = 24, alignment_period: builtins.str = '3600s', project_id: Union[None, builtins.str] = None, as_counts: builtins.bool = False, group_by_response_class: builtins.bool = False) -> secops_engine_sdk.engine.domain.GcpMonitoringQueryResult",
   "get_chronicle_custom_roles": "(project_id: Union[None, builtins.str] = None) -> List[secops_engine_sdk.engine.domain.ChronicleCustomRole]",
   "get_chronicle_iam_bindings": "(project_id: Union[None, builtins.str] = None) -> List[secops_engine_sdk.engine.domain.ChronicleIamRoleBinding]",
   "get_chronicle_ingestion_metrics": "(metric: builtins.str = 'ingestion/log/record_count', lookback_hours: builtins.int = 24, log_types: Union[List[builtins.str], None] = None, group_by_log_type: builtins.bool = True, alignment_period_s: builtins.int = 3600, project_id: Union[None, builtins.str] = None, hours: Union[None, builtins.int] = None, log_type: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.ChronicleIngestionMetricsResult",
-  "get_chronicle_normalizer_metrics": "(hours: builtins.int = 24, log_type: Union[None, builtins.str] = None, alignment_period: builtins.str = '3600s', per_series_aligner: builtins.str = 'ALIGN_SUM', project_id: Union[None, builtins.str] = None) -> secops_engine_sdk.engine.domain.GcpMonitoringQueryResult",
+  "get_chronicle_normalizer_metrics": "(hours: builtins.int = 24, log_type: Union[None, builtins.str] = None, alignment_period: builtins.str = '3600s', per_series_aligner: builtins.str = 'ALIGN_SUM', project_id: Union[None, builtins.str] = None, group_by_log_type: builtins.bool = False) -> secops_engine_sdk.engine.domain.GcpMonitoringQueryResult",
   "get_company_settings": "() -> secops_engine_sdk.engine.domain.CompanySettingsBatch",
   "get_composite_entity_dossier": "(subject_type: builtins.str, subject_id: builtins.str) -> Dict[builtins.str, typing.Any]",
   "get_content_pack": "(pack_id_or_title: builtins.str) -> secops_engine_sdk.engine.domain.ContentPackDetail",

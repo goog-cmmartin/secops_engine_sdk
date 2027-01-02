@@ -198,14 +198,17 @@ class OperationsMixin:
         alignment_period: str = "3600s",
         per_series_aligner: str = "ALIGN_SUM",
         project_id: Optional[str] = None,
+        group_by_log_type: bool = False,
     ) -> GcpMonitoringQueryResult:
-        """Queries Chronicle normalizer and parser throughput metrics."""
+        """Chronicle normalizer (parser) outcomes: record counts per state (parsed, dropped,
+        failed_parsing), optionally split per log type."""
         return self._query_cloud_monitoring_wf.query_chronicle_normalizer_metrics(
             hours=hours,
             log_type=log_type,
             alignment_period=alignment_period,
             per_series_aligner=per_series_aligner,
             project_id=project_id,
+            group_by_log_type=group_by_log_type,
         )
 
     def get_chronicle_api_metrics(
@@ -213,12 +216,35 @@ class OperationsMixin:
         hours: int = 24,
         alignment_period: str = "3600s",
         project_id: Optional[str] = None,
+        as_counts: bool = False,
+        group_by_response_class: bool = False,
     ) -> GcpMonitoringQueryResult:
-        """Queries Chronicle API consumption and request count metrics."""
+        """SecOps API requests: per-second rates by default, request counts per alignment
+        period with ``as_counts=True``; ``group_by_response_class`` splits 2xx/4xx/5xx."""
         return self._query_cloud_monitoring_wf.query_chronicle_api_metrics(
             hours=hours,
             alignment_period=alignment_period,
+            per_series_aligner="ALIGN_SUM" if as_counts else "ALIGN_RATE",
             project_id=project_id,
+            group_by_response_class=group_by_response_class,
+        )
+
+    def get_chronicle_agent_metrics(
+        self,
+        metric: str = "agent/process_uptime",
+        hours: int = 24,
+        alignment_period: str = "300s",
+        group_by_collector: bool = True,
+        project_id: Optional[str] = None,
+    ) -> GcpMonitoringQueryResult:
+        """One collector agent metric (Bindplane / SecOps agent) from Cloud Monitoring, per
+        collector: uptime, memory, CPU, exporter queue, accepted or refused spans."""
+        return self._query_cloud_monitoring_wf.query_chronicle_agent_metrics(
+            hours=hours,
+            alignment_period=alignment_period,
+            project_id=project_id,
+            metric=metric,
+            group_by_collector=group_by_collector,
         )
 
     @capability(

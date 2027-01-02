@@ -46,6 +46,13 @@ class RuleHealthFinding:
     details: str = ""
     remediation_steps: List[str] = field(default_factory=list)
     raw: Dict[str, Any] = field(default_factory=dict)
+    # Execution detail (custom rules). ``execution_state`` is the deployment's own state
+    # (DEFAULT, LIMITED, PAUSED). ``execution_issue`` is why an EXECUTION_ERROR finding is one:
+    # PAUSED (stopped, no detections), LIMITED (throttled), TIMEOUT or ERROR (recent errors).
+    execution_state: Optional[str] = None
+    execution_issue: Optional[str] = None
+    recent_error_count: int = 0
+    last_error_time: Optional[str] = None
 
 
 @dataclass
@@ -75,6 +82,9 @@ class RuleHealthReport(UniversalBatchMixin):
     rules_firing_24h: int = 0
     execution_errors_considered: int = 0
     error_lookback_days: Optional[int] = None
+    recent_error_days: Optional[int] = None
+    execution_issue_counts: Dict[str, int] = field(default_factory=dict)
+    rules_with_only_old_errors: int = 0
     average_risk_score: float = 0.0
     top_mitre_tactics: List[Dict[str, Any]] = field(default_factory=list)
     top_threat_categories: List[Dict[str, Any]] = field(default_factory=list)

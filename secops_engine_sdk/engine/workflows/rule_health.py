@@ -13,6 +13,7 @@ per-source availability flags, so a failed read is never reported as healthy.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
 
@@ -44,6 +45,73 @@ RULE_DETECTIONS_OVERVIEW_DASHBOARD_ID = "8c706509-d2c9-4f1c-9572-5f96f10e0df6"
 RULE_OBSERVABILITY_DASHBOARD_ID = "ede65743-5a8f-4c80-bc31-ebdf9797b2ce"
 
 
+RECENT_ERROR_DAYS = 7
+BEST_PRACTICES_URL = "https://cloud.google.com/chronicle/docs/detection/yara-l-best-practices"
+
+_RESOURCE_STEPS = [
+    "Filter early: put metadata.log_type and metadata.event_type conditions first in the events section so the "
+    "rule only evaluates the events it needs.",
+    "Shorten the match window to the shortest time the behaviour needs; long windows hold more events in memory.",
+    "Avoid leading-wildcard or unanchored regexes and unnecessary nocase on high-volume fields.",
+    "Exclude empty values on join fields ($e1.f = $e2.f and $e1.f != \"\") and avoid joins or aggregations "
+    "on high-cardinality fields without restrictive filters.",
+    "Replace large inline lists with a data table lookup.",
+    "Check whether the rule's log source volume has grown since it was written.",
+    "Test the edited rule with rule.retrohunt.run (alerting off) over the same window and compare detections "
+    "before re-deploying.",
+    f"YARA-L best practices: {BEST_PRACTICES_URL}",
+]
+ISSUE_DETAILS = {
+    "PAUSED": "Rule '{name}' is PAUSED by the platform for constantly consuming too many resources: it produces "
+              "no detections until it is edited. {recent} error(s) in the recent window, {total} on record. "
+              "Last error: {last}",
+    "LIMITED": "Rule '{name}' is LIMITED (throttled for high resource usage) and may be paused if it stays "
+               "limited. {recent} error(s) in the recent window, {total} on record. Last error: {last}",
+    "TIMEOUT": "Rule '{name}' hit query timeouts: {recent} error(s) in the recent window, {total} on record. "
+               "Last error: {last}",
+    "ERROR": "Rule '{name}' logged {recent} execution error(s) in the recent window ({total} on record). "
+             "Last error: {last}",
+}
+ISSUE_REMEDIATION = {
+    "PAUSED": ["Treat as a silent detection gap: edit the rule now; the platform resumes it after an update."]
+              + _RESOURCE_STEPS,
+    "LIMITED": ["Reduce resource usage before the platform pauses the rule."] + _RESOURCE_STEPS,
+    "TIMEOUT": ["Narrow the events evaluated and shorten the match window; for long windows consider an hourly "
+                "or daily run frequency (rule.deployment.update) instead of live."] + _RESOURCE_STEPS,
+    "ERROR": ["Read the full messages with rule.errors for this rule.",
+              "Re-verify the current text with rule.verify and check for recent UDM field or data table changes.",
+              "Test with rule.retrohunt.run (alerting off) before re-deploying."],
+}
+
+
+def classify_error(message: Optional[str]) -> str:
+    """Cause of an execution error from its message (as worded by the platform on gus-sdl)."""
+    m = (message or "").lower()
+    if "is limited" in m:  # "Rule is limited … might be paused if it stays limited"
+        return "LIMITED"
+    if "is paused" in m:  # "This rule is paused because it constantly consumed too many resources"
+        return "PAUSED"
+    if "resource" in m:
+        return "LIMITED"
+    if "took too long" in m or "deadline" in m or "timeout" in m:
+        return "TIMEOUT"
+    return "ERROR"
+
+
+def _iso_after(value: Optional[str], cutoff: Optional[str]) -> bool:
+    """True when the error is at or after the cutoff. An error of unknown age counts as recent."""
+    if not cutoff:
+        return True
+    if not value:
+        return True
+    text = str(value).replace("Z", "+00:00")
+    text = re.sub(r"(\.\d{6})\d+", r"\1", text)  # the API returns nanoseconds; Python parses microseconds
+    try:
+        return datetime.fromisoformat(text) >= datetime.fromisoformat(cutoff)
+    except ValueError:
+        return True
+
+
 class AuditRuleHealthWorkflow:
     """Orchestrates comprehensive posture auditing for Chronicle YARA-L rules and curated rulesets."""
 
@@ -56,6 +124,7 @@ class AuditRuleHealthWorkflow:
         latency_threshold_min: float = 30.0,
         page_size: int = 100,
         error_lookback_days: Optional[int] = None,
+        recent_error_days: Optional[int] = RECENT_ERROR_DAYS,
     ) -> RuleHealthReport:
         """Executes full rule health audit correlating live rules, errors, and telemetry.
 
@@ -67,6 +136,11 @@ class AuditRuleHealthWorkflow:
             error_lookback_days: Only count execution errors whose
                 ``timeRange.endTime`` is within this many days. None (default,
                 backward compatible) counts the full error history the API returns.
+            recent_error_days: A rule is an EXECUTION_ERROR when its deployment is PAUSED or
+                LIMITED, or when it logged errors within this many days (default 7). Older
+                errors are reported on the finding but do not make it failing: the deployment
+                state says whether the rule runs now. None restores the old behaviour (any
+                error in the history counts).
         """
         started = datetime.now(timezone.utc)
         telemetry_errors: List[str] = []
@@ -93,6 +167,10 @@ class AuditRuleHealthWorkflow:
         detection_counts, detection_counts_available = self._collect_detection_counts(telemetry_errors)
         telemetry = self._collect_rule_dashboard_telemetry(telemetry_errors)
 
+        for errs in errors_by_rule.values():
+            errs.sort(key=lambda x: x.end_time or "", reverse=True)  # newest first
+        recent_cutoff = (started - timedelta(days=recent_error_days)).isoformat() if recent_error_days else None
+
         findings: List[RuleHealthFinding] = []
         for rule in rules:
             findings.append(
@@ -103,6 +181,7 @@ class AuditRuleHealthWorkflow:
                     latency_threshold_min=latency_threshold_min,
                     deployment=deployments_by_rule.get(rule.rule_id),
                     detection_counts=detection_counts,
+                    recent_cutoff=recent_cutoff,
                 )
             )
         custom_count = len(findings)
@@ -115,6 +194,12 @@ class AuditRuleHealthWorkflow:
         counts = {status: 0 for status in RuleHealthStatus}
         for f in findings:
             counts[f.status] += 1
+        issue_counts: Dict[str, int] = {}
+        for f in findings:
+            if f.execution_issue:
+                issue_counts[f.execution_issue] = issue_counts.get(f.execution_issue, 0) + 1
+        old_only = sum(1 for f in findings
+                       if f.execution_error_count and not f.execution_issue and f.rule_owner == "CUSTOMER")
 
         return RuleHealthReport(
             findings=findings,
@@ -132,6 +217,9 @@ class AuditRuleHealthWorkflow:
             rules_firing_24h=sum(1 for v in detection_counts.values() if v > 0),
             execution_errors_considered=len(errors),
             error_lookback_days=error_lookback_days,
+            recent_error_days=recent_error_days,
+            execution_issue_counts=issue_counts,
+            rules_with_only_old_errors=old_only,
             average_risk_score=telemetry.get("average_risk_score", 0.0),
             top_mitre_tactics=telemetry.get("top_mitre_tactics", []),
             top_threat_categories=telemetry.get("top_threat_categories", []),
@@ -152,6 +240,7 @@ class AuditRuleHealthWorkflow:
         latency_threshold_min: float,
         deployment: Optional[Any] = None,
         detection_counts: Optional[Dict[str, int]] = None,
+        recent_cutoff: Optional[str] = None,
     ) -> RuleHealthFinding:
         """Evaluates health status, latency, detection volume, and error diagnostics for a rule."""
         rule_id = rule.name.split("/")[-1].split("@")[0] if rule.name else ""
@@ -159,8 +248,13 @@ class AuditRuleHealthWorkflow:
         rule_display_lower = (rule.display_name or "").lower()
 
         rule_errors = errors_by_rule.get(rule_id_lower, [])
-        last_error_msg = rule_errors[0].error_message if rule_errors else None
+        last_error_msg = next((e.error_message for e in rule_errors if e.error_message), None)
+        last_error_time = rule_errors[0].end_time if rule_errors else None
         exec_error_count = len(rule_errors)
+        recent_errors = ([e for e in rule_errors if _iso_after(e.end_time, recent_cutoff)]
+                         if recent_cutoff else list(rule_errors))
+        execution_state = str(getattr(deployment, "execution_state", "") or "") or None
+        execution_issue: Optional[str] = None
 
         # Per-rule 24h detection count, keyed by rule_id (not display name).
         detection_count = int((detection_counts or {}).get(rule_id, 0))
@@ -212,11 +306,18 @@ class AuditRuleHealthWorkflow:
             status = RuleHealthStatus.DISABLED
             details = f"Rule '{rule.display_name}' is currently disabled or has no active run frequency."
             remediations.append("Review rule logic and enable rule execution if detection coverage is required.")
-        elif exec_error_count > 0:
+        elif execution_state in ("PAUSED", "LIMITED") or recent_errors:
             status = RuleHealthStatus.EXECUTION_ERROR
-            details = f"Rule encountered {exec_error_count} runtime execution error(s). Last error: {last_error_msg}"
-            remediations.append(f"Inspect YARA-L logic for runtime evaluation errors: {last_error_msg}")
-            remediations.append("Validate rule against test events using VerifyRule workflow.")
+            recent_msg = next((e.error_message for e in recent_errors if e.error_message), None)
+            execution_issue = execution_state if execution_state in ("PAUSED", "LIMITED") else classify_error(
+                recent_msg or last_error_msg)
+            if execution_issue == "PAUSED" and execution_state and execution_state not in ("PAUSED", "LIMITED"):
+                # The message says paused but the deployment no longer is (edited since): throttling history.
+                execution_issue = "LIMITED"
+            details = ISSUE_DETAILS[execution_issue].format(
+                name=rule.display_name, recent=len(recent_errors), total=exec_error_count,
+                last=last_error_msg or "none recorded")
+            remediations.extend(ISSUE_REMEDIATION[execution_issue])
         elif ingestion_latency is not None and ingestion_latency > latency_threshold_min:
             status = RuleHealthStatus.HIGH_LATENCY
             details = f"Rule detection latency is {ingestion_latency:.1f} min (threshold: {latency_threshold_min} min)."
@@ -231,6 +332,10 @@ class AuditRuleHealthWorkflow:
             status = RuleHealthStatus.MISCONFIGURED_ALERTING
             details = f"Rule '{rule.display_name}' is executing but alerting is disabled."
             remediations.append("Enable alerting on rule deployment if detection notifications should generate alerts/cases.")
+
+        if exec_error_count and not execution_issue and status != RuleHealthStatus.UNKNOWN:
+            details += (f" {exec_error_count} older execution error(s) on record (last {last_error_time}); "
+                        f"the rule's current execution state is {execution_state or 'unknown'}.")
 
         return RuleHealthFinding(
             rule_id=rule_id,
@@ -249,6 +354,10 @@ class AuditRuleHealthWorkflow:
             details=details,
             remediation_steps=remediations,
             raw=rule.raw,
+            execution_state=execution_state,
+            execution_issue=execution_issue,
+            recent_error_count=len(recent_errors),
+            last_error_time=last_error_time,
         )
 
     def _collect_deployments(self) -> Dict[str, Any]:
@@ -380,6 +489,7 @@ class AuditRuleHealthWorkflow:
             logger.warning(msg)
             telemetry_errors.append(msg)
             overview_dash = None
+        found: Set[str] = set()
         if overview_dash is not None:
             for chart in overview_dash.charts:
                 q_name = chart.query_name or chart.raw.get("chartDatasource", {}).get("dashboardQuery")
@@ -387,6 +497,7 @@ class AuditRuleHealthWorkflow:
                     continue
                 c_name = (chart.display_name or "").lower()
                 if "least 10 active rules" in c_name:
+                    found.add("least 10 active rules")
                     res = run(chart.display_name, q_name)
                     if res is not None:
                         telemetry["overview_available"] = True
@@ -430,6 +541,7 @@ class AuditRuleHealthWorkflow:
                     continue
                 c_name = (chart.display_name or "").lower()
                 if "per-detection latency" in c_name or "latency numbers" in c_name:
+                    found.add("latency")
                     res = run(chart.display_name, q_name)
                     if res is None:
                         continue
@@ -450,4 +562,12 @@ class AuditRuleHealthWorkflow:
                             "detect_id": row.get("detect_id", ""),
                         }
 
+        # A renamed chart is skipped above without an error; say so, because SILENT_DECAY and
+        # HIGH_LATENCY depend on these two charts.
+        if overview_dash is not None and "least 10 active rules" not in found:
+            telemetry_errors.append("Rule Detections Overview has no 'Least 10 active rules' chart: SILENT_DECAY "
+                                    "cannot be evaluated (least-active set is empty).")
+        if obs_dash is not None and "latency" not in found:
+            telemetry_errors.append("Rule Observability has no per-detection latency chart: HIGH_LATENCY cannot be "
+                                    "evaluated (no latencies).")
         return telemetry

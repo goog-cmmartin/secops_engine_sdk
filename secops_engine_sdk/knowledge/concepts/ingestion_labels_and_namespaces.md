@@ -1,6 +1,6 @@
 ---
 id: concept.ingestion_labels_and_namespaces
-title: Ingestion Labels, UDM Namespaces & Data RBAC Hygiene
+title: Ingestion labels, asset namespaces and Data RBAC hygiene
 type: concept
 applies_to:
 - secops_siem
@@ -16,79 +16,66 @@ tags:
 - data-hygiene
 - rfc1918
 status: stable
-description: Mental model, operational best practices, RFC 1918 overlapping IP mitigation, and Data RBAC alignment for Ingestion Labels and UDM Namespaces in Google SecOps.
+description: What ingestion labels and asset namespaces are, why Data RBAC depends on them,
+  how the SDK audits them, and the hygiene findings it raises.
 generated:
-  by: namespace-label-agent/gemini-3.8-flash
-  at: '2026-09-24T14:50:00Z'
-verified:
-- by: human:secops-architect
-  at: '2026-09-24T14:55:00Z'
-stale_after: '2027-01-01T00:00:00Z'
+  by: jetski/agent
+  at: '2027-01-02T06:45:00Z'
+stale_after: '2027-07-01T00:00:00Z'
 sources:
-- id: google-secops-docs
+- id: google-secops-asset-namespaces
+  resource: https://cloud.google.com/chronicle/docs/investigation/asset-namespaces
+  title: Manage asset namespaces (Google SecOps documentation)
+- id: google-secops-datarbac
+  resource: https://cloud.google.com/chronicle/docs/administration/datarbac-overview
+  title: Data RBAC overview (Google SecOps documentation)
+- id: google-secops-udm-overview
   resource: https://cloud.google.com/chronicle/docs/unified-data-model/udm-overview
-  title: Google SecOps Unified Data Model Overview
-- id: google-secops-rbac-docs
-  resource: https://cloud.google.com/chronicle/docs/administration/data-access-control
-  title: Google SecOps Data Access Control (Data RBAC)
+  title: Unified Data Model overview (Google SecOps documentation)
+- id: sdk-capabilities
+  resource: docs/CAPABILITIES.md
+  title: SDK capability catalogue (ingestion.labels.analyze, ingestion.namespaces.analyze, ingestion.rbac_alignment.audit,
+    ingestion.labels_and_namespaces.analyze)
 ---
 
-# Ingestion Labels, UDM Namespaces & Data RBAC Hygiene
+# Ingestion labels, asset namespaces and Data RBAC hygiene
 
-## 1. Overview & Mental Model
+## 1. Mental model
+Two tags are set at ingestion time and stored on every UDM event:
+- **Ingestion labels** (`metadata.ingestion_labels`): free-form key-value pairs. There is no
+  central schema, so consistency is the operator's job. Feeds, Bindplane collectors,
+  forwarders and `log.import` can all set them.
+- **Asset namespaces** (`metadata.base_labels.namespaces`): optional. They separate assets that
+  share an address space, for example two sites that both use `10.0.1.0/24` (RFC 1918). Data
+  without a namespace goes into the default `untagged` namespace.
 
-In Google SecOps, log hygiene and data quality depend fundamentally on how incoming telemetry is partitioned, tagged, and scoped at ingestion time. Two primary primitives govern telemetry tagging in the Unified Data Model (UDM): **Ingestion Labels** (`metadata.ingestion_labels`) and **UDM Namespaces** (`metadata.base_labels.namespaces`).
+Data RBAC data access labels and scopes are UDM filters, often over these two fields. If a
+feed drops a label or sets the wrong namespace, events fall outside the intended scope (users
+lose access) or inside the wrong one (data leaks across teams).
 
-```
-                    ┌───────────────────────────────┐
-                    │      Incoming Telemetry       │
-                    └───────────────┬───────────────┘
-                                    │
-               ┌────────────────────┴────────────────────┐
-               ▼                                         ▼
-   ┌───────────────────────┐                 ┌───────────────────────┐
-   │   Ingestion Labels    │                 │    UDM Namespaces     │
-   │  Arbitrary Key-Value  │                 │  Disambiguates IP     │
-   │  (e.g., env, team,    │                 │  Collisions (RFC1918) │
-   │   gcp_organization)   │                 │  (Default = untagged) │
-   └───────────┬───────────┘                 └───────────┬───────────┘
-               │                                         │
-               └────────────────────┬────────────────────┘
-                                    ▼
-                    ┌───────────────────────────────┐
-                    │       Google SecOps UDM       │
-                    └───────────────┬───────────────┘
-                                    │
-                                    ▼
-                    ┌───────────────────────────────┐
-                    │       Data Access RBAC        │
-                    │   Scopes & Access Labels      │
-                    │ (Isolates access per tenant)  │
-                    └───────────────────────────────┘
-```
+## 2. SDK capabilities
+They run GoogleSQL over the `events` table through `dashboard.execute_query`
+(`dialect="SQL"`). The analyze capabilities take `lookback_days` (default 7);
+`ingestion.rbac_alignment.audit` takes optional `active_label_keys` and `active_namespaces`
+sets and otherwise queries them with the default 7-day window.
 
-### 1.1 Ingestion Labels (`metadata.ingestion_labels`)
-- **Arbitrary & Decentralized:** Ingestion Labels are arbitrary key-value pairs (`label.key` and `label.value`). They are not defined centrally in a fixed schema.
-- **Consistency Best Practice:** While arbitrary, best practice dictates that when used, Ingestion Labels must be applied consistently across feeds, forwarders, and log types. Inconsistent casing or naming conventions (e.g., `sourceUsecase` vs `use_case_name` or `env` vs `environment`) fracture UDM search queries and break downstream automation.
-- **Provider-Injected Labels:** In certain cases, ingestion labels are injected automatically by Google Cloud or ingestion pipelines. For instance, `gcp_organization_id` is automatically attached to `GCP_CLOUDAUDIT` telemetry.
+| Capability | Returns |
+|---|---|
+| `ingestion.labels.analyze` | Each label key with its log types and event count; `is_auto_generated` is True for keys starting `gcp_`, `aws_`, `azure_` or `google_` (a name heuristic, not a platform flag) |
+| `ingestion.namespaces.analyze` | Each namespace with log types and event count; flags network log types prone to RFC 1918 collisions |
+| `ingestion.rbac_alignment.audit` | Each Data Access Label, the label keys and namespaces its UDM query references, and whether live telemetry carries them; labels that filter on other fields are reported ACTIVE_MATCH without a check |
+| `ingestion.labels_and_namespaces.analyze` | All of the above plus untagged and unlabelled volume for the top 25 log types, and hygiene findings (section 4) |
 
-### 1.2 UDM Namespaces (`metadata.base_labels.namespaces`)
-- **Optional Primitive:** Namespaces are a best practice but optional.
-- **Untagged Default Namespace:** By default, all telemetry ingested without an explicit namespace assignment resides in the **untagged default namespace**. This default namespace is not displayed in the Google SecOps UI.
-- **RFC 1918 Collision Disambiguation:** Namespaces exist specifically to resolve overlapping private IP address ranges (RFC 1918 private subnets: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`). In modern enterprise architectures, multiple branch offices, physical datacenters, or acquired cloud VPCs frequently re-use the exact same private subnet addresses (e.g. `10.0.1.5` at Office A and `10.0.1.5` at Datacenter B). Without namespaces, Google SecOps treats them as the same asset, causing asset graph corruption, false-positive entity linkage, and invalid timeline correlations.
+On gus-sdl on 2027-01-02 (1-day lookback): namespaces in use were S1, CRWD, MDE, Demoverse and
+four `cymbal-*` namespaces; label keys included `source`, `config`, `sourceUsecase` and
+`ingestion_source`; no key matched the auto-generated prefixes, GCP_CLOUDAUDIT carried no
+ingestion labels, and the tenant had no Data Access Labels.
 
-### 1.3 Critical Dependency: Data RBAC Alignment
-- **Data Access Isolation:** Google SecOps Data RBAC enforces granular access isolation via **Data Access Scopes** and **Data Access Labels**.
-- **UDM Predicate Matching:** Data Access Labels evaluate explicit UDM filter predicates against indexed events—specifically targeting `metadata.ingestion_labels[...]` and `metadata.base_labels.namespaces`.
-- **Integrity Requirement:** For Data RBAC to work reliably, data labelling and namespaces must be applied accurately and consistently at ingestion. If an ingestion feed drops a label or assigns an incorrect namespace, events either fail to match the designated Data Access Scope or leak across tenant administrative boundaries.
+## 3. Audit queries
+These are the queries the SDK runs (`engine/workflows/namespace_labels.py`). They can be run
+directly with `dashboard.execute_query(query_text=..., dialect="SQL")` for a custom window.
 
----
-
-## 2. Operational GoogleSQL Auditing Recipes
-
-To audit data quality and hygiene across active telemetry, administrators and automated agents execute native GoogleSQL queries against the Chronicle `events` table:
-
-### 2.1 Checking Active Ingestion Labels
+Active ingestion label keys:
 ```sql
 SELECT
   label.key AS ingestion_label_key,
@@ -99,10 +86,10 @@ UNNEST(metadata.ingestion_labels) AS label
 WHERE
   NULLIF(label.key, '') IS NOT NULL
 GROUP BY 1
-ORDER BY event_count DESC;
+ORDER BY event_count DESC
 ```
 
-### 2.2 Checking Active UDM Namespaces
+Active namespaces:
 ```sql
 SELECT
   namespace,
@@ -113,47 +100,47 @@ UNNEST(metadata.base_labels.namespaces) AS namespace
 WHERE
   NULLIF(namespace, '') IS NOT NULL
 GROUP BY 1
-ORDER BY event_count DESC;
+ORDER BY event_count DESC
 ```
 
-### 2.3 Identifying Untagged Telemetry Volume
+Untagged (no namespace) and unlabelled volume per log type:
 ```sql
--- Unlabelled ingestion events
-SELECT
-  metadata.log_type,
-  COUNT(1) AS event_count
-FROM events
-WHERE ARRAY_LENGTH(metadata.ingestion_labels) = 0 OR metadata.ingestion_labels IS NULL
-GROUP BY 1
-ORDER BY event_count DESC;
-
--- Events residing in default untagged namespace
 SELECT
   metadata.log_type,
   COUNT(1) AS event_count
 FROM events
 WHERE ARRAY_LENGTH(metadata.base_labels.namespaces) = 0 OR metadata.base_labels.namespaces IS NULL
 GROUP BY 1
-ORDER BY event_count DESC;
+ORDER BY event_count DESC
 ```
+For unlabelled volume, replace the `WHERE` clause with
+`ARRAY_LENGTH(metadata.ingestion_labels) = 0 OR metadata.ingestion_labels IS NULL`.
 
----
+## 4. Hygiene findings
+`ingestion.labels_and_namespaces.analyze` raises these findings:
 
-## 3. Hygiene Violations & Anti-Patterns
+| Finding | Severity | Trigger | Fix |
+|---|---|---|---|
+| `DATA_RBAC_GAP` | HIGH | A Data Access Label references a label key or namespace not seen in telemetry, so it never matches | Fix the feed or collector tagging, or correct the label's UDM query |
+| `RFC1918_OVERLAP_RISK` | HIGH | More than 10,000 events of a listed network log type (for example PAN_FIREWALL, GCP_VPC_FLOW, ZSCALER_WEBPROXY, INFOBLOX_DHCP) sit in the untagged namespace | Set a namespace per site, VPC or collector group at ingestion |
+| `MISSING_INGESTION_LABELS` | MEDIUM | Audit log types (GCP_CLOUDAUDIT, WORKSPACE_ACTIVITY, OKTA, AZURE_AD, CHRONICLE_SOAR_AUDIT, AWS_CLOUDTRAIL) have unlabelled events | Add consistent labels if Data RBAC needs to partition these logs |
+| `INCONSISTENT_TAGGING` | LOW | Two keys differ only by case or `-`/`_` (for example `source` and `Source`) | Pick one key and normalize collectors and feeds |
 
-| Anti-Pattern | Severity | Operational Impact | Recommended Remediation |
-| :--- | :--- | :--- | :--- |
-| **Unbacked Data RBAC Labels** | `HIGH` | Data Access Label references an Ingestion Label or Namespace not present in any live telemetry, causing access rules to never match. | Audit forwarder configuration or correct Data Access Label UDM query predicate. |
-| **Untagged RFC 1918 Network Telemetry** | `HIGH` | Network logs (`PAN_FIREWALL`, `GCP_FIREWALL`, `GCP_DNS`, `GCP_VPC_FLOW`, DHCP) ingested without a namespace cause asset timeline collisions across private IP subnets. | Assign discrete namespaces per VPC, branch site, or collector cluster in feed configuration. |
-| **Inconsistent Label Casing / Naming** | `MEDIUM` | Mixed casing or naming conventions (e.g., `sourceUsecase` vs `use_case_name`) causes fragmented searches and broken detection queries. | Standardize forwarder feed labels to lowercase snake_case. |
-| **Missing Labels on Compliance Logs** | `LOW` | Audit and authentication logs lack environment or tenant tags needed for regulatory scoping (PCI, HIPAA, SOC 2). | Configure collector transforms or forwarder metadata tags. |
+On gus-sdl on 2027-01-02 the analysis raised `MISSING_INGESTION_LABELS` and
+`INCONSISTENT_TAGGING` for `source` / `Source` (the latter on SALESFORCE).
 
----
+Notes:
+- The RFC 1918 finding is a risk signal, not proof of a collision: it fires on volume alone,
+  whether or not sites actually reuse address ranges.
+- Untagged data is expected when a tenant has one address space. Namespaces are only needed
+  where ranges overlap.
 
-## 4. Remediation & Operational Protocol
-
-1. **Regular Autonomous Auditing:** Schedule periodic hygiene evaluations via `@namespace-label-agent` (`ingestion.labels_and_namespaces.analyze`) to identify untagged volume spikes and RFC 1918 risks.
-2. **Pre-Deployment Data RBAC Verification:** Whenever a new Data Access Label is configured, execute `ingestion.rbac_alignment.audit` to confirm that all referenced ingestion labels and namespaces actually exist in indexed telemetry.
-3. **Feed Configuration Standardization:** When standing up new Chronicle forwarders or BindPlane pipelines, explicitly enforce:
-   - Mandatory namespace assignment for any pipeline ingesting private RFC 1918 address telemetry.
-   - Consistent lowercase snake_case ingestion labels for business units, environments, and compliance tags.
+## 5. Practice
+- Before creating or changing a Data Access Label, run `ingestion.rbac_alignment.audit` to
+  confirm every referenced label key and namespace exists in telemetry.
+- When onboarding a feed (`feed.create`, `feed.update` can set namespace and labels) or a
+  Bindplane pipeline, set a namespace for any source with private addresses that may overlap,
+  and use one key convention (for example lowercase snake_case). Feed writes need human
+  approval; only `feed.delete` and `feed.generate_secret` also require a confirm flag.
+- Forwarders are deprecated; do not plan label or namespace changes on them. Move the source
+  to Bindplane or a feed.

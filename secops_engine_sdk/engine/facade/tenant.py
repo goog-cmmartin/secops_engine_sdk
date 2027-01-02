@@ -264,7 +264,7 @@ class TenantMixin:
     @capability(
         capability_id="siem.tenant.get",
         name="Get Tenant Instance Details",
-        description="Retrieves root tenant instance details, active URLs, feature flags, and workforce pool providers.",
+        description="Retrieves the root tenant instance record: state, URLs and feature flags (it does not include identity providers; see identity.iam.bindings).",
         category="siem_settings",
         mcp_tool_name="get_tenant_instance",
         composed=False,

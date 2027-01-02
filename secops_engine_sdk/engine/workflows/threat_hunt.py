@@ -27,7 +27,7 @@ from secops_engine_sdk.engine.workflows.threat_intel import ThreatIntelWorkflows
 DEFAULT_ENVIRONMENT = "Default Environment"  # present on every tenant (system environment)
 CASE_WAIT_S = 120
 POLL_S = 10
-MAX_DAYS = 365
+MAX_DAYS = 30  # the SecOps UI: "30 days is the maximum time window for a hunt" (2027-01-02)
 _OP_RE = re.compile(r"(?:^|/operations/)(th-(\d+))$")
 
 
@@ -124,6 +124,8 @@ class ThreatHuntWorkflow:
                 raise ValueError("start_time and end_time must be timezone-aware.")
             if start >= end:
                 raise ValueError("start_time must be before end_time.")
+            if end - start > timedelta(days=MAX_DAYS):
+                raise ValueError(f"A hunt window is at most {MAX_DAYS} days; got {end - start}.")
             return start, end
         n = int(days)
         if not 1 <= n <= MAX_DAYS:

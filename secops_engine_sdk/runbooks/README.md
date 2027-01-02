@@ -42,6 +42,24 @@ secops runbook run case-ai-triage --case-id 104655
 
 ---
 
+### `threat_intel.daily_emerging_threats_review`
+The TI analyst's morning brief on top of `ti.emerging_threats.assess`:
+1. **Buckets**: new sightings (last 24 hours), new today (published in the last `--days`), ongoing; no state between runs.
+2. **Entities**: matched collections grouped by affected entity.
+3. **Hunt windows**: from the tenant's first sighting (or the publish date when nothing matched) minus 1 day to now, capped at the 30-day hunt limit; dates quoted in the intel are shown, never applied.
+4. **Covering rules**: rule set, precision, enabled, alerting and Content Hub logic visibility for each curated rule, with recommendations.
+5. **Optional actions**: `--hunt` (up to 3 ACT_NOW campaign hunts, each creates a SOAR case) and `--draft-tdo` (up to 2 GAP collections).
+
+#### Execution:
+```bash
+secops runbook run daily-emerging-threats --out brief.md
+
+python3 -m secops_engine_sdk.runbooks.threat_intel.daily_emerging_threats_review --days 3 \
+    --industry "Financial Services" --hunt --environment "Default Environment" --out brief.md
+```
+
+---
+
 ### `operations.weekly_soc_report`
 The SOC Manager's weekly report, built on `soc.metrics`:
 1. **Calendar week**: Monday 00:00 to Monday 00:00 UTC (default the last full week), compared with the week before. Weeks are always UTC so every export lines up.

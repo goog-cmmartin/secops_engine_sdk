@@ -18442,7 +18442,9 @@
       "'curated-detections-health'",
       "'curated_detections_health'",
       "'weekly-soc-report'",
-      "'weekly_soc_report'"
+      "'weekly_soc_report'",
+      "'daily-emerging-threats'",
+      "'daily_emerging_threats_review'"
      ],
      "const": "None",
      "default": "None",
@@ -18555,6 +18557,20 @@
      ],
      "required": false,
      "type": null
+    },
+    {
+     "const": "None",
+     "default": "None",
+     "dest": "days",
+     "help": "daily-emerging-threats: new collections from the last N days (default 1; 3 on Mondays)",
+     "kind": "_StoreAction",
+     "metavar": null,
+     "nargs": null,
+     "option_strings": [
+      "--days"
+     ],
+     "required": false,
+     "type": "int"
     },
     {
      "const": "None",

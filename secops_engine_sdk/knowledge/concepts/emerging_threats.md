@@ -108,7 +108,7 @@ campaign hunt capability.
 ## 8. Threat hunts (`ti.threat_hunt.run`, `ti.threat_hunt.get`)
 A Gemini threat hunt searches the tenant's data for a **campaign** (alias, for example
 CAMP.26.273; the SDK resolves GTI IDs to the alias), **actor**, **malware**, MITRE
-**technique** or **tool** over a time window (default 7 days).
+**technique** or **tool** over a time window (default 7 days, at most 30: the SecOps UI states "30 days is the maximum time window for a hunt"; the early preview allowed 7).
 - It needs a SOAR **environment**, which decides where the result case is created (default
   "Default Environment", a system environment on every tenant), and a **SOAR user** (default
   the caller, and pinned to the caller in the Hunter and TI analyst agent toolsets; resolved by

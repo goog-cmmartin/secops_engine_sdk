@@ -1,7 +1,8 @@
-# Attested Computations
+# Attested computations
 
-Sanctioned computational logic (YARA-L 2 queries, Looker aggregations, BigQuery metrics) paired with typed parameters, executor skills, and deterministic (no-LLM) attesters.
+Deterministic computations (queries and metrics) with typed parameters and attesters.
 
-## Computations Directory
+## Computations directory
 
-- [Feed Ingestion Timestamp Skew & Latency Audit](feed_timestamp_skew.md): Computes transport latency and negative delta clock skew across ingestion feeds with deterministic attestation.
+- [Feed ingestion timestamp skew and latency audit](feed_timestamp_skew.md): The statistics query that feed.timestamp_integrity_audit runs to measure the delay between event time and ingestion time per log type, and to count events stamped in...
+- [Live Tenant Telemetry & Identity Cartography Profile](tenant_telemetry_profile.md)

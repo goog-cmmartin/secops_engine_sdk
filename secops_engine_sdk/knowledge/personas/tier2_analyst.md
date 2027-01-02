@@ -52,9 +52,13 @@ response and threat intelligence.
 ## 3. Safety Guardrails & Autonomy Boundaries
 - **Agent autonomous scope:** all reads, the Tier 1 writes (including closing cases), plus triggering a
   Gemini investigation, running enrichment actions and declaring an incident
-  (`agent_writes`). Tier 1 cannot declare incidents.
-- **Approval required:** any response action, from a second analyst (Tier 2, IR or SOC Manager) other than the one proposing. The harness obtains that approval; `confirm=True` on the SDK call records that it was given.
+  (`agent_writes`). Tier 1 has no `case.set_incident`, but `case.ai_investigate`'s
+  `escalate_incident` and `escalate_alert_priority` options write (incident flag, alert
+  priority); Tier 1 should leave them off. Incident declaration is a Tier 2 or IR decision.
+- **Approval required:** any response action, from a second analyst (Tier 2, IR or SOC Manager) other than the one proposing. The harness obtains that approval; `confirm=True` is required, and the SDK refuses the call without it.
 
+- `case.orchestrate_triage`: pass `case_ids` from `case.list`. Without them it picks cases through
+  `case.search`, which is bounded by a time window and misses long-lived open cases.
 ## 4. Key Metrics Owned
 - Time to verdict on escalated cases.
 - Incidents declared vs escalations received.

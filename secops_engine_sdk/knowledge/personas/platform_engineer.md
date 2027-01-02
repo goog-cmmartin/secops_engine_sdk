@@ -16,11 +16,8 @@ primary_tasks:
 status: stable
 description: SecOps & Cloud Platform Engineer (persona reference in Google SecOps).
 generated:
-  by: process:secops-sdk-v1
-  at: '2026-09-20T00:00:00Z'
-verified:
-- by: human:secops-architect
-  at: '2026-09-21T12:00:00Z'
+  by: jetski/agent
+  at: '2027-01-02T07:00:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-docs
@@ -31,13 +28,13 @@ sources:
 # SecOps & Cloud Platform Engineer
 
 ## 1. Role Mandate & Core Objective
-The Platform Engineer is responsible for the overall operational health, pipeline throughput, search responsiveness, and collector infrastructure across Google SecOps, BindPlane OP, and GCP. The engineer ensures that detection engineers and SOC analysts have an available, high-performing platform.
+The Platform Engineer is responsible for the overall operational health, pipeline throughput, search responsiveness, and collector infrastructure across Google SecOps, Bindplane Server, and GCP. The engineer ensures that detection engineers and SOC analysts have an available, high-performing platform.
 
 **Role model:** sub-persona of the Platform role in `concept.soc_functions_roles` (tenant configuration, identity, GCP). Responsible for telemetry & data management; contributes to detection and detection engineering.
 
 ## 2. Operational Cadence
 - **Daily:** Review ingestion latency trends and failing feeds.
-- **Weekly:** Audit UDM search performance, query failure rates, and collector rollouts.
+- **Weekly:** Run the UDM search canary probe; check SecOps-side ingestion before and after collector rollouts.
 - **Incident-Triggered:** Investigate ingestion stalls, quota breaches, and sudden search degradation.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
@@ -46,5 +43,5 @@ The Platform Engineer is responsible for the overall operational health, pipelin
 
 ## 4. Key Metrics Owned
 - Ingestion Latency (p95 < 2 hours)
-- Search Execution Performance (p95 < 15 seconds, query failure rate < 1%)
-- Feed & Collector Availability (> 99.5% healthy feeds)
+- UDM search responsiveness, from a canary search (`task.platform_engineer.check_udm_search_performance`); the SDK has no tenant-wide search latency or failure-rate telemetry
+- Feed availability (> 99.5% healthy feeds); collector availability (heartbeats, inventory) is not visible to the SDK, only per-collector volume from `gcp_monitoring.time_series`

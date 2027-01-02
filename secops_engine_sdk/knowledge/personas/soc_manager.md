@@ -43,7 +43,7 @@ incident response.
   through `definitions` rather than trusting the built-in SOAR values.
 
 ## 4. Key Metrics Owned
-- MTTD, MTTR, SLA adherence, false positive rate, analyst workload.
+- MTTD, MTTA, MTTC, MTTR, SLA adherence (only where SLA definitions exist), false positive rate, analyst workload.
 
 ## 5. Core SDK capabilities
 `soc.metrics`, `soc.briefing.shift_handover`, `soc.briefing.posture_snapshot`, `case.list`,

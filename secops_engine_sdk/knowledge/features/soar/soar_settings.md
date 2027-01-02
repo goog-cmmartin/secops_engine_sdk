@@ -1,21 +1,22 @@
 ---
 id: feature.soar.soar_settings
-title: SOAR Global Settings & Environments
+title: SOAR settings (users, roles, environments, connectors, SLAs)
 type: feature
 platform: secops_soar
 sdk_capabilities:
+- identity.caller
 - soar.user.search
 - soar.user.get
 - soar.soc_role.list
-- soar.company.get
-- soar.data_retention.get
 - soar.environment.search
 - soar.environment.get
 - soar.environment_group.search
-- soar.remote_agent.search
-- soar.remote_agent.get
+- soar.company.get
+- soar.data_retention.get
 - soar.email_settings.get
 - soar.support_settings.get
+- soar.remote_agent.search
+- soar.remote_agent.get
 - soar.network.search
 - soar.network.get
 - soar.domain.search
@@ -35,210 +36,109 @@ sdk_capabilities:
 - soar.webhook.search
 - soar.webhook.get
 mcp_tools:
+- get_caller_identity
+- search_soar_users
+- get_soar_user
+- list_soc_roles
+- search_environments
+- get_environment
+- search_environment_groups
 - get_company_settings
 - get_data_retention_settings
 - get_email_settings
-- get_email_template
-- get_entities_blocklist
-- get_environment
-- get_remote_agent
-- get_request_template
-- get_sla_definition
-- get_soar_custom_list
-- get_soar_domain
-- get_soar_ingestion_connector
-- get_soar_network
-- get_soar_user
-- get_soar_webhook
 - get_support_settings
-- list_soc_roles
-- search_email_templates
-- search_entities_blocklists
-- search_environment_groups
-- search_environments
 - search_remote_agents
-- search_request_templates
-- search_sla_definitions
-- search_soar_custom_lists
-- search_soar_domains
-- search_soar_ingestion_connectors
+- get_remote_agent
 - search_soar_networks
-- search_soar_users
+- get_soar_network
+- search_soar_domains
+- get_soar_domain
+- search_soar_custom_lists
+- get_soar_custom_list
+- search_email_templates
+- get_email_template
+- search_entities_blocklists
+- get_entities_blocklist
+- search_sla_definitions
+- get_sla_definition
+- search_request_templates
+- get_request_template
+- search_soar_ingestion_connectors
+- get_soar_ingestion_connector
 - search_soar_webhooks
+- get_soar_webhook
+related_concepts:
+- concept.soar_case_lifecycle
+- concept.soc_metrics
 status: stable
-description: SOAR Global Settings & Environments (feature reference in Google SecOps).
+description: Read-only view of SOAR tenant settings - caller identity, users, SOC roles,
+  environments, networks and domains, lists, SLAs, ingestion connectors and webhooks.
 generated:
-  by: process:secops-sdk-v1
-  at: '2026-09-20T00:00:00Z'
-verified:
-- by: human:secops-architect
-  at: '2026-09-21T12:00:00Z'
-stale_after: '2027-01-01T00:00:00Z'
+  by: jetski/agent
+  at: '2027-01-02T06:45:00Z'
+stale_after: '2027-07-01T00:00:00Z'
 sources:
-- id: google-secops-docs
-  resource: https://cloud.google.com/chronicle/docs
-  title: Google SecOps Official Documentation
+- id: google-secops-cases-overview
+  resource: https://cloud.google.com/chronicle/docs/soar/investigate/working-with-cases/cases-overview
+  title: Cases overview (Google SecOps documentation)
+- id: google-secops-configure-integrations
+  resource: https://cloud.google.com/chronicle/docs/soar/respond/integrations-setup/configure-integrations
+  title: Configure integrations (Google SecOps documentation)
+- id: sdk-capabilities
+  resource: docs/CAPABILITIES.md
+  title: SDK capability catalogue (soar_settings domain, 31 queries)
 ---
 
-# SOAR Global Settings & Environments
+# SOAR settings
 
-## 1. Feature Purpose & Scope
-Provides programmatic operational access to SOAR Global Settings & Environments within secops_soar.
+## 1. Purpose and scope
+The `soar_settings` domain has 31 read-only queries and no writes. Agents use it to resolve
+who they act as, which roles and environments exist, and how alerts enter SOAR. Changes go
+through the SecOps UI.
 
-## 2. Capabilities & SDK Workflows
-### `soar.user.search`
-- **Description:** Discovers and filters SOAR users and external identity profiles.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_soar_users`
+## 2. Identity, users and roles
+- `identity.caller`: resolves the verified Application Default Credentials email (or a given
+  email or GUID) to its SOAR user: the GUID that case assignment and threat hunts expect,
+  full name, SOC roles and environment access. Cached per engine. Use it for "my cases" and
+  "assign to me".
+- `soar.user.search` / `.get`: users with roles, permission groups and environment access.
+- `soar.soc_role.list`: SOC roles and which other roles each can access. Role names are the
+  `@Role` values `case.assign` accepts.
 
-### `soar.user.get`
-- **Description:** Retrieves deep profile details of a single SOAR user including roles, permission groups, and environment access.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_soar_user`
+On gus-sdl on 2027-01-02, the caller resolved with `source=adc` to a SOAR user with SOC role 1
+and all environments. The SOC roles were Incident Response, Automation Triage, CISO,
+SocManager, Tier3, Tier2, Tier1 and Administrator.
 
-### `soar.soc_role.list`
-- **Description:** Lists configured SOC roles and workflow assignment access hierarchy.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `list_soc_roles`
+## 3. Environments and tenant scope
+- `soar.environment.search` / `.get`: environments (aliases, retention, weight).
+  `soar.environment_group.search`: environment groups.
+- `soar.network.*` and `soar.domain.*`: internal CIDR ranges and approved domains per
+  environment, used to tell internal from external entities.
+- `soar.data_retention.get`, `soar.company.get`, `soar.support_settings.get`,
+  `soar.email_settings.get`: tenant-wide settings.
 
-### `soar.company.get`
-- **Description:** Retrieves tenant branding, report customizations, and system email settings.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_company_settings`
+On gus-sdl on 2027-01-02: 11 environments (including Cymbal Bank, Cymbal Group HQ, LogStory,
+Demoverse and Default Environment), no environment groups, one network ("Cymbal Network").
+Domains, company, support and email settings were not checked live.
 
-### `soar.data_retention.get`
-- **Description:** Retrieves SOAR data retention configuration and per-environment policy settings.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_data_retention_settings`
+## 4. Case inputs and automation support
+- `soar.ingestion_connector.search` / `.get`: connector instances that create SOAR alerts
+  (integration, environment, enabled, interval). gus-sdl had one on 2027-01-02: "Google
+  Chronicle - Chronicle Alerts Connector 1" in Default Environment, enabled, every 10 s.
+- `soar.webhook.search` / `.get`: event ingestion webhooks. gus-sdl had one ("Demoverse
+  AdHoc Webhook").
+- `soar.sla_definition.search` / `.get`: SLA rules by stage and priority. gus-sdl had none on
+  2027-01-02, so SLA-based prioritisation can't be verified there; `soc.metrics` reports
+  whether SLA definitions exist.
+- `soar.custom_list.*`, `soar.entities_blocklist.*`, `soar.email_template.*`,
+  `soar.request_template.*`: lists used by playbooks, entity extraction exclusions, email
+  templates and manual case request forms. gus-sdl had one custom list and no blocklist
+  entries; templates were not checked.
+- `soar.remote_agent.search` / `.get`: remote agents. gus-sdl had none. `.get` returns
+  certificates and installer links: don't copy them into comments or documents.
 
-### `soar.environment.search`
-- **Description:** Discovers and filters multi-tenancy environment boundaries within the SOAR tenant.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_environments`
-
-### `soar.environment.get`
-- **Description:** Retrieves deep configuration details of a single multi-tenancy environment.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_environment`
-
-### `soar.environment_group.search`
-- **Description:** Discovers and lists logical groupings of multi-tenancy environments.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_environment_groups`
-
-### `soar.remote_agent.search`
-- **Description:** Discovers and filters remote execution agents, bindings, and active health states.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_remote_agents`
-
-### `soar.remote_agent.get`
-- **Description:** Retrieves deep configuration of a remote agent including certificates and installer links.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_remote_agent`
-
-### `soar.email_settings.get`
-- **Description:** Retrieves composite email transport configuration combining custom SMTP and Google defaults.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_email_settings`
-
-### `soar.support_settings.get`
-- **Description:** Retrieves Google Support access delegation parameters including roles, environments, and expiry.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_support_settings`
-
-### `soar.network.search`
-- **Description:** Discovers and filters customer-defined CIDR network address ranges and environment mappings.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_soar_networks`
-
-### `soar.network.get`
-- **Description:** Retrieves complete configuration for a single customer-defined CIDR network.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_soar_network`
-
-### `soar.domain.search`
-- **Description:** Discovers and filters customer-approved domain names and environment mappings.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_soar_domains`
-
-### `soar.domain.get`
-- **Description:** Retrieves complete configuration for a single approved customer domain.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_soar_domain`
-
-### `soar.custom_list.search`
-- **Description:** Discovers and filters SOAR custom key-value style retention lists by query, category, and environment.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_soar_custom_lists`
-
-### `soar.custom_list.get`
-- **Description:** Retrieves complete configuration for a single SOAR custom list record.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_soar_custom_list`
-
-### `soar.email_template.search`
-- **Description:** Discovers and filters plain text and HTML email templates used in SOAR playbooks.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_email_templates`
-
-### `soar.email_template.get`
-- **Description:** Retrieves complete email template definition including markup and body content.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_email_template`
-
-### `soar.entities_blocklist.search`
-- **Description:** Discovers and filters entity extraction noise-reduction blocklists.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_entities_blocklists`
-
-### `soar.entities_blocklist.get`
-- **Description:** Retrieves complete configuration for a single entity blocklist entry.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_entities_blocklist`
-
-### `soar.sla_definition.search`
-- **Description:** Discovers and filters Service Level Agreement definitions across stages and priorities.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_sla_definitions`
-
-### `soar.sla_definition.get`
-- **Description:** Retrieves complete SLA parameters for a single SLA rule.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_sla_definition`
-
-### `soar.request_template.search`
-- **Description:** Discovers and filters SOAR manual case request form templates.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_request_templates`
-
-### `soar.request_template.get`
-- **Description:** Retrieves complete form field definitions and options for a single request template.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_request_template`
-
-### `soar.ingestion_connector.search`
-- **Description:** Discovers and filters configured SOAR ingestion connector instances across integrations.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_soar_ingestion_connectors`
-
-### `soar.ingestion_connector.get`
-- **Description:** Retrieves complete configuration for a single SOAR ingestion connector instance.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_soar_ingestion_connector`
-
-### `soar.webhook.search`
-- **Description:** Discovers and filters configured SOAR event ingestion webhooks.
-- **Kind:** `query` | **Cardinality:** `unbounded`
-- **MCP Tool:** `search_soar_webhooks`
-
-### `soar.webhook.get`
-- **Description:** Retrieves complete configuration and schema mapping for a single SOAR event ingestion webhook.
-- **Kind:** `query` | **Cardinality:** `single`
-- **MCP Tool:** `get_soar_webhook`
-
-## 3. Operational Invariants & Constraints
-- All queries returning unbounded collections require explicit filtering.
-- Mutation capabilities must specify non-empty payloads and valid target IDs.
-
-## 4. Telemetry & Observable Health Indicators
-- Correlate changes against Native Dashboards and Health Hub.
+## 5. Constraints
+- All `.search` capabilities are unbounded and need a filter when called through an agent
+  toolset (docs/CAPABILITIES.md cardinality legend).
+- Settings reads can include contact details and mail server configuration. Quote only what
+  the task needs.

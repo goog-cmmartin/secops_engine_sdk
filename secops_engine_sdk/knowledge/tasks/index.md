@@ -1,24 +1,26 @@
-# Tasks & Runbooks
+# Tasks and runbooks
 
-Step-by-step executable runbooks, quantitative evaluation thresholds, and remediation procedures for autonomous agents and human operators.
+Step-by-step procedures for agents and analysts, built on SDK capabilities, with the limits verified on a live tenant.
 
-## Detection Engineering Runbooks
+## Detection engineer
 
-- [Audit SOAR Playbook Decay](detection_engineer/audit_soar_playbook_decay.md): Deprecated action blocks, broken integration connectors, and failed execution runs.
-- [Review Rule Health](detection_engineer/review_rule_health.md): Audit YARA-L 2 rule execution latency, memory footprint, and false positive rates.
+- [Audit MITRE ATT&CK coverage and gaps](detection_engineer/audit_mitre_coverage.md): Score the tenant's custom and curated rules against a MITRE ATT&CK threat profile, confirm that covering rules are actually enabled, and route visibility gaps,...
+- [Audit SOAR playbook resilience and decay](detection_engineer/audit_soar_playbook_decay.md): Score SOAR playbooks and blocks for static resilience (15 rules, 100 points) and 30-day run failures with playbook.decay_audit, and route the findings to the playbook...
+- [Review detection rule health and curated deployment posture](detection_engineer/review_rule_health.md): Find custom rules that are paused, throttled, erroring or slow with rule.audit_health, fix them with approval and test with a retrohunt, and check the curated rule...
 
-## Ingestion Engineering Runbooks
+## Ingestion specialist
 
-- [Audit Feed Health](ingestion_specialist/audit_feed_health.md): Ingestion pipeline latency, timestamp skew anomalies, and parser CBN error triage.
-- [Manage BindPlane Rollout](ingestion_specialist/manage_bindplane_rollout.md): Staged configuration deployment, agent fleet health checks, and rollback safety.
+- [Audit feed health and ingestion delay](ingestion_specialist/audit_feed_health.md): Find feeds that are failing, silent or delayed, separate real problems from disabled feeds and replayed data, and hand failures to the feed owner with evidence.
+- [Check SecOps ingestion before and after a Bindplane rollout](ingestion_specialist/manage_bindplane_rollout.md): Take a SecOps-side baseline before a Bindplane configuration rollout, compare after it, and tell the rollout owner whether to continue or pause.
+- [Search raw logs and diagnose unparsed telemetry](ingestion_specialist/search_raw_logs.md): Find raw or unparsed logs for a source, validate the raw log query first, and work out why the parser drops them.
 
-## Platform Engineering Runbooks
+## Platform engineer
 
-- [Audit Identity & Access](platform_engineer/audit_identity_access.md): Workforce identity federation, IAM role bindings, and privilege drift.
-- [Audit Tenant Configuration Posture](platform_engineer/audit_tenant_configuration_posture.md): Chronicle settings, data RBAC scope policies, and retention compliance.
-- [Check UDM Search Performance](platform_engineer/check_udm_search_performance.md): Query partition pruning, scan quotas, and index latency benchmarks.
-- [Monitor Chronicle GCP Telemetry](platform_engineer/monitor_chronicle_gcp_telemetry.md): Cloud Logging sinks, Pub/Sub export queues, and forwarding errors.
+- [Audit SecOps IAM access and Data RBAC assignments](platform_engineer/audit_identity_access.md): Review who holds SecOps admin and data access on the project - predefined and custom roles, workforce pool principals, Data RBAC scopes and SOAR environment bindings...
+- [Audit tenant configuration posture and drift](platform_engineer/audit_tenant_configuration_posture.md): Snapshot the tenant's SIEM and SOAR configuration with tenant.posture.audit, compare it with the last approved baseline, and escalate security-relevant drift such as...
+- [Check UDM search performance and errors with a canary probe](platform_engineer/check_udm_search_performance.md): Measure whether UDM search works and how long it takes by running a small fixed search, since the SDK has no tenant-wide search latency or failure-rate telemetry.
+- [Monitor Chronicle ingestion and API health in Cloud Monitoring and Cloud Logging](platform_engineer/monitor_chronicle_gcp_telemetry.md): Check Chronicle ingestion volume per log type, parser outcomes and SecOps API error rates in Cloud Monitoring, then look for matching errors in Cloud Logging.
 
-## Tier 1 Analyst Runbooks
+## Tier 1 analyst
 
-- [Triage High Priority Cases](tier1_analyst/triage_high_priority_cases.md): SLA triage, alert grouping, threat enrichment, and incident assignment.
+- [Triage open Critical and High cases](tier1_analyst/triage_high_priority_cases.md): Work the queue of open Critical and High cases - triage each with the SDK's verdict and the Gemini investigation, close benign ones with a validated reason and root...

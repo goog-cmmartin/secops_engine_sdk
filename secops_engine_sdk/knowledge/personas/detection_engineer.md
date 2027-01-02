@@ -13,11 +13,8 @@ primary_tasks:
 status: stable
 description: SecOps Detection Engineer (persona reference in Google SecOps).
 generated:
-  by: process:secops-sdk-v1
-  at: '2026-09-20T00:00:00Z'
-verified:
-- by: human:secops-architect
-  at: '2026-09-21T12:00:00Z'
+  by: jetski/agent
+  at: '2027-01-02T07:00:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-docs
@@ -34,7 +31,7 @@ The Detection Engineer builds, tests, deploys, and tunes YARA-L detection rules.
 
 ## 2. Operational Cadence
 - **Daily:** Review `rule.audit_health` execution issues (PAUSED first: a silent detection gap; then LIMITED, TIMEOUT, ERROR) and alert volume spikes.
-- **Weekly:** Audit rule health, zero-match rules, and curated detection pack drift.
+- **Weekly:** Audit rule health (execution state, zero-match rules) and curated rule set deployments and noisy rules. The SDK has no feed of curated content changes.
 - **Weekly:** Audit SOAR playbook resilience and execution failures.
 
 ## 3. Safety Guardrails & Autonomy Boundaries

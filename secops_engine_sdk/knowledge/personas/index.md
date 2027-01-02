@@ -9,7 +9,7 @@ Roles and responsibilities follow the canonical model in
 ### Reactive
 - [Tier 1 SOC Analyst](tier1_analyst.md): Triages the case queue and decides what is real.
 - [Tier 2 SOC Analyst](tier2_analyst.md): Investigates escalations in depth and decides on incident declaration.
-- [Incident Responder](incident_responder.md): Owns declared incidents; proposes containment for SOC Manager approval.
+- [Incident Responder](incident_responder.md): Owns declared incidents; proposes containment for approval by a second analyst (Tier 2, IR or SOC Manager).
 
 ### Proactive
 - [Threat Hunter](threat_hunter.md): Finds threats no rule caught.

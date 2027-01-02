@@ -44,7 +44,7 @@ investigation; contributes to detection (flags noisy or missed detections), thre
 intelligence and detection engineering (feedback on rule usefulness).
 
 ## 2. Operational Cadence
-- **Continuous:** triage new and unassigned Critical/High cases; watch SLA countdowns.
+- **Continuous:** triage new and unassigned Critical/High cases (`task.tier1_analyst.triage_high_priority_cases`).
 - **Per case:** read the alert and its events, check related cases and any Gemini
   investigation verdict, close benign cases with reason and root cause, escalate the rest.
 
@@ -53,11 +53,17 @@ intelligence and detection engineering (feedback on rule usefulness).
   generating the Gemini case summary and alert recommendation, triage comments and stage
   updates, assignment, attaching correlated evidence, and closing cases (with the
   closure reason and root cause validated against the tenant, a confirmation gate above
-  10 cases, and state read back afterwards). `case.reopen` undoes a mistaken closure. `build_persona_toolset(engine,
+  10 cases, and state read back afterwards). `case.reopen` restores only the status of a
+  mistakenly closed case and its alerts; the assignee set at close is kept and the playbook does
+  not resume. Tier 1 has no `case.set_incident`; leave `case.ai_investigate`'s
+  `escalate_incident` and `escalate_alert_priority` options off, since they write the incident
+  flag and alert priority. Declaring an incident is a Tier 2 or IR decision. `build_persona_toolset(engine,
   "tier1_analyst")` builds exactly this toolset.
 - **Approval required:** any response action (remediation, containment, manual actions).
   `dry_run=True` on the AI investigation makes no writes.
 
+- `case.orchestrate_triage`: pass `case_ids` from `case.list`. Without them it picks cases through
+  `case.search`, which is bounded by a time window and misses long-lived open cases.
 ## 4. Key Metrics Owned
 - Time to triage (case created → first analyst action).
 - Escalation accuracy (escalated cases confirmed real by Tier 2).

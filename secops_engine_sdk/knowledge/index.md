@@ -9,7 +9,7 @@ This bundle contains the operational mental models, platform capability contract
 ## Sections
 
 - [Concepts](concepts/index.md): Foundational schemas, UDM lifecycle, ingestion latency topology, and detection pipelines.
-- [Features](features/index.md): System capabilities, API bindings, Looker dashboards, and SDK workflow primitives.
+- [Features](features/index.md): What each SecOps, GCP and BindPlane area offers and which SDK capabilities cover it.
 - [Personas](personas/index.md): Operational agent personas, mandates, authority tiers, and assigned procedures.
 - [Tasks](tasks/index.md): Executable operational runbooks, evaluation thresholds, and remediation workflows.
 - [Computations](computations/index.md): Sanctioned, deterministic Attested Computations (YARA-L 2 queries and metrics).

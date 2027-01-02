@@ -527,7 +527,9 @@ class CasesMixin:
         mcp_tool_name="create_manual_case",
         composed=True,
         uses=("identity.caller", "case.evidence.attach"),
-        side_effects=["create_case", "attaches_case_evidence"],
+        # Evidence goes only onto the case this call creates; attaching to existing cases is
+        # case.evidence.attach's write ("attaches_case_evidence").
+        side_effects=["create_case", "attaches_new_case_evidence"],
         kind="workflow",
         evidence_path="evidence/case/create_manual",
     )

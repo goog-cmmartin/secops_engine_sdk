@@ -247,7 +247,7 @@
    "output_schema": null,
    "side_effects": [
     "create_case",
-    "attaches_case_evidence"
+    "attaches_new_case_evidence"
    ],
    "uses": [
     "identity.caller",
@@ -6845,7 +6845,7 @@
    "output_schema": null,
    "side_effects": [
     "create_case",
-    "attaches_case_evidence"
+    "attaches_new_case_evidence"
    ],
    "uses": [
     "identity.caller",

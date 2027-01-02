@@ -40,5 +40,20 @@ class CreateManualCaseTest(unittest.TestCase):
         self.assertIn("first 100 of 150", r.notes[0])
 
 
+class ManualCasePersonaTest(unittest.TestCase):
+    def test_hunter_and_detection_engineer_can_open_cases(self):
+        from scripts.validate_knowledge import build_registry
+        from secops_engine_sdk.engine.agent_tools import load_persona_agent_writes, load_persona_pinned_params
+
+        for persona in ("threat_hunter", "detection_engineer"):
+            self.assertIn("case.create_manual", load_persona_agent_writes(persona))
+            # attaching to existing cases stays an approval
+            self.assertEqual(load_persona_pinned_params(persona)["rule.curated_copy.retrohunt"], {"attach_to_case": None})
+        cap = build_registry().get("case.create_manual")
+        # evidence only goes onto the case the call creates, so it is not case.evidence.attach's write
+        self.assertIn("attaches_new_case_evidence", cap.side_effects)
+        self.assertNotIn("attaches_case_evidence", cap.side_effects)
+
+
 if __name__ == "__main__":
     unittest.main()

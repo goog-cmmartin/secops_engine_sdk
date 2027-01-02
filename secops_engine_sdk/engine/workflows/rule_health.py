@@ -489,6 +489,7 @@ class AuditRuleHealthWorkflow:
             logger.warning(msg)
             telemetry_errors.append(msg)
             overview_dash = None
+        found: Set[str] = set()
         if overview_dash is not None:
             for chart in overview_dash.charts:
                 q_name = chart.query_name or chart.raw.get("chartDatasource", {}).get("dashboardQuery")
@@ -496,6 +497,7 @@ class AuditRuleHealthWorkflow:
                     continue
                 c_name = (chart.display_name or "").lower()
                 if "least 10 active rules" in c_name:
+                    found.add("least 10 active rules")
                     res = run(chart.display_name, q_name)
                     if res is not None:
                         telemetry["overview_available"] = True
@@ -539,6 +541,7 @@ class AuditRuleHealthWorkflow:
                     continue
                 c_name = (chart.display_name or "").lower()
                 if "per-detection latency" in c_name or "latency numbers" in c_name:
+                    found.add("latency")
                     res = run(chart.display_name, q_name)
                     if res is None:
                         continue
@@ -559,4 +562,12 @@ class AuditRuleHealthWorkflow:
                             "detect_id": row.get("detect_id", ""),
                         }
 
+        # A renamed chart is skipped above without an error; say so, because SILENT_DECAY and
+        # HIGH_LATENCY depend on these two charts.
+        if overview_dash is not None and "least 10 active rules" not in found:
+            telemetry_errors.append("Rule Detections Overview has no 'Least 10 active rules' chart: SILENT_DECAY "
+                                    "cannot be evaluated (least-active set is empty).")
+        if obs_dash is not None and "latency" not in found:
+            telemetry_errors.append("Rule Observability has no per-detection latency chart: HIGH_LATENCY cannot be "
+                                    "evaluated (no latencies).")
         return telemetry

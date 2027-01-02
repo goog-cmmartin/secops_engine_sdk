@@ -82,6 +82,22 @@ CHRONICLE_INGESTION_METRICS = (
     "normalizer/log/record_count",
 )
 LOG_TYPE_GROUP_FIELD = "resource.label.log_type"
+# Collector agent (Bindplane / Google SecOps agent) metrics, from metricDescriptors on a live
+# tenant (2027-01-02): GAUGE metrics are averaged, DELTA metrics summed.
+CHRONICLE_AGENT_METRICS = {
+    "agent/process_uptime": "GAUGE",
+    "agent/memory_used": "GAUGE",
+    "agent/cpu_seconds": "GAUGE",
+    "agent/exporter_queue_size": "GAUGE",
+    "agent/exporter_queue_capacity": "GAUGE",
+    "agent/exporter_accepted_spans_count": "DELTA",
+    "agent/exporter_refused_spans_count": "DELTA",
+    "agent/processor_accepted_spans_count": "DELTA",
+    "agent/processor_refused_spans_count": "DELTA",
+    "agent/receiver_accepted_spans_count": "DELTA",
+    "agent/receiver_refused_spans_count": "DELTA",
+}
+COLLECTOR_GROUP_FIELD = "resource.label.collector_id"
 ALL_LOG_TYPES_KEY = "ALL"
 _MAX_MONITORING_PAGES = 100
 _LOG_TYPE_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
@@ -215,24 +231,22 @@ class GcpMonitoringQueryWorkflow:
         per_series_aligner: str = "ALIGN_SUM",
         project_id: Optional[str] = None,
     ) -> GcpMonitoringQueryResult:
-        """Queries Chronicle log ingestion count and volume metrics (legacy filter).
+        """Chronicle ingested record count, summed per log type (one page of up to 1000 series).
 
-        Legacy: the ``starts_with`` filter matches several metric types, which the
-        live Cloud Monitoring API rejects with HTTP 400, and ``log_type`` is a
-        resource label, not a metric label. Use ``query_chronicle_ingestion_series``
-        (what ``SecOpsEngine.get_chronicle_ingestion_metrics`` calls).
+        Uses the exact metric ``ingestion/log/record_count`` and the resource label
+        ``log_type``: a ``starts_with`` filter matching several metric types is rejected by
+        Cloud Monitoring with HTTP 400. ``query_chronicle_ingestion_series`` (what
+        ``SecOpsEngine.get_chronicle_ingestion_metrics`` calls) also pages and parses.
         """
-        filter_parts = ['metric.type = starts_with("chronicle.googleapis.com/")']
-        if log_type:
-            filter_parts.append(f'metric.label.log_type = "{log_type}"')
-
-        combined_filter = " AND ".join(filter_parts)
         return self.execute(
-            filter_str=combined_filter,
+            filter_str=build_chronicle_ingestion_filter("ingestion/log/record_count", [log_type] if log_type else None),
             hours=hours,
             project_id=project_id,
             alignment_period=alignment_period,
             per_series_aligner=per_series_aligner,
+            cross_series_reducer="REDUCE_SUM",
+            group_by_fields=[LOG_TYPE_GROUP_FIELD],
+            page_size=1000,
         )
 
     def query_chronicle_ingestion_series(
@@ -318,19 +332,24 @@ class GcpMonitoringQueryWorkflow:
         alignment_period: str = "3600s",
         per_series_aligner: str = "ALIGN_SUM",
         project_id: Optional[str] = None,
+        group_by_log_type: bool = False,
     ) -> GcpMonitoringQueryResult:
-        """Queries Chronicle normalizer and parser throughput metrics."""
-        filter_parts = ['metric.type = starts_with("chronicle.googleapis.com/normalizer")']
-        if log_type:
-            filter_parts.append(f'metric.label.log_type = "{log_type}"')
+        """Chronicle normalizer (parser) outcomes: record counts summed per ``state``.
 
-        combined_filter = " AND ".join(filter_parts)
+        ``state`` is parsed, dropped or failed_parsing (seen on a live tenant). Uses the exact
+        metric ``normalizer/log/record_count`` and the resource label ``log_type``;
+        ``group_by_log_type`` adds a per-log-type split. One page of up to 1000 series.
+        """
+        groups = ["metric.label.state"] + ([LOG_TYPE_GROUP_FIELD] if group_by_log_type else [])
         return self.execute(
-            filter_str=combined_filter,
+            filter_str=build_chronicle_ingestion_filter("normalizer/log/record_count", [log_type] if log_type else None),
             hours=hours,
             project_id=project_id,
             alignment_period=alignment_period,
             per_series_aligner=per_series_aligner,
+            cross_series_reducer="REDUCE_SUM",
+            group_by_fields=groups,
+            page_size=1000,
         )
 
     def query_chronicle_api_metrics(
@@ -340,8 +359,13 @@ class GcpMonitoringQueryWorkflow:
         per_series_aligner: str = "ALIGN_RATE",
         cross_series_reducer: str = "REDUCE_SUM",
         project_id: Optional[str] = None,
+        group_by_response_class: bool = False,
     ) -> GcpMonitoringQueryResult:
-        """Queries Chronicle API consumption and request rate metrics (serviceruntime)."""
+        """SecOps API requests (serviceruntime ``api/request_count`` for chronicle.googleapis.com).
+
+        ``ALIGN_RATE`` (default) gives requests per second; ``ALIGN_SUM`` gives request counts
+        per alignment period. ``group_by_response_class`` splits by 2xx/4xx/5xx.
+        """
         combined_filter = (
             'metric.type = "serviceruntime.googleapis.com/api/request_count" '
             'AND resource.type = "consumed_api" '
@@ -354,21 +378,39 @@ class GcpMonitoringQueryWorkflow:
             alignment_period=alignment_period,
             per_series_aligner=per_series_aligner,
             cross_series_reducer=cross_series_reducer,
+            group_by_fields=["metric.label.response_code_class"] if group_by_response_class else None,
+            page_size=1000,
         )
 
     def query_chronicle_agent_metrics(
         self,
         hours: int = 24,
         alignment_period: str = "300s",
-        per_series_aligner: str = "ALIGN_MEAN",
+        per_series_aligner: Optional[str] = None,
         project_id: Optional[str] = None,
+        metric: str = "agent/process_uptime",
+        group_by_collector: bool = True,
     ) -> GcpMonitoringQueryResult:
-        """Queries Chronicle forwarder agent queue size, capacity, and CPU consumption."""
-        combined_filter = 'metric.type = starts_with("chronicle.googleapis.com/agent/")'
+        """One collector agent metric (Bindplane / SecOps agent), per collector by default.
+
+        ``metric`` is one of ``CHRONICLE_AGENT_METRICS`` (exact metric types; a ``starts_with``
+        filter over several types is rejected with HTTP 400). GAUGE metrics default to
+        ``ALIGN_MEAN`` and DELTA metrics to ``ALIGN_SUM``.
+        """
+        short = (metric or "").strip()
+        if short.startswith(CHRONICLE_METRIC_PREFIX):
+            short = short[len(CHRONICLE_METRIC_PREFIX):]
+        kind = CHRONICLE_AGENT_METRICS.get(short)
+        if kind is None:
+            raise ValueError(f"Unsupported agent metric '{metric}'. Allowed: {', '.join(CHRONICLE_AGENT_METRICS)}.")
+        aligner = per_series_aligner or ("ALIGN_MEAN" if kind == "GAUGE" else "ALIGN_SUM")
         return self.execute(
-            filter_str=combined_filter,
+            filter_str=f'metric.type = "{CHRONICLE_METRIC_PREFIX}{short}"',
             hours=hours,
             project_id=project_id,
             alignment_period=alignment_period,
-            per_series_aligner=per_series_aligner,
+            per_series_aligner=aligner,
+            cross_series_reducer=("REDUCE_MEAN" if kind == "GAUGE" else "REDUCE_SUM") if group_by_collector else None,
+            group_by_fields=[COLLECTOR_GROUP_FIELD] if group_by_collector else None,
+            page_size=1000,
         )

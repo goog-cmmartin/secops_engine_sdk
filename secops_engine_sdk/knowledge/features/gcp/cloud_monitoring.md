@@ -15,7 +15,7 @@ description: Query Cloud Monitoring time series for Chronicle ingestion volume, 
   the live API accepts.
 generated:
   by: jetski/agent
-  at: '2027-01-02T06:28:35Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-health-metrics
@@ -48,12 +48,18 @@ parsing failures and SecOps API errors. Uses Application Default Credentials, so
   or `normalizer/log/record_count`, filters on resource type
   `chronicle.googleapis.com/Collector`, aligns with `ALIGN_SUM`, groups by
   `resource.label.log_type` and follows all pages.
-- `get_chronicle_api_metrics(hours=24)`: `serviceruntime.googleapis.com/api/request_count` for
-  service `chronicle.googleapis.com`, reduced to one series. It aligns with `ALIGN_RATE`, so
-  values are per-second rates, not request counts; the aligner is not exposed. For counts or
-  error classes, call `query_cloud_monitoring` yourself with `alignment_period="3600s"`,
-  `per_series_aligner="ALIGN_SUM"`, `cross_series_reducer="REDUCE_SUM"` and
-  `group_by_fields=["metric.label.response_code_class"]`.
+- `get_chronicle_normalizer_metrics(hours=24, log_type=None, group_by_log_type=False)`: parser
+  outcomes from `normalizer/log/record_count`, summed per `state` (parsed, dropped,
+  failed_parsing), optionally per log type.
+- `get_chronicle_api_metrics(hours=24, as_counts=False, group_by_response_class=False)`:
+  `serviceruntime.googleapis.com/api/request_count` for service `chronicle.googleapis.com`.
+  Per-second rates by default; `as_counts=True` gives request counts per alignment period, and
+  `group_by_response_class=True` splits 2xx, 4xx and 5xx.
+- `get_chronicle_agent_metrics(metric="agent/process_uptime", hours=24, group_by_collector=True)`:
+  one collector agent metric (Bindplane / SecOps collection agent) per `collector_id`. Allowed:
+  `agent/process_uptime`, `memory_used`, `cpu_seconds`, `exporter_queue_size`,
+  `exporter_queue_capacity`, and the accepted and refused span counts for exporter, processor
+  and receiver. GAUGE metrics are averaged, DELTA metrics summed.
 
 ## 3. Filter rules (checked live)
 - A filter must match **exactly one** metric type. `metric.type = starts_with("chronicle.googleapis.com/...")`
@@ -63,9 +69,12 @@ parsing failures and SecOps API errors. Uses Application Default Credentials, so
   `metric.label.log_type`.
 - `normalizer/log/record_count` has a metric label `state` with values `parsed`, `dropped` and
   `failed_parsing` (seen on gus-sdl). Group by `metric.label.state` to get parse failure rates.
-- Do not use `get_chronicle_normalizer_metrics`: it sends a `starts_with` filter and fails with
-  HTTP 400 on the live API. The same applies to the workflow helper for
-  `chronicle.googleapis.com/agent/` metrics.
+- The SDK's Chronicle helpers all use exact metric types (fixed on 2027-01-02; before that the
+  normalizer, agent and legacy ingestion helpers sent `starts_with` filters and got HTTP 400).
+- Metric types on gus-sdl (metricDescriptors, 2027-01-02) also include `forwarder/last_heartbeat`,
+  `ingestion/log/quota_rejected_bytes_count`, `ingestion/quota_limit`, per-source `is_unhealthy`
+  gauges and `log_processing_pipeline/*`; query them with `query_cloud_monitoring` and one exact
+  type.
 
 ## 4. On gus-sdl (2027-01-02, last 24 hours)
 - `ingestion/log/record_count` returned 59 log types. The largest were BRO_JSON (about 35.8
@@ -74,5 +83,6 @@ parsing failures and SecOps API errors. Uses Application Default Credentials, so
   failed_parsing.
 - SecOps API requests by response class: 85,169 2xx, 1,438 4xx, 58 5xx (about 1.7% 4xx).
 
-Forwarder or BindPlane agent metrics (`chronicle.googleapis.com/agent/...`): unverified. The SDK
-has no working single-metric query for them, and no metric names were confirmed on gus-sdl.
+- Collector agents: `agent/process_uptime` reported 100 collector IDs in the last hour
+  (`collection_agent/<uuid>`); `agent/exporter_refused_spans_count` was 0 for the 3 agents that
+  report it. `forwarder/*` metrics had no series (no data from forwarders).

@@ -22,7 +22,7 @@ description: Check Chronicle ingestion volume per log type, parser outcomes and 
   error rates in Cloud Monitoring, then look for matching errors in Cloud Logging.
 generated:
   by: jetski/agent
-  at: '2027-01-02T06:28:35Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-health-metrics
@@ -90,8 +90,8 @@ Do not use `starts_with(...)` in Logging filters; the API rejects right-hand sid
 - Parser failures: hand to the detection or parser owner with the log type and counts.
 - Sustained 5xx or 429 on the SecOps API: tell the platform administrator; 429s may need a quota
   increase.
-- The SDK cannot check forwarder or BindPlane agent metrics in Cloud Monitoring (no working
-  single-metric query, metric names unverified). Use the BindPlane tasks for collector health.
+- Collector agent health: `get_chronicle_agent_metrics` (uptime, memory, queue, refused spans per
+  collector); see `task.ingestion_specialist.manage_bindplane_rollout`.
 - On gus-sdl on 2027-01-02 (last 24 hours): 59 log types ingesting, led by BRO_JSON (about 35.8
   million records); normalizer states 41.7 million parsed, 1.76 million dropped, 286
   failed_parsing; API responses 85,169 2xx, 1,438 4xx, 58 5xx (5xx under 0.1%); sampled

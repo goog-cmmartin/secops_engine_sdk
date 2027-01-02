@@ -31,7 +31,7 @@ description: Multi-column data tables used by YARA-L rules and searches - readin
   referenced by rules.
 generated:
   by: jetski/agent
-  at: '2027-01-02T06:40:00Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-data-tables
@@ -87,11 +87,11 @@ Parameters: `lookback_days` (14), `stale_days` (180), `correlate_rules` (True), 
 | STALE | Not updated for more than `stale_days` and no rules |
 | HEALTHY | None of the above |
 
-Rule associations come from the table's own rule list and count, plus a scan of rule text for
-`%name%`. The scan regex needs a closing `%` and no `.`, so it can't match the
-`%table_name.column` syntax and in practice finds no YARA-L data table references. The scan reads one page of up to 200 rules with the list's default view, so on a
-tenant with more rules it is incomplete, and whether that view includes rule text is not
-verified. The table's own `rules` and `rule_associations_count` are the only real signal.
+Rule associations come from the table's own rule list and count, plus a scan of every custom
+rule's text (all pages, FULL view) for `%table_name.column` (and the older `%name%`). Rules are
+keyed by rule ID, so a rule found both ways counts once. On gus-sdl on 2027-01-02 the scan and
+the tables' own counts agreed: `cymbal_asset_criticality` 7 rules, `cymbal_identity_directory` 7,
+`cymbal_sanctioned_controls` 1.
 
 On gus-sdl on 2027-01-02: 4 HEALTHY, 1 SCHEMA_ISSUE (`cmmartin_test_1`, 1 row, no key
 column), 1 ORPHAN (`test_suspicious_hashes_cc`, row count not reported, no rules), 0

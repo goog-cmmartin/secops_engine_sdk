@@ -17,7 +17,7 @@ status: stable
 description: SecOps & Cloud Platform Engineer (persona reference in Google SecOps).
 generated:
   by: jetski/agent
-  at: '2027-01-02T07:00:00Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-docs
@@ -44,4 +44,4 @@ The Platform Engineer is responsible for the overall operational health, pipelin
 ## 4. Key Metrics Owned
 - Ingestion Latency (p95 < 2 hours)
 - UDM search responsiveness, from a canary search (`task.platform_engineer.check_udm_search_performance`); the SDK has no tenant-wide search latency or failure-rate telemetry
-- Feed availability (> 99.5% healthy feeds); collector availability (heartbeats, inventory) is not visible to the SDK, only per-collector volume from `gcp_monitoring.time_series`
+- Feed availability (> 99.5% healthy feeds) and collector agent availability: agents reporting `agent/process_uptime` (`get_chronicle_agent_metrics`) plus per-collector volume from `gcp_monitoring.time_series`

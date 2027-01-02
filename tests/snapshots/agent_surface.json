@@ -158,7 +158,7 @@
   ],
   "methods": {
    "__init__": {
-    "ast": "7d0ef5839bc67954",
+    "ast": "dbfdf508dcd9ce98",
     "signature": "(self, engine: Union[None, secops_engine_sdk.engine.facade.engine.SecOpsEngine] = None, proposal_manager: Union[None, secops_engine_sdk.agents.core.proposal_manager.ProposalManager] = None, inventory_client: typing.Any = None, evidence_store: Union[None, secops_engine_sdk.agents.core.evidence_store.EvidenceFabricStore] = None, work_queue: Union[None, typing.Any] = None, lifecycle_manager: Union[None, typing.Any] = None)"
    },
    "audit_chronicle_telemetry": {

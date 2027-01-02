@@ -3,7 +3,7 @@
 
 # Capability Reference
 
-_Generated 2027-01-01 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
+_Generated 2027-01-02 from `engine/registry.py` via `scripts/generate_capabilities_doc.py`._
 
 **298 registered capabilities.** Every capability is exposed to the Python SDK (`engine.facade`) and the CLI. Each also carries a reserved MCP tool name (see the `mcp_tool (proposed)` column) for a planned MCP binding; no MCP server ships today.
 
@@ -488,7 +488,7 @@ Composed, provenance-tracked operations — the orchestrated behaviors of the en
 | `siem.agent_settings.get` | query | `single` | `get_agent_settings` | Retrieves tenant configuration for automated triage, investigation filters, delays, and quotas. |
 | `siem.managed_domains.get` | query | `single` | `get_managed_domain_settings` | Retrieves approved email domains for report deliveries and alerts. |
 | `siem.risk_config.get` | query | `single` | `get_entity_risk_config` | Retrieves UEBA entity risk scoring defaults, detection/alert scores, and weighting coefficients. |
-| `siem.tenant.get` | query | `single` | `get_tenant_instance` | Retrieves root tenant instance details, active URLs, feature flags, and workforce pool providers. |
+| `siem.tenant.get` | query | `single` | `get_tenant_instance` | Retrieves the root tenant instance record: state, URLs and feature flags (it does not include identity providers; see identity.iam.bindings). |
 
 ### soar_settings  (31: query=31)
 

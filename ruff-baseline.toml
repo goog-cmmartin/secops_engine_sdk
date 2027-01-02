@@ -126,7 +126,7 @@
 "secops_engine_sdk/engine/workflows/rule_audit.py" = ["BLE001"]
 "secops_engine_sdk/engine/workflows/rule_conflict.py" = ["B905", "BLE001", "F401"]
 "secops_engine_sdk/engine/workflows/rule_decay.py" = ["B905", "BLE001", "F401"]
-"secops_engine_sdk/engine/workflows/rule_health.py" = ["BLE001", "F401"]
+"secops_engine_sdk/engine/workflows/rule_health.py" = ["BLE001"]
 "secops_engine_sdk/engine/workflows/search_udm.py" = ["BLE001", "S110"]
 "secops_engine_sdk/engine/workflows/search_udm_stats.py" = ["BLE001"]
 "secops_engine_sdk/engine/workflows/siem_settings.py" = ["F401"]

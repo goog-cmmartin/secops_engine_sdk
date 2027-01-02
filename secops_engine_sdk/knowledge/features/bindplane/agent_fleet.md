@@ -26,7 +26,7 @@ description: What the SDK can observe about Bindplane collectors (data processin
   inventory, versions, rollouts).
 generated:
   by: jetski/agent
-  at: '2027-01-02T06:45:00Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-bindplane
@@ -47,8 +47,9 @@ sources:
 
 ## 1. Scope
 The SDK has no Bindplane adapter and does not call the Bindplane Server API. It observes a
-Bindplane fleet only from the Google SecOps and Google Cloud side. Collector inventory, agent
-versions, heartbeats, configurations and rollout state stay in the Bindplane Server console.
+Bindplane fleet only from the Google SecOps and Google Cloud side. Agent versions, configurations
+and rollout state stay in the Bindplane Server console. Agent health (uptime, memory, CPU, queue,
+refused spans) is visible through Cloud Monitoring agent metrics.
 MCP tool names listed above are reserved names; no MCP server ships today.
 
 ## 2. Capabilities
@@ -57,6 +58,7 @@ MCP tool names listed above are reserved names; no MCP server ships today.
 |---|---|
 | `pipeline.search`, `pipeline.get` | SecOps data processing pipelines: processors, stream bindings and the Bindplane console link (`bindplane_url`) |
 | `gcp_monitoring.time_series` | Chronicle ingestion metrics (`chronicle.googleapis.com/ingestion/log/record_count`, `.../bytes_count`, `normalizer/log/record_count`) on resource `chronicle.googleapis.com/Collector`, labelled by `collector_id` and `log_type`. A drop for one collector is the clearest fleet signal the SDK can see |
+| `gcp_monitoring.time_series` (`get_chronicle_agent_metrics`) | Agent health per `collector_id`: `agent/process_uptime` (a reset means a restart; a missing series means the agent stopped reporting), `memory_used`, `cpu_seconds`, `exporter_queue_size` against `exporter_queue_capacity`, and refused span counts |
 | `feed.timestamp_integrity_audit` | Delay and clock skew per log type, which covers collector-delivered data |
 | `forwarder.list`, `forwarder.get` | Read-only inventory of deprecated forwarders still to migrate to Bindplane |
 

@@ -97,26 +97,40 @@ def build_capability_tool(
     *,
     enforce_agent_policy: bool = True,
     serialize_result: bool = True,
+    pinned: Optional[Dict[str, Any]] = None,
 ) -> Callable[..., Any]:
-    """Wraps a single registered ``WorkflowCapability`` as a signature-preserving callable."""
+    """Wraps a single registered ``WorkflowCapability`` as a signature-preserving callable.
+
+    ``pinned`` fixes parameters to given values: they are removed from the tool's signature
+    and always passed as pinned (a persona can be allowed a write workflow but not its
+    optional escalation writes). Unknown pinned parameter names raise ``ValueError``.
+    """
     tool_name = cap.mcp_tool_name or cap.capability_id.replace(".", "_")
     handler = cap.handler
     orig_sig = inspect.signature(handler)
+    pins = dict(pinned or {})
+    unknown = sorted(set(pins) - set(orig_sig.parameters))
+    if unknown:
+        raise ValueError(f"Pinned parameters {unknown} are not parameters of '{cap.capability_id}'.")
     clean_params = [
         p
         for p in orig_sig.parameters.values()
         if "Callable" not in str(p.annotation)
         and "callback" not in p.name.lower()
         and p.name != "on_batch"
+        and p.name not in pins
     ]
     sig = orig_sig.replace(parameters=clean_params, return_annotation=Dict[str, Any])
 
     def _tool_wrapper(*args: Any, **kwargs: Any) -> Any:
+        blocked = sorted(set(kwargs) & set(pins))
+        if blocked:
+            raise PermissionError(f"Parameters {blocked} of '{cap.capability_id}' are pinned for this toolset.")
         if enforce_agent_policy:
             engine.registry.validate_agent_call(cap, *args, **kwargs)
         bound = sig.bind(*args, **kwargs)
         bound.apply_defaults()
-        result = handler(**bound.arguments)
+        result = handler(**{**bound.arguments, **pins})
         if serialize_result:
             failure = failed_search_result(result)
             if failure is not None:
@@ -130,6 +144,7 @@ def build_capability_tool(
     _tool_wrapper.__signature__ = sig  # type: ignore[attr-defined]
     _tool_wrapper._capability_id = cap.capability_id  # type: ignore[attr-defined]
     _tool_wrapper._capability_kind = cap.kind  # type: ignore[attr-defined]
+    _tool_wrapper._pinned_params = pins  # type: ignore[attr-defined]
     return _tool_wrapper
 
 
@@ -142,6 +157,7 @@ def build_registry_toolset(
     allowed_mutations: Optional[Sequence[str]] = None,
     enforce_agent_policy: bool = True,
     serialize_result: bool = True,
+    pinned_params: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> List[Callable[..., Any]]:
     """Builds a filtered list of signature-preserving tool callables from ``engine.registry``.
 
@@ -156,8 +172,16 @@ def build_registry_toolset(
             include even when ``include_mutations`` is False. Unknown IDs raise ``KeyError``.
         enforce_agent_policy: If True (default), enforces Invariant #9 filter requirements.
         serialize_result: If True (default), converts domain dataclasses into JSON-safe dicts.
+        pinned_params: Capability ID -> {parameter: value} fixed for this toolset (see
+            ``build_capability_tool``). Unknown capability IDs raise ``KeyError``.
     """
     reg = engine.registry
+    pins_by_cap: Dict[str, Dict[str, Any]] = {}
+    for raw_id, params in (pinned_params or {}).items():
+        pcap = reg.get(raw_id)
+        if pcap is None:
+            raise KeyError(f"Capability '{raw_id}' in pinned_params is not registered on SecOpsEngine.")
+        pins_by_cap[pcap.capability_id] = dict(params or {})
     allowed_mut: Set[str] = set()
     for raw_id in allowed_mutations or ():
         cap = reg.get(raw_id)
@@ -199,9 +223,33 @@ def build_registry_toolset(
                 cap,
                 enforce_agent_policy=enforce_agent_policy,
                 serialize_result=serialize_result,
+                pinned=pins_by_cap.get(cap.capability_id),
             )
         )
     return tools
+
+
+def _persona_frontmatter(persona_id: str, knowledge_root: Optional[Path] = None) -> Dict[str, Any]:
+    from secops_engine_sdk.engine.knowledge_graph import DEFAULT_KNOWLEDGE_ROOT
+    from secops_engine_sdk.engine.okf import OKFDocument
+
+    want = persona_id if persona_id.startswith("persona.") else f"persona.{persona_id}"
+    root = Path(knowledge_root or DEFAULT_KNOWLEDGE_ROOT) / "personas"
+    for path in sorted(root.glob("*.md")):
+        if path.name == "index.md":
+            continue
+        fm = OKFDocument.load(path).frontmatter
+        if fm.get("id") == want:
+            return dict(fm)
+    raise KeyError(f"No knowledge persona with id '{want}' under {root}.")
+
+
+def load_persona_pinned_params(persona_id: str, knowledge_root: Optional[Path] = None) -> Dict[str, Dict[str, Any]]:
+    """Returns the persona's ``agent_pinned_params``: capability ID -> {parameter: value}."""
+    pins = _persona_frontmatter(persona_id, knowledge_root).get("agent_pinned_params") or {}
+    if not isinstance(pins, dict) or not all(isinstance(v, dict) for v in pins.values()):
+        raise ValueError(f"{persona_id}: 'agent_pinned_params' must map capability IDs to parameter dicts.")
+    return {str(k): dict(v) for k, v in pins.items()}
 
 
 def load_persona_agent_writes(persona_id: str, knowledge_root: Optional[Path] = None) -> List[str]:
@@ -236,7 +284,8 @@ def build_persona_toolset(
     serialize_result: bool = True,
 ) -> List[Callable[..., Any]]:
     """Builds the toolset for a knowledge persona: every read-only capability plus the
-    mutating capabilities listed in the persona's ``agent_writes``.
+    mutating capabilities listed in the persona's ``agent_writes``, with any
+    ``agent_pinned_params`` fixed (and hidden from the tool signatures).
 
     Write guardrails inside each capability (confirmation gates, tenant validation,
     read-back) still apply. Response actions stay out unless a persona lists them.
@@ -246,4 +295,5 @@ def build_persona_toolset(
         allowed_mutations=load_persona_agent_writes(persona_id, knowledge_root),
         enforce_agent_policy=enforce_agent_policy,
         serialize_result=serialize_result,
+        pinned_params=load_persona_pinned_params(persona_id, knowledge_root),
     )

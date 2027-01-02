@@ -28,7 +28,7 @@ description: Take a SecOps-side baseline before a Bindplane configuration rollou
   in Bindplane Server, outside the SDK.
 generated:
   by: jetski/agent
-  at: '2027-01-02T06:45:00Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-bindplane
@@ -53,8 +53,10 @@ receives before and after the change so the rollout owner can continue or pause 
 evidence.
 
 ## 2. Preconditions and limits
-- The SDK cannot see or control Bindplane Server: no collector list, versions, rollout stages
-  or pause. A person runs and pauses the rollout in the Bindplane console.
+- The SDK cannot see or control Bindplane Server: no versions, rollout stages or pause. A person
+  runs and pauses the rollout in the Bindplane console. Agent health during the rollout is
+  visible: `get_chronicle_agent_metrics(metric="agent/process_uptime")` (restarts show as uptime
+  resets) and `metric="agent/exporter_refused_spans_count"` (data the agent could not send).
 - `gcp_monitoring.time_series` needs Google Cloud credentials with Monitoring read access on the
   SecOps project.
 - Bindplane data is not a feed, so `feed.search` and `feed.audit_health` do not cover it.

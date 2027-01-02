@@ -31,7 +31,7 @@ description: Native dashboards through the SDK - finding dashboards by ID or tit
   dashboards.
 generated:
   by: jetski/agent
-  at: '2027-01-02T06:40:00Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-dashboards-overview
@@ -85,9 +85,9 @@ gus-sdl on 2027-01-02, `dashboard.get("Rule Detections Overview")` resolved to
 `rule.audit_health` finds its two dashboards by ID and their charts by title.
 `overview_dashboard_available` or `observability_dashboard_available` is False only when the
 dashboard can't be read or none of its target charts ran; failed queries are listed in
-`telemetry_errors`. A renamed chart is skipped silently, with no error and the flag still True.
-Check that `least_active_rules` and the latencies are not empty before trusting SILENT_DECAY or
-HIGH_LATENCY results.
+`telemetry_errors`. If the "Least 10 active rules" chart or the per-detection latency chart is
+missing (for example renamed), `telemetry_errors` says that SILENT_DECAY or HIGH_LATENCY can't
+be evaluated.
 
 ## 4. Writes
 `dashboard.create`, `dashboard.update`, `dashboard.delete`, `dashboard.duplicate`,

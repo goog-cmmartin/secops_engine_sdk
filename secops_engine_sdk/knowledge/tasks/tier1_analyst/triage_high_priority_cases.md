@@ -32,7 +32,7 @@ description: Work the queue of open Critical and High cases - triage each with t
   cause, and escalate the rest to Tier 2 with evidence.
 generated:
   by: jetski/agent
-  at: '2027-01-01T22:30:00Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-close-cases
@@ -90,7 +90,7 @@ THREATACTOR, THREATCAMPAIGN and MALWARE are skipped unless `include_threat_actor
 | Decision | Action |
 |---|---|
 | Benign (for example LIKELY_FALSE_POSITIVE with agreeing Gemini verdicts, or a duplicate) | `case.close(case_id, reason, root_cause, comment)`. The SDK checks `reason` and `root_cause` against the tenant's close definitions first and lists valid options on a mismatch. More than 10 cases in one `case.close` call need `confirm=True`. State is read back, and closing a case closes its open alerts. For a duplicate, use reason NOT_MALICIOUS with a duplicate root cause (there is no "Duplicate" reason). Avoid root cause "Other": it can't drive tuning (see `concept.soc_metrics`) |
-| Real or unclear | `case.comment` with the evidence, then `case.assign` to the Tier 2 queue (or a person by email or GUID). Incident declaration is a Tier 2 or IR decision: Tier 1 has no `case.set_incident` and should leave `case.ai_investigate`'s `escalate_incident` and `escalate_alert_priority` off, since they write the incident flag and alert priority |
+| Real or unclear | `case.comment` with the evidence, then `case.assign` to the Tier 2 queue (or a person by email or GUID). Incident declaration is a Tier 2 or IR decision: Tier 1 has no `case.set_incident`, and the Tier 1 toolset pins `case.ai_investigate`'s `escalate_incident` and `escalate_alert_priority` off |
 | Closed in error | `case.reopen(case_ids, comment)` |
 
 ### Step 5: Watch playbooks waiting on a person

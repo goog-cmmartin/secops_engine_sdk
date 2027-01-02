@@ -32,6 +32,7 @@ class AuditDataTableHealthWorkflow:
 
     def __init__(self, adapter: GoogleSecOpsAdapter):
         self.adapter = adapter
+        self._rule_names: Dict[str, str] = {}
 
     def execute(
         self,
@@ -121,22 +122,27 @@ class AuditDataTableHealthWorkflow:
         )
 
     def _build_rule_lineage_index(self) -> Tuple[Dict[str, Set[str]], bool, Optional[str]]:
-        """Scans detection rules to find YARA-L references to Data Tables (%table_name%)."""
+        """Scans detection rules for YARA-L data table references (``%table_name.column``)."""
         lineage: Dict[str, Set[str]] = {}
+        self._rule_names = {}
         try:
             list_rules_wf = ListRulesWorkflow(self.adapter)
-            batch = list_rules_wf.execute(page_size=200)
-            pattern = re.compile(r"%([a-zA-Z0-9_-]+)%")
+            batch = list_rules_wf.execute(page_size=200, all_pages=True, view="FULL")  # BASIC view has no text
+            # YARA-L references a data table column as %table_name.column_name; the older
+            # %name% form is matched too.
+            pattern = re.compile(r"%([a-zA-Z0-9_-]+)(?:\.[a-zA-Z0-9_]+|%)")
 
             for rule in batch.rules:
                 rule_text = rule.raw.get("text") or rule.raw.get("ruleText") or ""
-                rule_name = rule.display_name or rule.raw.get("displayName") or rule.raw.get("ruleName") or rule.name
+                rule_id = _rule_id(rule.name)
+                self._rule_names[rule_id] = (
+                    rule.display_name or rule.raw.get("displayName") or rule.raw.get("ruleName") or rule.name)
                 matches = pattern.findall(rule_text)
                 for ref_name in matches:
                     ref_key = ref_name.lower().strip()
                     if ref_key not in lineage:
                         lineage[ref_key] = set()
-                    lineage[ref_key].add(rule_name)
+                    lineage[ref_key].add(rule_id)
         except Exception as e:
             err_msg = f"{type(e).__name__}: {e}"
             logger.warning("Rule lineage correlation scan failed: %s", e)
@@ -170,7 +176,9 @@ class AuditDataTableHealthWorkflow:
         is_stale = bool(days_since_update is not None and days_since_update > stale_days)
 
         # Collect rule associations
-        associated_rules_set: Set[str] = set(table.rules or [])
+        # Rule IDs from the table's own `rules` field and from the rule-text scan, keyed by
+        # rule ID (ru_<uuid>) so one rule is not counted twice under two names.
+        associated_rules_set: Set[str] = {_rule_id(r) for r in (table.rules or [])}
 
         # Match from lineage index
         table_key = (table.display_name or table.id).lower().strip()
@@ -180,7 +188,7 @@ class AuditDataTableHealthWorkflow:
         if table_id_key in rule_lineage:
             associated_rules_set.update(rule_lineage[table_id_key])
 
-        associated_rules = sorted(list(associated_rules_set))
+        associated_rules = sorted(self._rule_names.get(r, r) for r in associated_rules_set)
         rule_associations_count = max(table.rule_associations_count or 0, len(associated_rules))
 
         # Schema evaluation
@@ -255,3 +263,8 @@ class AuditDataTableHealthWorkflow:
             remediation_steps=remediations,
             raw=table.raw,
         )
+
+
+def _rule_id(name: str) -> str:
+    """``ru_<uuid>`` from a rule ID or resource name, without any ``@version`` suffix."""
+    return str(name or "").rsplit("/", 1)[-1].split("@", 1)[0]

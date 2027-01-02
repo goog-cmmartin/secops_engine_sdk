@@ -18,7 +18,7 @@ description: How Bindplane collectors and Bindplane Server get logs into Google 
   deployment.
 generated:
   by: jetski/agent
-  at: '2027-01-02T06:45:00Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-bindplane
@@ -69,9 +69,12 @@ and `pipeline.get`; each result carries the Bindplane console link (`bindplane_u
 pipeline's `bindplaneURL` metadata) when one is set.
 
 ## 4. What the SDK can see
-- There is no Bindplane adapter or capability in the SDK, and no Bindplane credentials in the
-  demo environment. Collector inventory, agent versions, heartbeats and rollout status live in
-  Bindplane Server and are not reachable from the SDK.
+- There is no Bindplane adapter in the SDK, and no Bindplane credentials in the demo
+  environment. Agent versions, configurations and rollout status live in Bindplane Server and
+  are not reachable from the SDK.
+- Collector agent health is visible in Cloud Monitoring: `get_chronicle_agent_metrics` reads
+  uptime, memory, CPU, exporter queue size and refused spans per `collector_id`. On gus-sdl on
+  2027-01-02, 100 collection agents reported uptime in the last hour.
 - Indirect signals the SDK does read: SecOps data processing pipelines (`pipeline.search`),
   ingestion volume per collector and log type in Cloud Monitoring
   (`gcp_monitoring.time_series`, resource labels `collector_id` and `log_type`), per-source

@@ -21,11 +21,15 @@ agent_writes:
 - case.evidence.attach
 - case.close
 - case.reopen
+agent_pinned_params:
+  case.ai_investigate:
+    escalate_incident: false
+    escalate_alert_priority: null
 status: stable
 description: "First-line analyst who triages the case queue and decides what is real."
 generated:
   by: jetski/agent
-  at: '2027-01-01T10:30:00Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: soc-functions-roles
@@ -55,9 +59,10 @@ intelligence and detection engineering (feedback on rule usefulness).
   closure reason and root cause validated against the tenant, a confirmation gate above
   10 cases, and state read back afterwards). `case.reopen` restores only the status of a
   mistakenly closed case and its alerts; the assignee set at close is kept and the playbook does
-  not resume. Tier 1 has no `case.set_incident`; leave `case.ai_investigate`'s
-  `escalate_incident` and `escalate_alert_priority` options off, since they write the incident
-  flag and alert priority. Declaring an incident is a Tier 2 or IR decision. `build_persona_toolset(engine,
+  not resume. Tier 1 has no `case.set_incident`, and its toolset pins `case.ai_investigate`'s
+  `escalate_incident=False` and `escalate_alert_priority=None` (`agent_pinned_params`): the
+  options are hidden from the tool and refused if passed. Declaring an incident is a Tier 2 or IR
+  decision. `build_persona_toolset(engine,
   "tier1_analyst")` builds exactly this toolset.
 - **Approval required:** any response action (remediation, containment, manual actions).
   `dry_run=True` on the AI investigation makes no writes.

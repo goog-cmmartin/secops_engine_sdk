@@ -1293,8 +1293,8 @@ class CasesMixin:
         category="case",
         mcp_tool_name="ai_investigate_case",
         composed=True,
-        uses=("case.investigate", "case.get_summary", "search.udm", "case.comment"),
-        side_effects=["creates_case_summary", "writes_case_comment"],
+        uses=("case.investigate", "case.get_summary", "search.udm", "case.comment", "case.set_incident"),
+        side_effects=["creates_case_summary", "writes_case_comment", "sets_incident_flag", "changes_alert_priority"],
         evidence_path="discovery/observations/03_case_triage_first_touch.md",
     )
     def ai_investigate_case(

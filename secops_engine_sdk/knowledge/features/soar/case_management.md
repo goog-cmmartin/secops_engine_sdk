@@ -99,7 +99,7 @@ description: The SDK's SOAR case capabilities - listing and searching cases, tri
   and reopen, and remediation plans - with the persona write limits that apply.
 generated:
   by: jetski/agent
-  at: '2027-01-02T06:45:00Z'
+  at: '2027-01-02T07:30:00Z'
 stale_after: '2027-07-01T00:00:00Z'
 sources:
 - id: google-secops-cases-overview
@@ -210,9 +210,10 @@ through the harness. The SDK does not expose arbitrary manual actions
 `agent_writes`. On 2027-01-02:
 - Tier 1: triage workflows, summaries and recommendations, related cases, silent detection
   correlation, AI investigation, comment, assign, evidence attach, close, reopen. No
-  `case.set_incident`, but `case.ai_investigate`'s `escalate_incident` and
-  `escalate_alert_priority` options write (incident flag, alert priority); Tier 1 should leave
-  them off. Incident declaration is a Tier 2 or IR decision.
+  `case.set_incident`; `case.ai_investigate`'s `escalate_incident` and
+  `escalate_alert_priority` options (they write the incident flag and alert priority) are pinned
+  off in the Tier 1 toolset (`agent_pinned_params`). Incident declaration is a Tier 2 or IR
+  decision.
 - Tier 2: Tier 1's writes plus `case.set_incident`, `investigation.trigger`, `alert.enrich`.
 - Incident responder: `case.set_incident`, `case.set_stage`, assign, comment, evidence
   attach, `alert.remediation_plan.generate`, close, reopen.

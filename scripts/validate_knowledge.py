@@ -193,6 +193,23 @@ def validate_knowledge(verbose: bool = False) -> List[str]:
                 for cap_id in writes:
                     if cap_id not in registered_caps:
                         errors.append(f"{rel}: 'agent_writes' references unknown capability '{cap_id}'")
+            pins = fm.get("agent_pinned_params") or {}
+            if not isinstance(pins, dict):
+                errors.append(f"{rel}: 'agent_pinned_params' must map capability IDs to parameter dicts")
+            else:
+                import inspect as _inspect
+                for cap_id, params in pins.items():
+                    pcap = registry.get(cap_id)
+                    if pcap is None:
+                        errors.append(f"{rel}: 'agent_pinned_params' references unknown capability '{cap_id}'")
+                        continue
+                    if not isinstance(params, dict):
+                        errors.append(f"{rel}: 'agent_pinned_params.{cap_id}' must be a parameter dict")
+                        continue
+                    names = set(_inspect.signature(pcap.handler).parameters)
+                    for pname in params:
+                        if pname not in names:
+                            errors.append(f"{rel}: 'agent_pinned_params.{cap_id}' pins unknown parameter '{pname}'")
 
         # Task specific
         elif doc_type == "task":

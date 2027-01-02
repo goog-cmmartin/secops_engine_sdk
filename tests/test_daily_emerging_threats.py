@@ -137,6 +137,8 @@ class BriefFixesTest(unittest.TestCase):
         self.assertFalse(any("Hunt the campaign" in s for s in opi.next_steps))
         md = d.render_markdown(r)
         self.assertIn("(null SID placeholder)", md)
+        self.assertIn("Placeholder identities", md)
+        self.assertIn("- Entities: windowsSid:S-1-0-0 (null SID placeholder)", md)
         self.assertIn("no affected-entity detail, so no case could be checked: CAMP.8", md)
 
 

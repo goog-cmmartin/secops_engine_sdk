@@ -462,6 +462,11 @@ def _rules_line(item: ReviewItem) -> str:
     return f"{len(item.rules)} covering rules: {on} enabled, {alert} alerting, {vis} with visible logic"
 
 
+def _mark(label: str) -> str:
+    why = PLACEHOLDER_ENTITIES.get(label.lower())
+    return f"{label} ({why})" if why else label
+
+
 def render_markdown(review: DailyReview) -> str:
     c = review.counts
     lines = [f"# Emerging threats daily review: {review.generated_at[:10]}", "",
@@ -481,11 +486,19 @@ def render_markdown(review: DailyReview) -> str:
                   "Entities behind the matches; cases are listed per collection below (the API does not link "
                   "cases to a single entity).", "",
                   "| Entity | Risk | Collections | Verdicts | First seen | Last seen |", "|---|---|---|---|---|---|"]
-        for g in review.entities[:15]:
+        real = [g for g in review.entities if not g.placeholder]
+        for g in real[:15]:
             label = f"{g.entity} ({g.placeholder})" if g.placeholder else g.entity
             lines.append(f"| {label} | {g.max_risk if g.max_risk is not None else 'n/a'} | {len(g.collections)} | "
                          + ", ".join(f"{k} {v}" for k, v in sorted(g.verdicts.items()))
                          + f" | {g.first_seen[:19] or 'n/a'} | {g.last_seen[:19] or 'n/a'} |")
+        if len(real) > 15:
+            lines.append(f"\n{len(real) - 15} more entities in the JSON output.")
+        placeholders = [g for g in review.entities if g.placeholder]
+        if placeholders:
+            lines.append("\nPlaceholder identities (not real users or hosts; the match is on a default value): "
+                         + "; ".join(f"{g.entity} ({g.placeholder}) in {len(g.collections)} collection(s)"
+                                     for g in placeholders) + ".")
         lines.append("")
     for bucket in ("new_sighting", "new_today", "ongoing", "not_matched"):
         group = [i for i in review.items if i.bucket == bucket]
@@ -497,7 +510,8 @@ def render_markdown(review: DailyReview) -> str:
                    [i for i in group if i.verdict == "INVESTIGATE" and i not in thin][:5]
         for i in detailed:
             lines += [f"### {i.verdict}: {i.alias} {i.title}", "", f"- {i.reason}",
-                      f"- Entities: {', '.join(i.entities[:5]) or 'none'}" + (f" +{len(i.entities) - 5}" if len(i.entities) > 5 else "")]
+                      f"- Entities: {', '.join(_mark(x) for x in i.entities[:5]) or 'none'}"
+                      + (f" +{len(i.entities) - 5}" if len(i.entities) > 5 else "")]
             if i.hunt:
                 h = i.hunt
                 if h.target_type:

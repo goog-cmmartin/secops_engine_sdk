@@ -18,6 +18,7 @@ from secops_engine_sdk.engine.workflows.data_tables import (
     ListDataTableRowsWorkflow,
     AddDataTableRowsWorkflow,
     DeleteDataTableRowWorkflow,
+    BulkDeleteDataTableRowsWorkflow,
 )
 from secops_engine_sdk.engine.workflows.data_table_health import (
     AuditDataTableHealthWorkflow,
@@ -37,6 +38,7 @@ class DataTablesMixin:
         "_list_data_table_rows_wf": lambda e: ListDataTableRowsWorkflow(e.adapter),
         "_add_data_table_rows_wf": lambda e: AddDataTableRowsWorkflow(e.adapter),
         "_delete_data_table_row_wf": lambda e: DeleteDataTableRowWorkflow(e.adapter),
+        "_delete_data_table_rows_wf": lambda e: BulkDeleteDataTableRowsWorkflow(e.adapter),
         "_audit_data_table_health_wf": lambda e: AuditDataTableHealthWorkflow(e.adapter),
     }
 
@@ -141,16 +143,16 @@ class DataTablesMixin:
     @capability(
         capability_id="data_table.delete",
         name="Delete Data Table",
-        description="Deletes a structured Data Table from Chronicle SIEM.",
+        description="Deletes a structured Data Table from Chronicle SIEM. The API refuses a table that still has rows unless force=True, which deletes the rows too.",
         category="data_table",
         mcp_tool_name="delete_data_table",
         composed=False,
         side_effects=["delete_data_table"],
         evidence_path="evidence/data_table/delete",
     )
-    def delete_data_table(self, table_name_or_id: str) -> Dict[str, Any]:
-        """Deletes a Chronicle SIEM Data Table."""
-        return self._delete_data_table_wf.execute(table_name_or_id=table_name_or_id)
+    def delete_data_table(self, table_name_or_id: str, force: bool = False) -> Dict[str, Any]:
+        """Deletes a Chronicle SIEM Data Table; ``force=True`` also deletes a table that has rows."""
+        return self._delete_data_table_wf.execute(table_name_or_id=table_name_or_id, force=force)
 
     @capability(
         capability_id="data_table.list_rows",
@@ -221,6 +223,20 @@ class DataTablesMixin:
             table_name_or_id=table_name_or_id,
             row_id=row_id,
         )
+
+    @capability(
+        capability_id="data_table.delete_rows",
+        name="Delete Data Table Rows (bulk)",
+        description="Deletes many rows from a Chronicle SIEM Data Table by row ID or row name, 1,000 per bulkDelete request (v1beta). Use it instead of data_table.delete_row for more than a few rows: per-row deletes have a per-minute quota.",
+        category="data_table",
+        mcp_tool_name="delete_data_table_rows",
+        composed=False,
+        side_effects=["delete_data_table_rows"],
+        evidence_path="evidence/data_table/delete_rows",
+    )
+    def delete_data_table_rows(self, table_name_or_id: str, row_ids: List[str]) -> Dict[str, Any]:
+        """Deletes ``row_ids`` (IDs or full row names) from a data table in bulk."""
+        return self._delete_data_table_rows_wf.execute(table_name_or_id=table_name_or_id, row_ids=list(row_ids))
 
     @capability(
         capability_id="data_table.audit_health",

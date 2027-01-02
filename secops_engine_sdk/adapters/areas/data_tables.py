@@ -95,11 +95,14 @@ class DataTablesApi(AdapterTransport):
 
         return self._request("PATCH", path, params=params if params else None, body=body)
 
-    def delete_data_table(self, table_name_or_id: str) -> Dict[str, Any]:
-        """Deletes a Chronicle SIEM Data Table."""
+    def delete_data_table(self, table_name_or_id: str, force: bool = False) -> Dict[str, Any]:
+        """Deletes a Chronicle SIEM Data Table.
+
+        The API refuses a table that still has rows (failed_precondition) unless ``force``.
+        """
         clean_id = self._encode_segment(table_name_or_id, "table_name_or_id")
         path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_id}"
-        return self._request("DELETE", path)
+        return self._request("DELETE", path, params={"force": "true"} if force else None)
 
     def list_data_table_rows(
         self,
@@ -126,17 +129,47 @@ class DataTablesApi(AdapterTransport):
         """Creates data table rows in bulk in Chronicle SIEM."""
         clean_id = self._encode_segment(table_name_or_id, "table_name_or_id")
         path = f"/v1alpha/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_id}/dataTableRows:bulkCreate"
-        # Each row can be {"values": [...]} or raw list of values
+        # Each row is {"values": [...], optional "rowTimeToLive"} or a list of values, in column
+        # order. The API's CreateDataTableRowRequest field is "dataTableRow" (max 1,000 per call).
         requests = []
-        for r in rows:
-            if isinstance(r, dict) and "values" in r:
-                requests.append({"row": r})
+        for i, r in enumerate(rows):
+            if isinstance(r, dict) and isinstance(r.get("values"), (list, tuple)):
+                requests.append({"dataTableRow": {**r, "values": [str(v) for v in r["values"]]}})
             elif isinstance(r, (list, tuple)):
-                requests.append({"row": {"values": [str(v) for v in r]}})
-            elif isinstance(r, dict):
-                requests.append({"row": r})
+                requests.append({"dataTableRow": {"values": [str(v) for v in r]}})
+            else:
+                raise ValueError(
+                    f"Row {i} must be a list of values or a dict with a 'values' list (column order); got {r!r}."
+                )
         body = {"requests": requests}
         return self._request("POST", path, body=body)
+
+    def bulk_delete_data_table_rows(
+        self,
+        table_name_or_id: str,
+        row_ids: List[str],
+    ) -> Dict[str, Any]:
+        """Deletes up to 1,000 rows in one request (``dataTableRows:bulkDelete``, v1beta).
+
+        Accepts row IDs or full row resource names. One request counts once against the
+        quota, unlike per-row deletes, whose per-minute quota a few hundred rows exhaust.
+        """
+        raw_table = self._validate_segment(table_name_or_id, "table_name_or_id")
+        clean_table_id = self._encode_segment(table_name_or_id, "table_name_or_id")
+        if len(row_ids) > 1000:
+            raise ValueError(f"bulkDelete accepts at most 1,000 rows per request; got {len(row_ids)}.")
+        parent = f"projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{raw_table}"
+        names = []
+        for rid in row_ids:
+            rid = str(rid)
+            if "/" in rid:
+                if not rid.startswith(parent + "/dataTableRows/"):
+                    raise ValueError(f"Row name {rid!r} is not in data table {raw_table!r}.")
+                names.append(rid)
+            else:
+                names.append(f"{parent}/dataTableRows/{self._validate_segment(rid, 'row_id')}")
+        path = f"/v1beta/projects/{self.project_id}/locations/{self.location}/instances/{self.customer_id}/dataTables/{clean_table_id}/dataTableRows:bulkDelete"
+        return self._request("POST", path, body={"names": names})
 
     def delete_data_table_row(
         self,

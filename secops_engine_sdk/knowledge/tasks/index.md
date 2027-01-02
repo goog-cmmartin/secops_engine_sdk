@@ -21,6 +21,10 @@ Step-by-step procedures for agents and analysts, built on SDK capabilities, with
 - [Check UDM search performance and errors with a canary probe](platform_engineer/check_udm_search_performance.md): Measure whether UDM search works and how long it takes by running a small fixed search, since the SDK has no tenant-wide search latency or failure-rate telemetry.
 - [Monitor Chronicle ingestion and API health in Cloud Monitoring and Cloud Logging](platform_engineer/monitor_chronicle_gcp_telemetry.md): Check Chronicle ingestion volume per log type, parser outcomes and SecOps API error rates in Cloud Monitoring, then look for matching errors in Cloud Logging.
 
+## SOC manager
+
+- [Produce the weekly SOC report and export the metrics](soc_manager/weekly_soc_report.md): Report last calendar week's MTTx KPIs against the week before, with outcomes, noisy rules, SLA and workload, and export one row per week and priority to CSV or data...
+
 ## Tier 1 analyst
 
 - [Triage open Critical and High cases](tier1_analyst/triage_high_priority_cases.md): Work the queue of open Critical and High cases - triage each with the SDK's verdict and the Gemini investigation, close benign ones with a validated reason and root...

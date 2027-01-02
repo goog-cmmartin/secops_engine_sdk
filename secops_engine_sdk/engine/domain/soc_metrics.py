@@ -113,6 +113,9 @@ class SocMetrics:
     window_days: int
     start_time: str
     end_time: str
+    # Cases are those created in [start_time, end_time); their actions are counted up to
+    # observed_until (the run time), so a past week's figures keep maturing as cases close.
+    observed_until: str = ""
     definitions: Dict[str, Any] = field(default_factory=dict)
     filters: Dict[str, Any] = field(default_factory=dict)
     cases: int = 0

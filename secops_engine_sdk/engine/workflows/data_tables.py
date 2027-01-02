@@ -229,8 +229,8 @@ class DeleteDataTableWorkflow:
             adapter = GoogleSecOpsAdapter()
         self.adapter = adapter
 
-    def execute(self, table_name_or_id: str) -> Dict[str, Any]:
-        return self.adapter.delete_data_table(table_name_or_id=table_name_or_id)
+    def execute(self, table_name_or_id: str, force: bool = False) -> Dict[str, Any]:
+        return self.adapter.delete_data_table(table_name_or_id=table_name_or_id, force=force)
 
 
 class ListDataTableRowsWorkflow:
@@ -290,6 +290,27 @@ class AddDataTableRowsWorkflow:
             table_name_or_id=table_name_or_id,
             rows=rows,
         )
+
+
+class BulkDeleteDataTableRowsWorkflow:
+    """Deletes many rows from a Chronicle SIEM Data Table, 1,000 per bulkDelete request."""
+
+    CHUNK = 1000
+
+    def __init__(self, adapter: Optional["GoogleSecOpsAdapter"] = None):
+        if adapter is None:
+            from secops_engine_sdk.adapters.google_secops import GoogleSecOpsAdapter
+
+            adapter = GoogleSecOpsAdapter()
+        self.adapter = adapter
+
+    def execute(self, table_name_or_id: str, row_ids: List[str]) -> Dict[str, Any]:
+        ids = [str(r) for r in row_ids if str(r).strip()]
+        for i in range(0, len(ids), self.CHUNK):
+            self.adapter.bulk_delete_data_table_rows(table_name_or_id=table_name_or_id,
+                                                     row_ids=ids[i:i + self.CHUNK])
+        return {"table": table_name_or_id, "deleted": len(ids),
+                "requests": (len(ids) + self.CHUNK - 1) // self.CHUNK}
 
 
 class DeleteDataTableRowWorkflow:

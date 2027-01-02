@@ -214,7 +214,8 @@ through the harness. The SDK does not expose arbitrary manual actions
   `escalate_alert_priority` options (they write the incident flag and alert priority) are pinned
   off in the Tier 1 toolset (`agent_pinned_params`). Incident declaration is a Tier 2 or IR
   decision.
-- Tier 2: Tier 1's writes plus `case.set_incident`, `investigation.trigger`, `alert.enrich`.
+- Tier 2: Tier 1's writes plus `case.set_incident`, `investigation.trigger`, `alert.enrich`,
+  `case_alert.set_priority`; `case.ai_investigate`'s escalation options are not pinned.
 - Incident responder: `case.set_incident`, `case.set_stage`, assign, comment, evidence
   attach, `alert.remediation_plan.generate`, close, reopen.
 

@@ -23,6 +23,7 @@ agent_writes:
 - case.set_incident
 - investigation.trigger
 - alert.enrich
+- case_alert.set_priority
 status: stable
 description: "Investigator who takes escalated cases, establishes scope and decides on incident declaration."
 generated:
@@ -51,8 +52,8 @@ response and threat intelligence.
 
 ## 3. Safety Guardrails & Autonomy Boundaries
 - **Agent autonomous scope:** all reads, the Tier 1 writes (including closing cases), plus triggering a
-  Gemini investigation, running enrichment actions and declaring an incident
-  (`agent_writes`). Tier 2 may use `case.ai_investigate`'s `escalate_incident` and
+  Gemini investigation, running enrichment actions, declaring an incident and changing an
+  alert's priority (`agent_writes`). Tier 2 may use `case.ai_investigate`'s `escalate_incident` and
   `escalate_alert_priority` options; the Tier 1 toolset pins them off.
 - **Approval required:** any response action, from a second analyst (Tier 2, IR or SOC Manager) other than the one proposing. The harness obtains that approval; `confirm=True` is required, and the SDK refuses the call without it.
 
